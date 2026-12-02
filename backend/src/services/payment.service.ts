@@ -19,6 +19,7 @@ import {
   buildUpiPaymentUri,
   normalizeUtrNumber,
   resolveBranchPaymentConfig,
+  type RazorpayGatewayStatus,
   type UpiAccountSlot,
 } from './payments/upi.utils';
 import { invalidateTenantCacheScopes } from '../utils/cache';
@@ -55,6 +56,17 @@ export class PaymentService {
 
   private resolveGateway(override?: RazorpayGatewayAdapter): RazorpayGatewayAdapter {
     return override ?? this.gateway;
+  }
+
+  private getRazorpayStatus(override?: RazorpayGatewayAdapter): RazorpayGatewayStatus {
+    const gw = this.resolveGateway(override);
+    const publicKeyId = gw.getPublicKeyId();
+    return {
+      configured: gw.isConfigured(),
+      mockMode: gw.isMockMode(),
+      testMode: publicKeyId.startsWith('rzp_test_'),
+      keyIdPrefix: publicKeyId ? `${publicKeyId.slice(0, 12)}...` : null,
+    };
   }
 
   /**
@@ -534,7 +546,9 @@ export class PaymentService {
 
     const now = new Date();
     const isActive = Boolean(latestSub && new Date(latestSub.endDate).getTime() > now.getTime());
-    const paymentConfig = resolveBranchPaymentConfig(settings);
+    const paymentConfig = resolveBranchPaymentConfig(settings, {
+      razorpay: this.getRazorpayStatus(),
+    });
 
     return {
       member: {
@@ -578,7 +592,9 @@ export class PaymentService {
       branchId = member.branchId ?? member.user?.branchId ?? PRIMARY_BRANCH_ID;
     }
     const settings = await this.repo.findBranchSettings(branchId);
-    return resolveBranchPaymentConfig(settings);
+    return resolveBranchPaymentConfig(settings, {
+      razorpay: this.getRazorpayStatus(),
+    });
   }
 
   async createUpiIntent(params: {
@@ -602,7 +618,8 @@ export class PaymentService {
     }
 
     const settings = await this.repo.findBranchSettings(branchId);
-    const config = resolveBranchPaymentConfig(settings);
+    const razorpay = this.getRazorpayStatus();
+    const config = resolveBranchPaymentConfig(settings, { razorpay });
     if (!config.upiConfigured) {
       throw new AppError(
         'Direct UPI payment is not configured for this branch yet. Please configure a UPI ID in Settings.',
@@ -649,6 +666,7 @@ export class PaymentService {
 
     return {
       mode: config.mode,
+      razorpay: config.razorpay,
       accountSlot: selectedAccount.slot,
       activeAccount: selectedAccount,
       primary: primaryAccount,
@@ -1016,7 +1034,7 @@ export class PaymentService {
       gstPercentage: taxPercent,
       paymentMethod: payment.method || 'upi',
       razorpayOrderId: payment.razorpayOrderId,
-      razorpayPaymentId: payment.razorpayPaymentId || payment.transactionId,
+      razorpayPaymentId: payment.razorpayPaymentId || payment.utrNumber || payment.transactionId,
       paidAt,
       previousExpiryDate: payment.previousExpiryDate,
       newExpiryDate: payment.newExpiryDate,

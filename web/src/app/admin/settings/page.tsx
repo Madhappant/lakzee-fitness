@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchSettings, updateSettings } from "@/lib/api/settings";
+import { fetchBranchUpiConfig } from "@/lib/api/payments";
 import { useBranchScope } from "@/lib/branch-context";
-import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone } from "lucide-react";
+import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone, ShieldCheck, AlertTriangle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 const MILESTONE_OPTIONS = [
@@ -29,7 +30,7 @@ export default function SettingsPage() {
     whatsappRemindersEnabled: true,
     emailRemindersEnabled: true,
     reminderMilestones: "7,3,1,0",
-    onlinePaymentMode: "UPI_DIRECT",
+    onlinePaymentMode: "BOTH",
     upiId: "9087689926-xdda@axl",
     upiPayeeName: "Sakthivel Dharman",
     upiQrImageUrl: "/qr/upi-primary.jpg",
@@ -44,6 +45,11 @@ export default function SettingsPage() {
     queryKey: ["settings", activeBranchId],
     queryFn: fetchSettings,
   });
+  const { data: gatewayStatusRes } = useQuery({
+    queryKey: ["branchUpiConfig", activeBranchId],
+    queryFn: fetchBranchUpiConfig,
+  });
+  const razorpayStatus = gatewayStatusRes?.data?.razorpay;
 
   useEffect(() => {
     if (data?.data) {
@@ -59,7 +65,7 @@ export default function SettingsPage() {
         whatsappRemindersEnabled: data.data.whatsappRemindersEnabled ?? true,
         emailRemindersEnabled: data.data.emailRemindersEnabled ?? true,
         reminderMilestones: data.data.reminderMilestones || "7,3,1,0",
-        onlinePaymentMode: data.data.onlinePaymentMode || "UPI_DIRECT",
+        onlinePaymentMode: data.data.onlinePaymentMode || "BOTH",
         upiId: data.data.upiId ?? "9087689926-xdda@axl",
         upiPayeeName: data.data.upiPayeeName ?? "Sakthivel Dharman",
         upiQrImageUrl: data.data.upiQrImageUrl ?? "/qr/upi-primary.jpg",
@@ -74,6 +80,7 @@ export default function SettingsPage() {
     mutationFn: updateSettings,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings"] });
+      queryClient.invalidateQueries({ queryKey: ["branchUpiConfig"] });
       setSuccessMessage("Settings updated successfully!");
       setTimeout(() => setSuccessMessage(""), 3000);
     }
@@ -262,10 +269,43 @@ export default function SettingsPage() {
               onChange={(e) => setFormData((prev) => ({ ...prev, onlinePaymentMode: e.target.value }))}
               className="w-full sm:max-w-md bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all"
             >
-              <option value="UPI_DIRECT">Direct UPI QR / UPI App Redirect (₹0 Fee - Recommended)</option>
-              <option value="BOTH">Both Direct UPI QR &amp; Razorpay</option>
+              <option value="BOTH">Both Direct UPI QR &amp; Razorpay (Recommended)</option>
+              <option value="UPI_DIRECT">Direct UPI QR / UPI App Redirect (₹0 Fee Only)</option>
               <option value="RAZORPAY">Razorpay Gateway Only</option>
             </select>
+
+            {razorpayStatus && (
+              <div className="pt-2">
+                {razorpayStatus.configured || razorpayStatus.mockMode ? (
+                  <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-[#22C55E]/30 bg-[#22C55E]/[0.08] px-3.5 py-2 text-xs text-[#22C55E]">
+                    <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="font-semibold">
+                      {razorpayStatus.mockMode
+                        ? "Razorpay Simulator Active (E2E Mock Mode)"
+                        : razorpayStatus.testMode
+                        ? `Razorpay Test Mode Ready (${razorpayStatus.keyIdPrefix || "rzp_test_..."})`
+                        : `Razorpay Live Gateway Connected (${razorpayStatus.keyIdPrefix || "rzp_live_..."})`}
+                    </span>
+                    {formData.onlinePaymentMode === "UPI_DIRECT" && (
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, onlinePaymentMode: "BOTH" }))}
+                        className="ml-1 underline font-bold text-[#F2C14E] hover:opacity-80"
+                      >
+                        Switch mode to Both (QR + Razorpay)
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-[#FACC15]/30 bg-[#FACC15]/[0.08] px-3.5 py-2 text-xs text-[#FACC15]">
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Razorpay keys are not set on the backend server yet (add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in backend env).
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Primary & Secondary QR Cards */}

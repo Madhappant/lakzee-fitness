@@ -65,4 +65,33 @@ describe('Direct UPI QR Utilities & Configuration Resolution', () => {
     expect(uri).toContain('tn=Lakzee%20%23001%20Monthly');
     expect(uri).toContain('tr=LKZ001TEST');
   });
+
+  it('defaults to BOTH mode when Razorpay is configured and onlinePaymentMode is omitted, while honoring explicit UPI_DIRECT', () => {
+    const bothResolved = resolveBranchPaymentConfig(
+      { onlinePaymentMode: '' },
+      {
+        razorpay: {
+          configured: true,
+          mockMode: false,
+          testMode: true,
+          keyIdPrefix: 'rzp_test_U75...',
+        },
+      }
+    );
+    expect(bothResolved.mode).toBe('BOTH');
+    expect(bothResolved.razorpay?.testMode).toBe(true);
+
+    const explicitDirect = resolveBranchPaymentConfig(
+      { onlinePaymentMode: 'UPI_DIRECT' },
+      {
+        razorpay: {
+          configured: true,
+          mockMode: false,
+          testMode: true,
+          keyIdPrefix: 'rzp_test_U75...',
+        },
+      }
+    );
+    expect(explicitDirect.mode).toBe('UPI_DIRECT');
+  });
 });

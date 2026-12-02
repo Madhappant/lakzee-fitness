@@ -55,56 +55,70 @@ export async function openRazorpayCheckout(params: {
   onFailure: (message: string) => void;
   onDismiss?: () => void;
 }): Promise<void> {
+  const keyId = (params.keyId || "").trim();
+  if (!keyId) {
+    params.onFailure(
+      "Razorpay API Key ID is missing on the server. Please configure RAZORPAY_KEY_ID in backend environment variables."
+    );
+    return;
+  }
+
   const loaded = await loadRazorpayCheckoutScript();
   if (!loaded || !window.Razorpay) {
     params.onFailure("Could not load Razorpay Checkout. Check your connection or CSP settings.");
     return;
   }
 
-  const rzp = new window.Razorpay({
-    key: params.keyId,
-    amount: params.amountInPaise,
-    currency: params.currency || "INR",
-    name: params.name,
-    description: params.description,
-    order_id: params.orderId,
-    prefill: {
-      name: params.prefill.name || "",
-      email: params.prefill.email || "",
-      contact: params.prefill.contact || "",
-    },
-    notes: params.notes || {},
-    theme: {
-      color: "#DBA12C",
-      backdrop_color: "#0A0A0C",
-    },
-    config: {
-      display: {
-        blocks: {
-          upi_block: {
-            name: "Pay Instantly via UPI (GPay, PhonePe, Paytm)",
-            instruments: [{ method: "upi" }],
+  const cleanPhone = (params.prefill.contact || "").replace(/[^\d+]/g, "");
+  const sanitizedPrefill: Record<string, string> = {};
+  if (params.prefill.name?.trim()) sanitizedPrefill.name = params.prefill.name.trim();
+  if (params.prefill.email?.trim()) sanitizedPrefill.email = params.prefill.email.trim();
+  if (cleanPhone.length >= 10) sanitizedPrefill.contact = cleanPhone;
+
+  try {
+    const rzp = new window.Razorpay({
+      key: keyId,
+      amount: params.amountInPaise,
+      currency: params.currency || "INR",
+      name: params.name,
+      description: params.description,
+      order_id: params.orderId,
+      prefill: sanitizedPrefill,
+      notes: params.notes || {},
+      theme: {
+        color: "#DBA12C",
+        backdrop_color: "#0A0A0C",
+      },
+      config: {
+        display: {
+          blocks: {
+            upi_block: {
+              name: "Pay Instantly via UPI (GPay, PhonePe, Paytm)",
+              instruments: [{ method: "upi" }],
+            },
           },
+          sequence: ["block.upi_block"],
+          preferences: { show_default_blocks: true },
         },
-        sequence: ["block.upi_block"],
-        preferences: { show_default_blocks: true },
       },
-    },
-    handler: (resp: RazorpaySuccessResponse) => {
-      void params.onSuccess(resp);
-    },
-    modal: {
-      ondismiss: () => {
-        params.onDismiss?.();
+      handler: (resp: RazorpaySuccessResponse) => {
+        void params.onSuccess(resp);
       },
-    },
-  });
-
-  if (typeof rzp.on === "function") {
-    rzp.on("payment.failed", (resp: any) => {
-      params.onFailure(resp?.error?.description || "Payment was declined or failed at Razorpay.");
+      modal: {
+        ondismiss: () => {
+          params.onDismiss?.();
+        },
+      },
     });
-  }
 
-  rzp.open();
+    if (typeof rzp.on === "function") {
+      rzp.on("payment.failed", (resp: any) => {
+        params.onFailure(resp?.error?.description || "Payment was declined or failed at Razorpay.");
+      });
+    }
+
+    rzp.open();
+  } catch (err: any) {
+    params.onFailure(err?.message || "Unable to open Razorpay payment checkout window.");
+  }
 }

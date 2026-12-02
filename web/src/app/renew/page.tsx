@@ -55,6 +55,7 @@ function RenewCheckoutContent() {
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
+  const [razorpayError, setRazorpayError] = useState("");
   const [context, setContext] = useState<PublicRenewalContext | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
 
@@ -316,9 +317,15 @@ function RenewCheckoutContent() {
       toast.error("Please select a membership plan to continue.");
       return;
     }
+    if (Number(selectedPlan.price) < 1) {
+      const msg = "Minimum payable amount for Razorpay checkout is ₹1.00.";
+      setRazorpayError(msg);
+      toast.error(msg);
+      return;
+    }
 
     setProcessingPayment(true);
-    setErrorMsg("");
+    setRazorpayError("");
 
     try {
       const orderRes = token
@@ -326,6 +333,13 @@ function RenewCheckoutContent() {
         : await createRazorpayOrder({ memberId: context.member.id, planId: selectedPlan.id });
 
       const order = orderRes.data;
+      if (!order.keyId) {
+        const msg = "Razorpay API key is not configured on the backend server yet.";
+        setRazorpayError(msg);
+        toast.error(msg);
+        setProcessingPayment(false);
+        return;
+      }
 
       await openRazorpayCheckout({
         keyId: order.keyId,
@@ -368,14 +382,14 @@ function RenewCheckoutContent() {
             toast.success("Payment confirmed! Membership validity extended.");
           } catch (verifyErr: any) {
             const msg = verifyErr?.message || "Payment verification failed.";
-            setErrorMsg(msg);
+            setRazorpayError(msg);
             toast.error(msg);
           } finally {
             setProcessingPayment(false);
           }
         },
         onFailure: (failureMsg) => {
-          setErrorMsg(failureMsg);
+          setRazorpayError(failureMsg);
           toast.error(failureMsg);
           setProcessingPayment(false);
         },
@@ -385,7 +399,7 @@ function RenewCheckoutContent() {
       });
     } catch (err: any) {
       const msg = err?.message || "Could not create Razorpay payment order.";
-      setErrorMsg(msg);
+      setRazorpayError(msg);
       toast.error(msg);
       setProcessingPayment(false);
     }
@@ -792,6 +806,7 @@ function RenewCheckoutContent() {
                           alt={`${activeAccount.payeeName} UPI Payment QR Code`}
                           width={320}
                           height={440}
+                          loading="eager"
                           unoptimized
                           className="w-full max-w-[230px] mx-auto h-auto rounded-xl object-contain"
                         />
@@ -926,9 +941,17 @@ function RenewCheckoutContent() {
 
               {showRazorpay && (
                 <div className="space-y-3 pt-2 border-t border-[#F5F5F7]/12">
-                  {errorMsg && !showDirectUpi && (
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#F5F5F7]/70">
+                    <span>Instant Gateway Checkout (UPI / Cards / NetBanking)</span>
+                    {context?.paymentConfig?.razorpay?.testMode && (
+                      <span className="font-mono-metric px-2 py-0.5 rounded-full bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/30 font-semibold uppercase">
+                        Test Mode
+                      </span>
+                    )}
+                  </div>
+                  {razorpayError && (
                     <div role="alert" className="rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/[0.12] px-4 py-3 text-xs text-[#EF4444]">
-                      {errorMsg}
+                      {razorpayError}
                     </div>
                   )}
                   <button

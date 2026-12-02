@@ -39,14 +39,14 @@ const nextConfig: NextConfig = {
     const apiOrigin = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://checkout.razorpay.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://checkout.razorpay.com https://*.razorpay.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https: http:",
       "media-src 'self' data: blob:",
       "worker-src 'self' blob:",
-      `connect-src 'self' ${apiOrigin} https://*.onrender.com http://localhost:* http://127.0.0.1:* https://openrouter.ai https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://fastly.jsdelivr.net https://cdn.jsdelivr.net`,
-      "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+      `connect-src 'self' ${apiOrigin} https://*.onrender.com http://localhost:* http://127.0.0.1:* https://openrouter.ai https://*.razorpay.com https://fastly.jsdelivr.net https://cdn.jsdelivr.net`,
+      "frame-src 'self' https://*.razorpay.com",
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",

@@ -339,11 +339,14 @@ describe('Razorpay Payments, Webhook Idempotency, PDF Receipts & Renewal Links (
     const { token, renewalUrl } = linkRes.body.data;
     expect(renewalUrl).toContain(`/renew?token=${encodeURIComponent(token)}`);
 
-    // 2. Public preview fetches member & plan details cleanly without JWT
+    // 2. Public preview fetches member & plan details cleanly without JWT (and never leaks keySecret)
     const previewRes = await request(app).get(`/api/payments/renewal/${encodeURIComponent(token)}`);
     expect(previewRes.status).toBe(200);
     expect(previewRes.body.data.member.memberId).toBe('002');
     expect(previewRes.body.data.plans).toHaveLength(1);
+    expect(previewRes.body.data.paymentConfig?.razorpay?.configured).toBe(true);
+    expect(previewRes.body.data.paymentConfig?.razorpay?.testMode).toBe(true);
+    expect(JSON.stringify(previewRes.body)).not.toContain(KEY_SECRET);
 
     // 3. Create order via token, verify via webhook first (payment.failed -> status FAILED)
     const failOrderRes = await request(app)

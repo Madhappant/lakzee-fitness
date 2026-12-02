@@ -254,11 +254,19 @@ export interface UpiAccountConfig {
   upiUri?: string;
 }
 
+export interface RazorpayGatewayStatus {
+  configured: boolean;
+  mockMode: boolean;
+  testMode: boolean;
+  keyIdPrefix: string | null;
+}
+
 export interface BranchPaymentConfig {
   mode: OnlinePaymentMode;
   upiConfigured: boolean;
   primary: UpiAccountConfig | null;
   secondary: UpiAccountConfig | null;
+  razorpay?: RazorpayGatewayStatus;
 }
 
 export interface PaymentTransactionRecord {

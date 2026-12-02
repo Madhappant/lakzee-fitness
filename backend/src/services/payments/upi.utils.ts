@@ -20,11 +20,19 @@ export interface ResolvedBranchUpiAccount {
   qrImageUrl: string | null;
 }
 
+export interface RazorpayGatewayStatus {
+  configured: boolean;
+  mockMode: boolean;
+  testMode: boolean;
+  keyIdPrefix: string | null;
+}
+
 export interface ResolvedBranchPaymentConfig {
   mode: OnlinePaymentMode;
   upiConfigured: boolean;
   primary: ResolvedBranchUpiAccount | null;
   secondary: ResolvedBranchUpiAccount | null;
+  razorpay?: RazorpayGatewayStatus;
 }
 
 export function isValidUpiVpa(raw: unknown): boolean {
@@ -51,17 +59,29 @@ export function normalizeOnlinePaymentMode(raw: unknown): OnlinePaymentMode {
 /**
  * Resolves branch UPI primary + backup accounts cleanly from Studio Settings with safe defaults.
  */
-export function resolveBranchPaymentConfig(settings?: {
-  gymName?: string | null;
-  upiId?: string | null;
-  upiPayeeName?: string | null;
-  upiQrImageUrl?: string | null;
-  secondaryUpiId?: string | null;
-  secondaryUpiPayeeName?: string | null;
-  secondaryUpiQrImageUrl?: string | null;
-  onlinePaymentMode?: string | null;
-} | null): ResolvedBranchPaymentConfig {
-  const mode = normalizeOnlinePaymentMode(settings?.onlinePaymentMode);
+export function resolveBranchPaymentConfig(
+  settings?: {
+    gymName?: string | null;
+    upiId?: string | null;
+    upiPayeeName?: string | null;
+    upiQrImageUrl?: string | null;
+    secondaryUpiId?: string | null;
+    secondaryUpiPayeeName?: string | null;
+    secondaryUpiQrImageUrl?: string | null;
+    onlinePaymentMode?: string | null;
+  } | null,
+  options?: {
+    razorpay?: RazorpayGatewayStatus;
+  }
+): ResolvedBranchPaymentConfig {
+  const explicitMode =
+    typeof settings?.onlinePaymentMode === 'string' ? settings.onlinePaymentMode.trim() : '';
+  const razorpayReady = Boolean(options?.razorpay?.configured || options?.razorpay?.mockMode);
+  const mode: OnlinePaymentMode = explicitMode
+    ? normalizeOnlinePaymentMode(explicitMode)
+    : razorpayReady
+      ? 'BOTH'
+      : 'UPI_DIRECT';
   const gymFallbackName = (settings?.gymName || '').trim() || DEFAULT_PRIMARY_PAYEE_NAME;
 
   const rawPrimaryId =
@@ -105,6 +125,7 @@ export function resolveBranchPaymentConfig(settings?: {
     upiConfigured: Boolean(primary || secondary),
     primary,
     secondary,
+    ...(options?.razorpay ? { razorpay: options.razorpay } : {}),
   };
 }
 

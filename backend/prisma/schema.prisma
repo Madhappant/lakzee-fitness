@@ -442,7 +442,7 @@ model Settings {
   whatsappRemindersEnabled Boolean @default(true)
   emailRemindersEnabled    Boolean @default(true)
   reminderMilestones       String  @default("7,3,1,0") // Comma-separated active days before expiry (7,3,1,0=Expired)
-  onlinePaymentMode        String  @default("UPI_DIRECT") // UPI_DIRECT, RAZORPAY, BOTH
+  onlinePaymentMode        String  @default("BOTH") // UPI_DIRECT, RAZORPAY, BOTH
   upiId                    String? @default("9087689926-xdda@axl")
   upiPayeeName             String? @default("Sakthivel Dharman")
   upiQrImageUrl            String? @default("/qr/upi-primary.jpg")
