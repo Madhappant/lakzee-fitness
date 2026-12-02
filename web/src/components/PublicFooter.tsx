@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, MessageCircle } from "lucide-react";
 
 export function PublicFooter() {
   return (
@@ -90,8 +90,19 @@ export function PublicFooter() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-brand-gold shrink-0" aria-hidden="true" />
-                <a href="tel:+919876543210" className="hover:text-brand-gold transition-colors focus-gold rounded">
-                  +91 98765 43210
+                <a href="tel:+918072360246" className="hover:text-brand-gold transition-colors focus-gold rounded">
+                  +91 80723 60246
+                </a>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <MessageCircle className="w-4 h-4 text-[#22C55E] shrink-0" aria-hidden="true" />
+                <a
+                  href="https://wa.me/918072360246?text=Hi%20Lakzee%20Fitness%20Team%2C%20I%20would%20like%20details%20about%20membership%20plans."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#22C55E] hover:underline transition-colors focus-gold rounded font-medium"
+                >
+                  Chat on WhatsApp
                 </a>
               </li>
               <li className="flex items-center gap-2.5">

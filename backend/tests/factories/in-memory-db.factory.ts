@@ -1487,7 +1487,7 @@ export class InMemoryPrismaDatabase {
             branchId: 'branch-primary-001',
             gymName: 'Lakzee Fitness Studio',
             contactEmail: 'studio@lakzee.fit',
-            contactPhone: '9999999999',
+            contactPhone: '+918072360246',
             address: 'Chennai',
             whatsappRemindersEnabled: true,
             emailRemindersEnabled: true,

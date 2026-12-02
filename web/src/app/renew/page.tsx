@@ -19,6 +19,7 @@ import {
   Smartphone,
   ArrowLeft,
   Calendar,
+  MessageCircle,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
@@ -26,6 +27,7 @@ import { getAuthToken } from "@/lib/api/config";
 import { fetchPlans } from "@/lib/api/plans";
 import { fetchMyProfile, fetchMySubscriptions } from "@/lib/api/portal";
 import {
+  buildStudioSupportWhatsAppUrl,
   createPublicRenewalOrder,
   createPublicRenewalUpiIntent,
   createRazorpayOrder,
@@ -548,16 +550,36 @@ function RenewCheckoutContent() {
               </div>
             </div>
 
-            {!token && (
-              <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 pt-1">
+              <a
+                href={buildStudioSupportWhatsAppUrl({
+                  studioWhatsapp: context.paymentConfig?.supportWhatsapp,
+                  memberName: context.member.name,
+                  memberCode: context.member.memberId,
+                  planName: selectedPlan?.name,
+                  amountInr: Number(submittedUpiResult.payment.amount || selectedPlan?.price || 0),
+                  utrNumber: submittedUpiResult.utrNumber,
+                  accountUsed:
+                    submittedUpiResult.upiAccountUsed === "SECONDARY"
+                      ? "Secondary Backup QR (D SAKTHIVEL)"
+                      : "Primary QR (Sakthivel Dharman)",
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.14] text-[#22C55E] hover:bg-[#22C55E]/25 font-bold text-sm px-5 py-3 transition-all focus-gold"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                Send Screenshot on WhatsApp
+              </a>
+              {!token && (
                 <Link
                   href="/member/subscriptions"
                   className="touch-target inline-flex items-center justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-6 py-3 transition-all focus-gold gold-glow-sm"
                 >
                   View My Subscriptions
                 </Link>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         ) : capturedResult ? (
           /* Captured Success Receipt Card (Razorpay instant capture) */
@@ -983,6 +1005,23 @@ function RenewCheckoutContent() {
                   <ShieldCheck className="w-3.5 h-3.5 text-[#DBA12C]" aria-hidden="true" />
                   Authoritative pricing verified on server · Instant PDF &amp; WhatsApp receipt on approval
                 </p>
+                <div className="pt-2 border-t border-[#F5F5F7]/10">
+                  <a
+                    href={buildStudioSupportWhatsAppUrl({
+                      studioWhatsapp: context.paymentConfig?.supportWhatsapp,
+                      memberName: context.member.name,
+                      memberCode: context.member.memberId,
+                      planName: selectedPlan?.name,
+                      amountInr: selectedPlan?.price,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#22C55E] hover:underline focus-gold rounded"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                    Need help paying? Chat with Studio WhatsApp
+                  </a>
+                </div>
               </div>
             </div>
           </div>

@@ -14,6 +14,7 @@ export class StudioRepository {
         id: resolvedBranchId === PRIMARY_BRANCH_ID ? '1' : `settings-${resolvedBranchId}`,
         branchId: resolvedBranchId,
         gymName: 'Lakzee Fitness Studio',
+        contactPhone: '+91 8072360246',
       };
     }
 
@@ -28,6 +29,7 @@ export class StudioRepository {
           id: resolvedBranchId === PRIMARY_BRANCH_ID ? '1' : `settings-${resolvedBranchId}`,
           branchId: resolvedBranchId,
           gymName: 'Lakzee Fitness Studio',
+          contactPhone: '+91 8072360246',
         },
       });
     }

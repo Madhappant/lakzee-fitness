@@ -187,6 +187,23 @@ export const rejectUpiPayment = (paymentId: string, reason: string) =>
     "Failed to reject UPI submission"
   );
 
+export const DEFAULT_STUDIO_WHATSAPP_DIGITS = "918072360246";
+export const DEFAULT_STUDIO_PHONE_DISPLAY = "+91 80723 60246";
+
+/**
+ * Normalizes a phone string into bare E.164 digits accepted by wa.me (e.g. 918072360246).
+ */
+export function normalizeWhatsAppDigits(phone?: string | null): string {
+  const digitsRaw = String(phone || "").replace(/\D/g, "");
+  if (digitsRaw.length === 10 && /^[6-9]/.test(digitsRaw)) {
+    return `91${digitsRaw}`;
+  }
+  if (digitsRaw.length >= 11 && digitsRaw.length <= 15) {
+    return digitsRaw;
+  }
+  return "";
+}
+
 export function buildPaymentWhatsAppShareUrl(params: {
   phone?: string | null;
   memberName: string;
@@ -195,13 +212,7 @@ export function buildPaymentWhatsAppShareUrl(params: {
   pendingAmount?: number | null;
   gymName?: string | null;
 }): string {
-  const digitsRaw = String(params.phone || "").replace(/\D/g, "");
-  const digits =
-    digitsRaw.length === 10
-      ? `91${digitsRaw}`
-      : digitsRaw.length >= 11 && digitsRaw.length <= 15
-      ? digitsRaw
-      : "";
+  const digits = normalizeWhatsAppDigits(params.phone);
 
   const lines = [
     `Hi ${params.memberName},`,
@@ -217,6 +228,39 @@ export function buildPaymentWhatsAppShareUrl(params: {
 
   const encoded = encodeURIComponent(lines.join("\n"));
   return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+export function buildStudioSupportWhatsAppUrl(params?: {
+  studioWhatsapp?: string | null;
+  memberName?: string | null;
+  memberCode?: string | null;
+  planName?: string | null;
+  amountInr?: number | null;
+  utrNumber?: string | null;
+  accountUsed?: string | null;
+  customMessage?: string;
+}): string {
+  const digits = normalizeWhatsAppDigits(params?.studioWhatsapp) || DEFAULT_STUDIO_WHATSAPP_DIGITS;
+
+  if (params?.customMessage) {
+    return `https://wa.me/${digits}?text=${encodeURIComponent(params.customMessage)}`;
+  }
+
+  const lines = [
+    `Hi Lakzee Fitness Team,`,
+    params?.utrNumber
+      ? `I have completed my membership UPI payment. Please verify & activate:`
+      : `I need help with my gym membership / payment:`,
+    params?.memberName
+      ? `Member: ${params.memberName}${params.memberCode ? ` (#${params.memberCode})` : ""}`
+      : "",
+    params?.planName ? `Plan: ${params.planName}` : "",
+    params?.amountInr ? `Amount: Rs. ${Number(params.amountInr).toLocaleString("en-IN")}` : "",
+    params?.accountUsed ? `QR Paid: ${params.accountUsed}` : "",
+    params?.utrNumber ? `UTR / Ref ID: ${params.utrNumber}` : "",
+  ].filter(Boolean);
+
+  return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
 export async function downloadPaymentReceipt(paymentId: string, filename?: string): Promise<void> {

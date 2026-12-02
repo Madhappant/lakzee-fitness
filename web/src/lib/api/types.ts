@@ -266,6 +266,7 @@ export interface BranchPaymentConfig {
   upiConfigured: boolean;
   primary: UpiAccountConfig | null;
   secondary: UpiAccountConfig | null;
+  supportWhatsapp?: string | null;
   razorpay?: RazorpayGatewayStatus;
 }
 

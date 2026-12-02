@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PublicNavbar } from "@/components/PublicNavbar";
 import { PublicFooter } from "@/components/PublicFooter";
 import { contactService } from "@/lib/api/contact";
-import { MapPin, Phone, Mail, Clock, CheckCircle2, Loader2 } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 export default function ContactPage() {
@@ -69,10 +69,21 @@ export default function ContactPage() {
 
                   <div className="flex items-start gap-3">
                     <Phone className="w-5 h-5 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <p className="font-semibold text-foreground">Phone and WhatsApp</p>
-                      <a href="tel:+919876543210" className="text-brand-gold hover:underline font-medium focus-gold rounded">
-                        +91 98765 43210
+                    <div className="space-y-2">
+                      <div>
+                        <p className="font-semibold text-foreground">Phone and WhatsApp</p>
+                        <a href="tel:+918072360246" className="text-brand-gold hover:underline font-medium focus-gold rounded">
+                          +91 80723 60246
+                        </a>
+                      </div>
+                      <a
+                        href="https://wa.me/918072360246?text=Hi%20Lakzee%20Fitness%20Team%2C%20I%20would%20like%20to%20enquire%20about%20joining%20the%20gym."
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#22C55E]/35 bg-[#22C55E]/[0.12] px-3 py-1.5 text-xs font-bold text-[#22C55E] hover:bg-[#22C55E]/20 transition-colors focus-gold"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        Chat on WhatsApp (+91 80723 60246)
                       </a>
                     </div>
                   </div>
@@ -174,7 +185,7 @@ export default function ContactPage() {
                           type="tel"
                           value={form.phone}
                           onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                          placeholder="+91 98765 43210"
+                          placeholder="+91 80723 60246"
                           className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-all"
                         />
                       </div>

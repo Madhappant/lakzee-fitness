@@ -8,6 +8,7 @@ export const DEFAULT_PRIMARY_QR_IMAGE_URL = '/qr/upi-primary.jpg';
 export const DEFAULT_SECONDARY_UPI_ID = '9087520750-3@ybl';
 export const DEFAULT_SECONDARY_PAYEE_NAME = 'D SAKTHIVEL';
 export const DEFAULT_SECONDARY_QR_IMAGE_URL = '/qr/upi-secondary.jpg';
+export const DEFAULT_SUPPORT_WHATSAPP_NUMBER = '+918072360246';
 
 export type OnlinePaymentMode = 'UPI_DIRECT' | 'RAZORPAY' | 'BOTH';
 export type UpiAccountSlot = 'PRIMARY' | 'SECONDARY';
@@ -32,7 +33,19 @@ export interface ResolvedBranchPaymentConfig {
   upiConfigured: boolean;
   primary: ResolvedBranchUpiAccount | null;
   secondary: ResolvedBranchUpiAccount | null;
+  supportWhatsapp: string;
   razorpay?: RazorpayGatewayStatus;
+}
+
+export function normalizeSupportWhatsappPhone(raw?: unknown): string {
+  const digits = typeof raw === 'string' ? raw.replace(/\D/g, '') : '';
+  if (digits.length === 10 && /^[6-9]/.test(digits)) {
+    return `+91${digits}`;
+  }
+  if (digits.length >= 11 && digits.length <= 15) {
+    return `+${digits}`;
+  }
+  return DEFAULT_SUPPORT_WHATSAPP_NUMBER;
 }
 
 export function isValidUpiVpa(raw: unknown): boolean {
@@ -62,6 +75,7 @@ export function normalizeOnlinePaymentMode(raw: unknown): OnlinePaymentMode {
 export function resolveBranchPaymentConfig(
   settings?: {
     gymName?: string | null;
+    contactPhone?: string | null;
     upiId?: string | null;
     upiPayeeName?: string | null;
     upiQrImageUrl?: string | null;
@@ -125,6 +139,7 @@ export function resolveBranchPaymentConfig(
     upiConfigured: Boolean(primary || secondary),
     primary,
     secondary,
+    supportWhatsapp: normalizeSupportWhatsappPhone(settings?.contactPhone),
     ...(options?.razorpay ? { razorpay: options.razorpay } : {}),
   };
 }

@@ -25,7 +25,7 @@ export default function SettingsPage() {
     workingHours: "",
     gstNumber: "",
     contactEmail: "",
-    contactPhone: "",
+    contactPhone: "+91 8072360246",
     address: "",
     whatsappRemindersEnabled: true,
     emailRemindersEnabled: true,
@@ -60,7 +60,7 @@ export default function SettingsPage() {
         workingHours: data.data.workingHours || "",
         gstNumber: data.data.gstNumber || "",
         contactEmail: data.data.contactEmail || "",
-        contactPhone: data.data.contactPhone || "",
+        contactPhone: data.data.contactPhone || "+91 8072360246",
         address: data.data.address || "",
         whatsappRemindersEnabled: data.data.whatsappRemindersEnabled ?? true,
         emailRemindersEnabled: data.data.emailRemindersEnabled ?? true,
@@ -172,8 +172,8 @@ export default function SettingsPage() {
               <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Support Phone</label>
-              <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
+              <label className="text-sm font-medium text-muted-foreground">Support &amp; WhatsApp Phone (wa.me)</label>
+              <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 8072360246" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
             </div>
             <div className="space-y-2 sm:col-span-2">
               <label className="text-sm font-medium text-muted-foreground">Complete Address</label>

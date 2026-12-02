@@ -438,7 +438,7 @@ model Settings {
   gstNumber                String?
   address                  String?
   contactEmail             String?
-  contactPhone             String?
+  contactPhone             String? @default("+91 8072360246")
   whatsappRemindersEnabled Boolean @default(true)
   emailRemindersEnabled    Boolean @default(true)
   reminderMilestones       String  @default("7,3,1,0") // Comma-separated active days before expiry (7,3,1,0=Expired)

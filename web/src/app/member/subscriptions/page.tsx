@@ -5,9 +5,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMySubscriptions } from "@/lib/api/portal";
-import { downloadPaymentReceipt, fetchOnlinePayments } from "@/lib/api/payments";
+import { buildStudioSupportWhatsAppUrl, downloadPaymentReceipt, fetchBranchUpiConfig, fetchOnlinePayments } from "@/lib/api/payments";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
-import { Loader2, Receipt, CreditCard, Calendar, Download, Smartphone } from "lucide-react";
+import { Loader2, Receipt, CreditCard, Calendar, Download, Smartphone, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
@@ -22,6 +22,11 @@ export default function MemberSubscriptions() {
   const { data: paymentsData, isLoading: loadingPayments } = useQuery({
     queryKey: ["myOnlinePayments"],
     queryFn: () => fetchOnlinePayments({ limit: 50 }),
+  });
+
+  const { data: upiConfigData } = useQuery({
+    queryKey: ["memberBranchUpiConfig"],
+    queryFn: fetchBranchUpiConfig,
   });
 
   const handleDownload = async (paymentId: string, invoiceNumber?: string | null) => {
@@ -86,13 +91,33 @@ export default function MemberSubscriptions() {
                     UTR: {pay.utrNumber || pay.transactionId}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="text-right flex flex-col items-end gap-1.5">
                   <p className="font-mono-metric font-bold text-foreground">
                     ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
                   </p>
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#FACC15]/[0.14] text-[#FACC15] border border-[#FACC15]/30 text-[10px] font-bold uppercase">
-                    Verifying
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#FACC15]/[0.14] text-[#FACC15] border border-[#FACC15]/30 text-[10px] font-bold uppercase">
+                      Verifying
+                    </span>
+                    <a
+                      href={buildStudioSupportWhatsAppUrl({
+                        studioWhatsapp: upiConfigData?.data?.supportWhatsapp,
+                        planName: pay.plan?.name,
+                        amountInr: Number(pay.amount || 0),
+                        utrNumber: pay.utrNumber || pay.transactionId,
+                        accountUsed:
+                          pay.upiAccountUsed === "SECONDARY"
+                            ? "Secondary Backup QR"
+                            : "Primary QR",
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-[#22C55E] hover:underline"
+                    >
+                      <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                      Send Screenshot
+                    </a>
+                  </div>
                 </div>
               </div>
             ))}

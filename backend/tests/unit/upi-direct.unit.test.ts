@@ -93,5 +93,9 @@ describe('Direct UPI QR Utilities & Configuration Resolution', () => {
       }
     );
     expect(explicitDirect.mode).toBe('UPI_DIRECT');
+    expect(explicitDirect.supportWhatsapp).toBe('+918072360246');
+
+    const customSupport = resolveBranchPaymentConfig({ contactPhone: '80723 60246' });
+    expect(customSupport.supportWhatsapp).toBe('+918072360246');
   });
 });

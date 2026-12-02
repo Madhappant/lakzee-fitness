@@ -66,6 +66,7 @@ test.describe('Direct UPI QR Code & UTR Verification E2E', () => {
 
     await expect(page.getByText('Pending Admin Verification')).toBeVisible();
     await expect(page.getByText('433798765432')).toBeVisible();
+    await expect(page.locator('a[href^="https://wa.me/918072360246"]')).toBeVisible();
 
     // 6. Admin opens /admin/payments?tab=ONLINE -> approves submission -> receipt PDF becomes active
     await page.goto('/admin/payments?tab=ONLINE');
