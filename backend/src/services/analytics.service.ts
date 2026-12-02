@@ -701,7 +701,7 @@ export class AnalyticsService {
         planName: sub.plan?.name || 'Membership Plan',
         planPrice: price,
         amountPaid: paid,
-        balanceAmount: sub.balanceAmount || 0,
+        balanceAmount: computePendingBalance(sub),
         paymentStatus: sub.paymentStatus,
         paymentMethod: sub.paymentMethod || 'CASH',
         status: sub.status,
@@ -816,6 +816,9 @@ export class AnalyticsService {
       const seenMemberPaymentIds = new Set<string>();
 
       for (const invoice of pendingInvoices) {
+        if ((invoice as any).subscription && (invoice as any).subscription.paymentStatus !== 'PENDING') {
+          continue;
+        }
         seenMemberPaymentIds.add(invoice.memberId);
         const memberName = invoice.member?.user
           ? `${invoice.member.user.firstName} ${invoice.member.user.lastName}`.trim()
@@ -916,6 +919,9 @@ export class AnalyticsService {
         const seenMySubIds = new Set<string>();
 
         for (const invoice of myPendingInvoices) {
+          if ((invoice as any).subscription && (invoice as any).subscription.paymentStatus !== 'PENDING') {
+            continue;
+          }
           if (invoice.subscriptionId) seenMySubIds.add(invoice.subscriptionId);
           notifications.push({
             id: `inv-${invoice.id}`,

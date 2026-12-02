@@ -283,12 +283,18 @@ export class AnalyticsRepository {
 
     return Promise.all([
       this.db.invoice.findMany({
-        where: { status: 'PENDING', ...branchWhere },
+        where: {
+          status: 'PENDING',
+          ...branchWhere,
+          OR: [{ subscriptionId: null }, { subscription: { paymentStatus: 'PENDING' } }],
+        },
         select: {
           id: true,
           memberId: true,
+          subscriptionId: true,
           totalAmount: true,
           createdAt: true,
+          subscription: { select: { paymentStatus: true } },
           member: { select: { user: { select: { firstName: true, lastName: true } } } },
         },
         orderBy: { createdAt: 'desc' },
@@ -349,8 +355,18 @@ export class AnalyticsRepository {
   fetchMemberNotificationsAlerts(memberProfileId: string, threeDaysFromNow: Date) {
     return Promise.all([
       this.db.invoice.findMany({
-        where: { memberId: memberProfileId, status: 'PENDING' },
-        select: { id: true, subscriptionId: true, totalAmount: true, createdAt: true },
+        where: {
+          memberId: memberProfileId,
+          status: 'PENDING',
+          OR: [{ subscriptionId: null }, { subscription: { paymentStatus: 'PENDING' } }],
+        },
+        select: {
+          id: true,
+          subscriptionId: true,
+          totalAmount: true,
+          createdAt: true,
+          subscription: { select: { paymentStatus: true } },
+        },
         orderBy: { createdAt: 'desc' },
       }),
       this.db.subscription.findMany({

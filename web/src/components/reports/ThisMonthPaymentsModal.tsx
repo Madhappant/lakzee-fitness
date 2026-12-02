@@ -189,7 +189,7 @@ export function ThisMonthPaymentsModal({
                           <p className="text-lg font-bold text-[#22C55E]">
                             ₹{item.amountPaid.toLocaleString()}
                           </p>
-                          {item.balanceAmount && item.balanceAmount > 0 ? (
+                          {!isPaid && item.balanceAmount && item.balanceAmount > 0 ? (
                             <p className="text-[11px] text-[#EF4444] font-semibold">
                               Pending: ₹{item.balanceAmount.toLocaleString()}
                             </p>

@@ -415,4 +415,69 @@ describe('Razorpay Payments, Webhook Idempotency, PDF Receipts & Renewal Links (
     expect(publicPdfRes.status).toBe(200);
     expect((publicPdfRes.body as Buffer).subarray(0, 5).toString('utf8')).toBe('%PDF-');
   });
+
+  it('excludes PAID subscriptions with stale balanceAmount from payment stats, list reads, dashboard, and reports', async () => {
+    const now = new Date();
+    const thirtyDaysLater = new Date(now.getTime() + 30 * 86_400_000);
+
+    // Simulate legacy PAID record retaining stale balanceAmount alongside one genuinely PENDING record
+    db.subscriptions.push(
+      {
+        id: 'sub-paid-stale-bal',
+        branchId: 'branch-a',
+        memberId: 'mp-pay-a',
+        planId: 'plan-branch-a-gold',
+        startDate: now,
+        endDate: thirtyDaysLater,
+        status: 'ACTIVE',
+        paymentStatus: 'PAID',
+        paymentMethod: 'UPI',
+        balanceAmount: 60476,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'sub-pending-valid',
+        branchId: 'branch-a',
+        memberId: 'mp-pay-other',
+        planId: 'plan-branch-a-gold',
+        startDate: now,
+        endDate: thirtyDaysLater,
+        status: 'ACTIVE',
+        paymentStatus: 'PENDING',
+        paymentMethod: 'CASH',
+        balanceAmount: 13770,
+        createdAt: now,
+        updatedAt: now,
+      }
+    );
+
+    const [statsRes, listRes, dashRes, reportsRes] = await Promise.all([
+      request(app).get('/api/subscriptions/stats').set('Authorization', `Bearer ${adminAToken}`),
+      request(app).get('/api/subscriptions').set('Authorization', `Bearer ${adminAToken}`),
+      request(app).get('/api/dashboard/stats').set('Authorization', `Bearer ${adminAToken}`),
+      request(app).get('/api/reports').set('Authorization', `Bearer ${adminAToken}`),
+    ]);
+
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.data.totalPending).toBe(13770);
+
+    expect(listRes.status).toBe(200);
+    const subsList = listRes.body.data as Array<{ id: string; paymentStatus: string; balanceAmount: number }>;
+    const paidStaleRow = subsList.find((s) => s.id === 'sub-paid-stale-bal');
+    const pendingRow = subsList.find((s) => s.id === 'sub-pending-valid');
+    expect(paidStaleRow?.balanceAmount).toBe(0);
+    expect(pendingRow?.balanceAmount).toBe(13770);
+
+    expect(dashRes.status).toBe(200);
+    expect(dashRes.body.data.totalPendingAmount).toBe(13770);
+    expect(dashRes.body.data.pendingMembersList).toHaveLength(1);
+    expect(dashRes.body.data.pendingMembersList[0].balanceAmount).toBe(13770);
+
+    expect(reportsRes.status).toBe(200);
+    const monthPaidStale = (reportsRes.body.data.thisMonthPayments as Array<{ id: string; balanceAmount: number }>).find(
+      (p) => p.id === 'sub-paid-stale-bal'
+    );
+    expect(monthPaidStale?.balanceAmount).toBe(0);
+  });
 });

@@ -94,7 +94,7 @@ export default function MemberSubscriptions() {
                 {subscriptions.map((sub: any, i: number) => {
                   const subSem = getMembershipSemantic(sub);
                   const subTone = SEMANTIC_STYLES[subSem.tone];
-                  const hasPending = sub.paymentStatus === "PENDING" || Number(sub.balanceAmount || 0) > 0;
+                  const hasPending = sub.paymentStatus === "PENDING";
                   return (
                     <motion.tr
                       key={sub.id}

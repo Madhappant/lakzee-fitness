@@ -1,6 +1,7 @@
 import { MemberRepository, memberRepository } from '../repositories/member.repository';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors';
 import { assertBranchOwnership, type TenantScope } from '../utils/tenant';
+import { normalizeSubscriptionBalanceRead } from './subscription-ledger.service';
 
 export class PortalRoutineService {
   constructor(private readonly repo: MemberRepository = memberRepository) {}
@@ -26,7 +27,8 @@ export class PortalRoutineService {
     if (!userId) throw new UnauthorizedError('Unauthorized');
     const profile = await this.repo.findProfileIdByUserId(userId);
     if (!profile) throw new NotFoundError('Member not found');
-    return this.repo.listMemberSubscriptions(profile.id);
+    const subs = await this.repo.listMemberSubscriptions(profile.id);
+    return subs.map((sub: any) => normalizeSubscriptionBalanceRead(sub));
   }
 
   async updateMyPhoto(userId: string | undefined, file?: Express.Multer.File) {

@@ -44,6 +44,16 @@ interface PaymentDetailsModalProps {
   subscriptions: SubscriptionItem[];
 }
 
+function resolveSubscriptionAmounts(sub: SubscriptionItem) {
+  const price = Math.max(0, Number(sub.plan?.price || 0));
+  const isPending = sub.paymentStatus === "PENDING";
+  const isPaid = sub.paymentStatus === "PAID";
+  const rawBalance = Math.max(0, Number(sub.balanceAmount || 0));
+  const balance = isPending ? (rawBalance > 0 ? rawBalance : price) : 0;
+  const paidAmount = isPaid ? price : isPending ? Math.max(0, price - balance) : 0;
+  return { price, isPaid, isPending, balance, paidAmount };
+}
+
 export function PaymentDetailsModal({
   isOpen,
   onClose,
@@ -107,34 +117,20 @@ export function PaymentDetailsModal({
         return subscriptions.filter((sub) => {
           const d = new Date(sub.createdAt);
           if (d < today) return false;
-          const price = sub.plan?.price || 0;
-          if (sub.paymentStatus === "PAID") return true;
-          if (sub.paymentStatus === "PENDING") {
-            const bal = sub.balanceAmount || 0;
-            return bal > 0 && price > bal;
-          }
-          return false;
+          const { isPaid, isPending, paidAmount } = resolveSubscriptionAmounts(sub);
+          return isPaid || (isPending && paidAmount > 0);
         });
 
       case "THIS_MONTH":
         return subscriptions.filter((sub) => {
           const d = new Date(sub.createdAt);
           if (d < firstDayOfMonth) return false;
-          const price = sub.plan?.price || 0;
-          if (sub.paymentStatus === "PAID") return true;
-          if (sub.paymentStatus === "PENDING") {
-            const bal = sub.balanceAmount || 0;
-            return bal > 0 && price > bal;
-          }
-          return false;
+          const { isPaid, isPending, paidAmount } = resolveSubscriptionAmounts(sub);
+          return isPaid || (isPending && paidAmount > 0);
         });
 
       case "PENDING":
-        return subscriptions.filter((sub) => {
-          if (sub.paymentStatus === "PENDING") return true;
-          const bal = sub.balanceAmount || 0;
-          return bal > 0;
-        });
+        return subscriptions.filter((sub) => sub.paymentStatus === "PENDING");
 
       case "TOTAL":
       default:
@@ -145,23 +141,13 @@ export function PaymentDetailsModal({
   const summary = useMemo(() => {
     let totalAmount = 0;
     items.forEach((sub) => {
-      const price = sub.plan?.price || 0;
-      if (type === "PENDING") {
-        const bal = sub.balanceAmount || 0;
-        totalAmount += bal > 0 ? bal : price;
-      } else {
-        if (sub.paymentStatus === "PAID") {
-          totalAmount += price;
-        } else if (sub.paymentStatus === "PENDING") {
-          const bal = sub.balanceAmount || 0;
-          if (bal > 0) totalAmount += Math.max(0, price - bal);
-        }
-      }
+      const { balance, paidAmount } = resolveSubscriptionAmounts(sub);
+      totalAmount += type === "PENDING" ? balance : paidAmount;
     });
 
     return {
       count: items.length,
-      amount: totalAmount
+      amount: Math.round(totalAmount * 100) / 100
     };
   }, [items, type]);
 
@@ -206,6 +192,9 @@ export function PaymentDetailsModal({
             onClick={onClose}
           />
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={modalConfig.title}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -290,12 +279,8 @@ export function PaymentDetailsModal({
                     const memberNo = sub.member?.memberId || "N/A";
                     const phone = sub.member?.user?.phone;
                     const planName = sub.plan?.name || "Membership Plan";
-                    const price = sub.plan?.price || 0;
                     const method = sub.paymentMethod || "CASH";
-                    const isPaid = sub.paymentStatus === "PAID";
-                    const isPending = sub.paymentStatus === "PENDING";
-                    const balance = sub.balanceAmount || (isPending ? price : 0);
-                    const paidAmount = isPaid ? price : Math.max(0, price - balance);
+                    const { price, isPaid, isPending, balance, paidAmount } = resolveSubscriptionAmounts(sub);
                     const createdDate = new Date(sub.createdAt).toLocaleDateString("en-IN", {
                       day: "numeric",
                       month: "short",

@@ -29,6 +29,22 @@ export function computePendingBalance(sub: SubscriptionFinancialShape): number {
   return roundCurrency(sub.balanceAmount > 0 ? sub.balanceAmount : price);
 }
 
+/**
+ * Ensures settled/non-pending subscriptions never expose stale non-zero balance amounts on API reads.
+ */
+export function normalizeSubscriptionBalanceRead<
+  T extends { paymentStatus: PaymentStatus; balanceAmount?: number | null }
+>(sub: T): T & { balanceAmount: number } {
+  const effectiveBalance =
+    sub.paymentStatus === 'PENDING'
+      ? roundCurrency(Math.max(0, Number(sub.balanceAmount ?? 0)))
+      : 0;
+  return {
+    ...sub,
+    balanceAmount: effectiveBalance,
+  };
+}
+
 export interface InvoiceBreakdown {
   subtotal: number;
   gstAmount: number;

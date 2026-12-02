@@ -14,6 +14,7 @@ import {
   computeInvoiceBreakdown,
   computePendingBalance,
   createSubscriptionWithRepository,
+  normalizeSubscriptionBalanceRead,
   roundCurrency,
   syncExpiredWithRepository,
   type CreateSubscriptionInput,
@@ -124,7 +125,8 @@ export class BillingService {
       where.AND = andFilters;
     }
 
-    return this.repo.listSubscriptions(where);
+    const subs = await this.repo.listSubscriptions(where);
+    return subs.map((sub: any) => normalizeSubscriptionBalanceRead(sub));
   }
 
   async getPaymentStats(branchId?: string | null) {

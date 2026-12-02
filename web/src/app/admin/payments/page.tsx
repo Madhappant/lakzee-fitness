@@ -225,7 +225,7 @@ export default function PaymentsPage() {
       status: sub.status,
       paymentStatus: sub.paymentStatus || "PAID",
       paymentMethod: sub.paymentMethod || "CASH",
-      balanceAmount: sub.balanceAmount || "",
+      balanceAmount: sub.paymentStatus === "PENDING" ? sub.balanceAmount || "" : "",
     });
     setIsModalOpen(true);
   };
@@ -583,8 +583,14 @@ export default function PaymentsPage() {
               {filteredSubscriptions.map((sub: any, i: number) => {
                 const subSemantic = getMembershipSemantic(sub);
                 const subToneStyle = SEMANTIC_STYLES[subSemantic.tone];
-                const isPaid = sub.paymentStatus !== "PENDING" && !(Number(sub.balanceAmount || 0) > 0);
-                const hasBalanceDue = Number(sub.balanceAmount || 0) > 0 || sub.paymentStatus === "PENDING";
+                const isPending = sub.paymentStatus === "PENDING";
+                const isPaid = !isPending;
+                const hasBalanceDue = isPending;
+                const effectiveBalance = isPending
+                  ? Number(sub.balanceAmount || 0) > 0
+                    ? Number(sub.balanceAmount)
+                    : Number(sub.plan?.price || 0)
+                  : 0;
 
                 return (
                   <motion.tr 
@@ -642,9 +648,9 @@ export default function PaymentsPage() {
                             Via {sub.paymentMethod.replace('_', ' ')}
                           </span>
                         )}
-                        {hasBalanceDue && Number(sub.balanceAmount || 0) > 0 && (
+                        {hasBalanceDue && effectiveBalance > 0 && (
                           <span className="text-[11px] text-[#EF4444] font-bold uppercase tracking-wider pl-1 mt-1">
-                            Bal: ₹{sub.balanceAmount}
+                            Bal: ₹{effectiveBalance}
                           </span>
                         )}
                       </div>

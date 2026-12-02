@@ -3,6 +3,7 @@ import {
   computeCollectedAmount,
   computeInvoiceBreakdown,
   computePendingBalance,
+  normalizeSubscriptionBalanceRead,
   roundCurrency,
 } from '../../src/services/subscription-ledger.service';
 import {
@@ -32,6 +33,16 @@ describe('Financial Ledger & In-Memory Read Cache', () => {
     expect(computePendingBalance({ paymentStatus: 'PAID', balanceAmount: 500, plan: { price: 2500 } })).toBe(0);
     expect(computePendingBalance({ paymentStatus: 'PENDING', balanceAmount: 750, plan: { price: 2500 } })).toBe(750);
     expect(computePendingBalance({ paymentStatus: 'PENDING', balanceAmount: 0, plan: { price: 2500 } })).toBe(2500);
+
+    expect(
+      normalizeSubscriptionBalanceRead({ id: 's1', paymentStatus: 'PAID', balanceAmount: 60476 }).balanceAmount
+    ).toBe(0);
+    expect(
+      normalizeSubscriptionBalanceRead({ id: 's2', paymentStatus: 'PENDING', balanceAmount: 13770 }).balanceAmount
+    ).toBe(13770);
+    expect(
+      normalizeSubscriptionBalanceRead({ id: 's3', paymentStatus: 'PENDING', balanceAmount: -50 }).balanceAmount
+    ).toBe(0);
 
     expect(computeInvoiceBreakdown(1180, 18, 'PAID', 0)).toEqual({
       subtotal: 1000,

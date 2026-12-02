@@ -125,4 +125,103 @@ test.describe('Razorpay Online Renewals, One-Click Links & PDF Receipts E2E', ()
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('Admin Payments Pending modal strictly excludes PAID subscriptions even when legacy balanceAmount is non-zero', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachBrowserErrorCollector(page);
+
+    await page.route('**/api/subscriptions/stats*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            todaysCollection: 3500,
+            thisMonth: 7000,
+            totalRecords: 2,
+            totalPending: 13770,
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/subscriptions', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.continue();
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const futureIso = new Date(Date.now() + 30 * 86_400_000).toISOString();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: [
+            {
+              id: 'sub-paid-stale-legacy',
+              memberId: 'mp-1',
+              planId: 'plan-1',
+              startDate: nowIso,
+              endDate: futureIso,
+              status: 'ACTIVE',
+              paymentStatus: 'PAID',
+              paymentMethod: 'UPI',
+              balanceAmount: 60476,
+              createdAt: nowIso,
+              plan: { id: 'plan-1', name: 'Yearly Elite', price: 8555, durationDays: 365 },
+              member: {
+                id: 'mp-1',
+                memberId: '001',
+                user: { id: 'u-1', firstName: 'Paid', lastName: 'Member', email: 'paid@lakzee.test', phone: '9876543210' },
+              },
+            },
+            {
+              id: 'sub-pending-real',
+              memberId: 'mp-2',
+              planId: 'plan-2',
+              startDate: nowIso,
+              endDate: futureIso,
+              status: 'ACTIVE',
+              paymentStatus: 'PENDING',
+              paymentMethod: 'CASH',
+              balanceAmount: 13770,
+              createdAt: nowIso,
+              plan: { id: 'plan-2', name: 'Yearly Standard', price: 20000, durationDays: 365 },
+              member: {
+                id: 'mp-2',
+                memberId: '002',
+                user: { id: 'u-2', firstName: 'Pending', lastName: 'Member', email: 'pending@lakzee.test', phone: '9876543211' },
+              },
+            },
+          ],
+        }),
+      });
+    });
+
+    await loginAsAdmin(page);
+    await page.goto('/admin/payments');
+
+    const pendingCard = page.getByRole('button', { name: 'View pending payment members' });
+    await expect(pendingCard).toBeVisible();
+    await expect(pendingCard).toContainText('13,770');
+
+    // Table row for Paid Member should stay PAID (no red Bal badge from stale balanceAmount)
+    await expect(page.getByText('Bal: ₹60476')).toHaveCount(0);
+
+    await pendingCard.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Pending Amount & Members' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Pending Amount & Members' })).toBeVisible();
+    await expect(dialog.getByText('Total: 1 records')).toBeVisible();
+    await expect(dialog.getByText('Total Due:').locator('..')).toContainText('₹13,770');
+    await expect(dialog.getByText('Pending Member')).toBeVisible();
+    await expect(dialog.getByText('Paid Member')).toHaveCount(0);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });
