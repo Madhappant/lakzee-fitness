@@ -318,8 +318,10 @@ model Payment {
   amount             Float
   amountInPaise      Int?
   currency           String          @default("INR")
-  method             String          // CASH, UPI, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, SPLIT, upi, card, netbanking
+  method             String          // CASH, UPI, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, SPLIT, upi, upi_direct, card, netbanking
   transactionId      String?
+  utrNumber          String?         @unique
+  upiAccountUsed     String?         // PRIMARY, SECONDARY
   razorpayOrderId    String?         @unique
   razorpayPaymentId  String?         @unique
   razorpaySignature  String?
@@ -327,9 +329,13 @@ model Payment {
   receiptUrl         String?
   previousExpiryDate DateTime?
   newExpiryDate      DateTime?
-  status             String          @default("COMPLETED") // COMPLETED, CREATED, CAPTURED, FAILED, REFUNDED
+  status             String          @default("COMPLETED") // COMPLETED, CREATED, PENDING_VERIFICATION, CAPTURED, FAILED, REFUNDED
   paymentDate        DateTime        @default(now())
+  submittedAt        DateTime?
   paidAt             DateTime?
+  verifiedByUserId   String?
+  verifiedAt         DateTime?
+  rejectionReason    String?
   failureReason      String?
   notes              String?
 
@@ -342,6 +348,7 @@ model Payment {
   @@index([status, paymentDate])
   @@index([branchId, paymentDate])
   @@index([branchId, status, paymentDate])
+  @@index([branchId, status, submittedAt])
   @@index([branchId, method, status])
 }
 
@@ -435,6 +442,13 @@ model Settings {
   whatsappRemindersEnabled Boolean @default(true)
   emailRemindersEnabled    Boolean @default(true)
   reminderMilestones       String  @default("7,3,1,0") // Comma-separated active days before expiry (7,3,1,0=Expired)
+  onlinePaymentMode        String  @default("UPI_DIRECT") // UPI_DIRECT, RAZORPAY, BOTH
+  upiId                    String? @default("9087689926-xdda@axl")
+  upiPayeeName             String? @default("Sakthivel Dharman")
+  upiQrImageUrl            String? @default("/qr/upi-primary.jpg")
+  secondaryUpiId           String? @default("9087520750-3@ybl")
+  secondaryUpiPayeeName    String? @default("D SAKTHIVEL")
+  secondaryUpiQrImageUrl   String? @default("/qr/upi-secondary.jpg")
 }
 
 model NotificationLog {

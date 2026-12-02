@@ -138,3 +138,95 @@ export const downloadPublicRenewalReceipt = asyncHandler(async (req: Request, re
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).send(buffer);
 });
+
+export const getUpiConfig = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const data = await paymentService.getBranchUpiConfig({
+    actorUserId: req.user?.id,
+    actorRole: req.user?.role,
+    tenant: req.tenant,
+  });
+  return sendSuccess(res, { data });
+});
+
+export const createUpiIntent = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const body = req.validated?.body ?? req.body;
+  const data = await paymentService.createUpiIntent({
+    actorUserId: req.user?.id,
+    actorRole: req.user?.role,
+    tenant: req.tenant,
+    memberId: body.memberId,
+    planId: body.planId,
+    accountSlot: body.accountSlot,
+  });
+  return sendSuccess(res, { statusCode: 201, data });
+});
+
+export const createPublicRenewalUpiIntent = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validated?.body ?? req.body;
+  const data = await paymentService.createUpiIntentFromRenewalToken(
+    String(req.params.token),
+    body.planId,
+    body.accountSlot
+  );
+  return sendSuccess(res, { statusCode: 201, data });
+});
+
+export const submitUpiPayment = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const body = req.validated?.body ?? req.body;
+  const result = await paymentService.submitUpiPayment({
+    actorUserId: req.user?.id,
+    actorRole: req.user?.role,
+    tenant: req.tenant,
+    memberId: body.memberId,
+    planId: body.planId,
+    utrNumber: body.utrNumber,
+    upiAccountUsed: body.upiAccountUsed,
+    notes: body.notes,
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, { statusCode: 201, data: result });
+});
+
+export const submitPublicRenewalUpiPayment = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validated?.body ?? req.body;
+  const result = await paymentService.submitUpiFromRenewalToken({
+    token: String(req.params.token),
+    planId: body.planId,
+    utrNumber: body.utrNumber,
+    upiAccountUsed: body.upiAccountUsed,
+    notes: body.notes,
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, { statusCode: 201, data: result });
+});
+
+export const approveUpiPayment = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const result = await paymentService.approveUpiPayment({
+    paymentId: String(req.params.id),
+    actorUserId: req.user?.id,
+    actorRole: req.user?.role,
+    tenant: req.tenant,
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, {
+    data: {
+      alreadyCaptured: result.alreadyCaptured,
+      payment: result.payment,
+      subscription: result.subscription,
+      invoice: result.invoice,
+    },
+  });
+});
+
+export const rejectUpiPayment = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const body = req.validated?.body ?? req.body;
+  const updated = await paymentService.rejectUpiPayment({
+    paymentId: String(req.params.id),
+    reason: body.reason,
+    actorUserId: req.user?.id,
+    actorRole: req.user?.role,
+    tenant: req.tenant,
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, { data: updated });
+});

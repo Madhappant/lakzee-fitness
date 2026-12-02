@@ -242,6 +242,25 @@ export interface ConsultationInquiryInput {
   message?: string;
 }
 
+export type OnlinePaymentMode = "UPI_DIRECT" | "RAZORPAY" | "BOTH";
+export type UpiAccountSlot = "PRIMARY" | "SECONDARY";
+
+export interface UpiAccountConfig {
+  slot: UpiAccountSlot;
+  label: string;
+  upiId: string;
+  payeeName: string;
+  qrImageUrl?: string | null;
+  upiUri?: string;
+}
+
+export interface BranchPaymentConfig {
+  mode: OnlinePaymentMode;
+  upiConfigured: boolean;
+  primary: UpiAccountConfig | null;
+  secondary: UpiAccountConfig | null;
+}
+
 export interface PaymentTransactionRecord {
   id: string;
   branchId?: string | null;
@@ -253,15 +272,20 @@ export interface PaymentTransactionRecord {
   currency: string;
   method: string;
   transactionId?: string | null;
+  utrNumber?: string | null;
+  upiAccountUsed?: UpiAccountSlot | string | null;
   razorpayOrderId?: string | null;
   razorpayPaymentId?: string | null;
   invoiceNumber?: string | null;
   receiptUrl?: string | null;
   previousExpiryDate?: string | null;
   newExpiryDate?: string | null;
-  status: "CREATED" | "CAPTURED" | "FAILED" | "REFUNDED" | "COMPLETED" | string;
+  status: "CREATED" | "PENDING_VERIFICATION" | "CAPTURED" | "FAILED" | "REFUNDED" | "COMPLETED" | string;
   paymentDate: string;
+  submittedAt?: string | null;
   paidAt?: string | null;
+  verifiedAt?: string | null;
+  rejectionReason?: string | null;
   failureReason?: string | null;
   notes?: string | null;
   branch?: { id: string; name: string; code: string } | null;
@@ -277,6 +301,30 @@ export interface PaymentTransactionRecord {
       phone?: string | null;
     } | null;
   } | null;
+}
+
+export interface UpiIntentResponse {
+  mode: OnlinePaymentMode;
+  accountSlot: UpiAccountSlot;
+  activeAccount: UpiAccountConfig & { upiUri: string };
+  primary: (UpiAccountConfig & { upiUri: string }) | null;
+  secondary: (UpiAccountConfig & { upiUri: string }) | null;
+  amountInPaise: number;
+  amount: number;
+  currency: string;
+  plan: {
+    id: string;
+    name: string;
+    durationDays: number;
+    price: number;
+    priceInPaise: number;
+  };
+  member: {
+    id: string;
+    memberId: string;
+    name: string;
+    branchId: string;
+  };
 }
 
 export interface CreatePaymentOrderResponse {
@@ -320,6 +368,7 @@ export interface PublicRenewalContext {
     isActive: boolean;
   } | null;
   selectedPlanId: string | null;
+  paymentConfig?: BranchPaymentConfig;
   plans: Array<{
     id: string;
     name: string;

@@ -2,10 +2,13 @@
 import { API_URL, apiRequest, getAuthToken, getStoredActiveBranch } from "./config";
 import type {
   ApiResponse,
+  BranchPaymentConfig,
   CreatePaymentOrderResponse,
   PaymentTransactionRecord,
   PublicRenewalContext,
   RenewalLinkResponse,
+  UpiAccountSlot,
+  UpiIntentResponse,
 } from "./types";
 
 export const fetchOnlinePayments = (filters?: {
@@ -96,6 +99,125 @@ export const verifyPublicRenewalPayment = (
     { method: "POST", body: payload, requireAuth: false, includeAuth: false },
     "Failed to verify online payment"
   );
+
+export const fetchBranchUpiConfig = () =>
+  apiRequest<ApiResponse<BranchPaymentConfig>>(
+    "/payments/upi/config",
+    {},
+    "Failed to load UPI payment configuration"
+  );
+
+export const createUpiIntent = (payload: {
+  memberId?: string;
+  planId: string;
+  accountSlot?: UpiAccountSlot;
+}) =>
+  apiRequest<ApiResponse<UpiIntentResponse>>(
+    "/payments/upi/intent",
+    { method: "POST", body: payload },
+    "Failed to initialize UPI QR payment"
+  );
+
+export const createPublicRenewalUpiIntent = (
+  token: string,
+  payload: { planId: string; accountSlot?: UpiAccountSlot }
+) =>
+  apiRequest<ApiResponse<UpiIntentResponse>>(
+    `/payments/renewal/${encodeURIComponent(token)}/upi/intent`,
+    { method: "POST", body: payload, requireAuth: false, includeAuth: false },
+    "Failed to initialize UPI QR payment"
+  );
+
+export const submitUpiPayment = (payload: {
+  memberId?: string;
+  planId: string;
+  utrNumber: string;
+  upiAccountUsed?: UpiAccountSlot;
+  notes?: string;
+}) =>
+  apiRequest<
+    ApiResponse<{
+      payment: PaymentTransactionRecord;
+      status: "PENDING_VERIFICATION";
+    }>
+  >(
+    "/payments/upi/submit",
+    { method: "POST", body: payload },
+    "Failed to submit UTR reference"
+  );
+
+export const submitPublicRenewalUpiPayment = (
+  token: string,
+  payload: {
+    planId: string;
+    utrNumber: string;
+    upiAccountUsed?: UpiAccountSlot;
+    notes?: string;
+  }
+) =>
+  apiRequest<
+    ApiResponse<{
+      payment: PaymentTransactionRecord;
+      status: "PENDING_VERIFICATION";
+    }>
+  >(
+    `/payments/renewal/${encodeURIComponent(token)}/upi/submit`,
+    { method: "POST", body: payload, requireAuth: false, includeAuth: false },
+    "Failed to submit UTR reference"
+  );
+
+export const approveUpiPayment = (paymentId: string) =>
+  apiRequest<
+    ApiResponse<{
+      alreadyCaptured: boolean;
+      payment: PaymentTransactionRecord;
+      subscription: any;
+      invoice: any;
+    }>
+  >(
+    `/payments/upi/${encodeURIComponent(paymentId)}/approve`,
+    { method: "POST" },
+    "Failed to approve UPI payment"
+  );
+
+export const rejectUpiPayment = (paymentId: string, reason: string) =>
+  apiRequest<ApiResponse<PaymentTransactionRecord>>(
+    `/payments/upi/${encodeURIComponent(paymentId)}/reject`,
+    { method: "POST", body: { reason } },
+    "Failed to reject UPI submission"
+  );
+
+export function buildPaymentWhatsAppShareUrl(params: {
+  phone?: string | null;
+  memberName: string;
+  renewalUrl: string;
+  planName?: string | null;
+  pendingAmount?: number | null;
+  gymName?: string | null;
+}): string {
+  const digitsRaw = String(params.phone || "").replace(/\D/g, "");
+  const digits =
+    digitsRaw.length === 10
+      ? `91${digitsRaw}`
+      : digitsRaw.length >= 11 && digitsRaw.length <= 15
+      ? digitsRaw
+      : "";
+
+  const lines = [
+    `Hi ${params.memberName},`,
+    params.pendingAmount && params.pendingAmount > 0
+      ? `Your membership payment of *Rs. ${params.pendingAmount.toLocaleString("en-IN")}*${params.planName ? ` (${params.planName})` : ""} is due.`
+      : `Renew your membership at *${params.gymName || "Lakzee Fitness Studio"}* using GPay / PhonePe / Paytm (₹0 fee):`,
+    ``,
+    `Tap here to scan QR or pay directly via GPay / PhonePe:`,
+    params.renewalUrl,
+    ``,
+    `After paying, enter your 12-digit UTR number on that page for instant activation.`,
+  ];
+
+  const encoded = encodeURIComponent(lines.join("\n"));
+  return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
 
 export async function downloadPaymentReceipt(paymentId: string, filename?: string): Promise<void> {
   const token = getAuthToken();

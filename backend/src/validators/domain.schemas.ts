@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidE164Phone } from '../services/notifications/e164';
+import { isValidUpiVpa, isValidUtrNumber, normalizeUtrNumber } from '../services/payments/upi.utils';
 
 const booleanInputSchema = z.preprocess((v) => {
   if (v === true || v === 'true') return true;
@@ -264,6 +265,22 @@ export const assignStaffRoleBodySchema = z.object({
   branchId: z.string().trim().min(1).optional(),
 });
 
+const optionalUpiVpaSchema = z.preprocess(
+  (v) => (typeof v === 'string' && !v.trim() ? null : typeof v === 'string' ? v.trim() : v),
+  z
+    .string()
+    .refine((val) => isValidUpiVpa(val), {
+      message: 'Invalid UPI ID format (expected example@bankhandle)',
+    })
+    .nullable()
+    .optional()
+);
+
+const optionalQrImageUrlSchema = z.preprocess(
+  (v) => (typeof v === 'string' && !v.trim() ? null : typeof v === 'string' ? v.trim() : v),
+  z.string().max(2000).nullable().optional()
+);
+
 export const updateSettingsBodySchema = z.object({
   gymName: z.string().trim().min(1).max(150).optional(),
   logoUrl: z.string().trim().max(500).nullable().optional(),
@@ -280,6 +297,13 @@ export const updateSettingsBodySchema = z.object({
     .trim()
     .regex(/^(0|1|3|7)(,(0|1|3|7))*$/, 'Milestones must be comma-separated values from 7,3,1,0')
     .optional(),
+  onlinePaymentMode: z.enum(['UPI_DIRECT', 'RAZORPAY', 'BOTH']).optional(),
+  upiId: optionalUpiVpaSchema,
+  upiPayeeName: z.string().trim().max(120).nullable().optional(),
+  upiQrImageUrl: optionalQrImageUrlSchema,
+  secondaryUpiId: optionalUpiVpaSchema,
+  secondaryUpiPayeeName: z.string().trim().max(120).nullable().optional(),
+  secondaryUpiQrImageUrl: optionalQrImageUrlSchema,
 });
 
 // --- Notifications & Expiry Reminder Automation ---
@@ -290,7 +314,7 @@ export const notificationLogsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
-// --- Online Payments & Razorpay ---
+// --- Online Payments, Razorpay & Direct UPI QR ---
 export const createPaymentOrderBodySchema = z.object({
   memberId: z.string().trim().min(1).optional(),
   planId: z.string().trim().min(1, 'Plan ID is required'),
@@ -303,8 +327,27 @@ export const verifyPaymentBodySchema = z.object({
   method: z.string().trim().max(32).optional(),
 });
 
+export const submitUpiPaymentBodySchema = z.object({
+  memberId: z.string().trim().min(1).optional(),
+  planId: z.string().trim().min(1, 'Plan ID is required'),
+  utrNumber: z.preprocess(
+    (v) => normalizeUtrNumber(v),
+    z.string().refine((val) => isValidUtrNumber(val), {
+      message: 'Enter a valid 8-30 character UPI Reference / 12-digit UTR Number',
+    })
+  ),
+  upiAccountUsed: z.enum(['PRIMARY', 'SECONDARY']).optional(),
+  notes: z.string().trim().max(300).optional(),
+});
+
+export const rejectUpiPaymentBodySchema = z.object({
+  reason: z.string().trim().min(3, 'Rejection reason must be at least 3 characters').max(300),
+});
+
 export const paymentListQuerySchema = z.object({
-  status: z.enum(['CREATED', 'CAPTURED', 'FAILED', 'REFUNDED', 'COMPLETED', 'ALL']).optional(),
+  status: z
+    .enum(['CREATED', 'PENDING_VERIFICATION', 'CAPTURED', 'FAILED', 'REFUNDED', 'COMPLETED', 'ALL'])
+    .optional(),
   method: z.string().trim().max(32).optional(),
   branchId: z.string().trim().min(1).optional(),
   memberId: z.string().trim().min(1).optional(),

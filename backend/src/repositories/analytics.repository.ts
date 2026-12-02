@@ -342,6 +342,30 @@ export class AnalyticsRepository {
           })
         : Promise.resolve([]),
       this.fetchTodayAnnouncements(todayStart, branchId),
+      typeof (this.db as any).payment?.findMany === 'function'
+        ? this.db.payment
+            .findMany({
+              where: { status: 'PENDING_VERIFICATION', ...branchWhere },
+              select: {
+                id: true,
+                memberId: true,
+                amount: true,
+                utrNumber: true,
+                upiAccountUsed: true,
+                submittedAt: true,
+                paymentDate: true,
+                plan: { select: { name: true } },
+                member: {
+                  select: {
+                    memberId: true,
+                    user: { select: { firstName: true, lastName: true } },
+                  },
+                },
+              },
+              orderBy: { paymentDate: 'desc' },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
   }
 

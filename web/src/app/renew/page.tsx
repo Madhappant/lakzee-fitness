@@ -2,34 +2,51 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
+  Clock,
+  Copy,
   CreditCard,
   Download,
+  ExternalLink,
   Loader2,
+  QrCode,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   ArrowLeft,
   Calendar,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { getAuthToken } from "@/lib/api/config";
 import { fetchPlans } from "@/lib/api/plans";
 import { fetchMyProfile, fetchMySubscriptions } from "@/lib/api/portal";
 import {
   createPublicRenewalOrder,
+  createPublicRenewalUpiIntent,
   createRazorpayOrder,
+  createUpiIntent,
   downloadPaymentReceipt,
   downloadPublicRenewalReceipt,
+  fetchBranchUpiConfig,
   fetchPublicRenewalContext,
+  submitPublicRenewalUpiPayment,
+  submitUpiPayment,
   verifyPublicRenewalPayment,
   verifyRazorpayPayment,
 } from "@/lib/api/payments";
 import { openRazorpayCheckout } from "@/lib/razorpay-checkout";
 import { isExpiringWithinDays } from "@/lib/semantic-colors";
-import type { PaymentTransactionRecord, PublicRenewalContext } from "@/lib/api/types";
+import type {
+  PaymentTransactionRecord,
+  PublicRenewalContext,
+  UpiAccountSlot,
+  UpiIntentResponse,
+} from "@/lib/api/types";
 
 function RenewCheckoutContent() {
   const searchParams = useSearchParams();
@@ -43,6 +60,18 @@ function RenewCheckoutContent() {
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [renderNowMs] = useState<number>(() => Date.now());
+  const [activeSlot, setActiveSlot] = useState<UpiAccountSlot>("PRIMARY");
+  const [qrViewMode, setQrViewMode] = useState<"IMAGE" | "DYNAMIC">("IMAGE");
+  const [upiIntent, setUpiIntent] = useState<UpiIntentResponse | null>(null);
+  const [loadingUpiIntent, setLoadingUpiIntent] = useState(false);
+  const [utrNumber, setUtrNumber] = useState("");
+  const [submittingUtr, setSubmittingUtr] = useState(false);
+  const [submittedUpiResult, setSubmittedUpiResult] = useState<{
+    payment: PaymentTransactionRecord;
+    utrNumber: string;
+    upiAccountUsed: UpiAccountSlot;
+  } | null>(null);
+
   const [processingPayment, setProcessingPayment] = useState(false);
   const [capturedResult, setCapturedResult] = useState<{
     payment: PaymentTransactionRecord;
@@ -75,10 +104,11 @@ function RenewCheckoutContent() {
             return;
           }
 
-          const [profileRes, subsRes, plansRes] = await Promise.all([
+          const [profileRes, subsRes, plansRes, upiCfgRes] = await Promise.all([
             fetchMyProfile(),
             fetchMySubscriptions(),
             fetchPlans(),
+            fetchBranchUpiConfig().catch(() => null),
           ]);
           if (!active) return;
 
@@ -104,6 +134,7 @@ function RenewCheckoutContent() {
                 }
               : null,
             selectedPlanId: preselectedPlanParam || latest?.planId || plansList[0]?.id || null,
+            paymentConfig: upiCfgRes?.data,
             plans: plansList.map((p: any) => ({
               id: p.id,
               name: p.name,
@@ -139,6 +170,84 @@ function RenewCheckoutContent() {
     [context, selectedPlanId]
   );
 
+  const paymentMode = context?.paymentConfig?.mode ?? "UPI_DIRECT";
+  const showDirectUpi = paymentMode === "UPI_DIRECT" || paymentMode === "BOTH";
+  const showRazorpay = paymentMode === "RAZORPAY" || paymentMode === "BOTH";
+
+  useEffect(() => {
+    let active = true;
+    if (!context || !selectedPlan || !showDirectUpi) {
+      return;
+    }
+
+    async function loadIntent() {
+      setLoadingUpiIntent(true);
+      try {
+        const res = token
+          ? await createPublicRenewalUpiIntent(token, {
+              planId: selectedPlan!.id,
+              accountSlot: activeSlot,
+            })
+          : await createUpiIntent({
+              memberId: context!.member.id,
+              planId: selectedPlan!.id,
+              accountSlot: activeSlot,
+            });
+        if (!active) return;
+        setUpiIntent(res.data);
+      } catch {
+        if (!active) return;
+        setUpiIntent(null);
+      } finally {
+        if (active) setLoadingUpiIntent(false);
+      }
+    }
+
+    void loadIntent();
+    return () => {
+      active = false;
+    };
+  }, [context, selectedPlan, showDirectUpi, token, activeSlot]);
+
+  const activeAccount = useMemo(() => {
+    const fallbackPrimary = context?.paymentConfig?.primary ?? null;
+    const fallbackSecondary = context?.paymentConfig?.secondary ?? null;
+    const fromIntent =
+      activeSlot === "SECONDARY"
+        ? upiIntent?.secondary ?? upiIntent?.primary
+        : upiIntent?.primary ?? upiIntent?.secondary;
+    if (fromIntent) return fromIntent;
+
+    const cfgAcct =
+      activeSlot === "SECONDARY"
+        ? fallbackSecondary ?? fallbackPrimary
+        : fallbackPrimary ?? fallbackSecondary;
+    if (!cfgAcct || !selectedPlan) return null;
+
+    const query = [
+      `pa=${encodeURIComponent(cfgAcct.upiId)}`,
+      `pn=${encodeURIComponent(cfgAcct.payeeName)}`,
+      `mc=0000`,
+      `mode=02`,
+      `purpose=00`,
+      `am=${encodeURIComponent(Number(selectedPlan.price).toFixed(2))}`,
+      `cu=INR`,
+      `tn=${encodeURIComponent(`Lakzee #${context?.member.memberId || ""} ${selectedPlan.name}`)}`,
+    ].join("&");
+
+    return {
+      ...cfgAcct,
+      upiUri: `upi://pay?${query}`,
+    };
+  }, [activeSlot, upiIntent, context, selectedPlan]);
+
+  const hasSecondaryAccount = Boolean(upiIntent?.secondary || context?.paymentConfig?.secondary);
+
+  const upiQueryString = useMemo(() => {
+    if (!activeAccount?.upiUri) return "";
+    return activeAccount.upiUri.replace(/^upi:\/\/pay\?/, "");
+  }, [activeAccount]);
+
   const previewNewExpiry = useMemo(() => {
     if (!selectedPlan) return null;
     const now = renderNowMs;
@@ -149,7 +258,60 @@ function RenewCheckoutContent() {
     return new Date(baseMs + selectedPlan.durationDays * 86_400_000);
   }, [context, selectedPlan, renderNowMs]);
 
-  const handlePayNow = async () => {
+  const handleCopyUpiId = async () => {
+    if (!activeAccount?.upiId) return;
+    try {
+      await navigator.clipboard.writeText(activeAccount.upiId);
+      toast.success(`UPI ID copied: ${activeAccount.upiId}`);
+    } catch {
+      toast.info(`Pay to UPI ID: ${activeAccount.upiId}`);
+    }
+  };
+
+  const handleSubmitUtr = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!context || !selectedPlan) return;
+
+    const cleanUtr = utrNumber.trim().replace(/\s+/g, "").toUpperCase();
+    if (cleanUtr.length < 8) {
+      setErrorMsg("Enter a valid 8–30 character UPI Ref / 12-digit UTR number from your payment app.");
+      return;
+    }
+
+    setSubmittingUtr(true);
+    setErrorMsg("");
+
+    try {
+      const accountUsed: UpiAccountSlot = activeAccount?.slot || activeSlot;
+      const res = token
+        ? await submitPublicRenewalUpiPayment(token, {
+            planId: selectedPlan.id,
+            utrNumber: cleanUtr,
+            upiAccountUsed: accountUsed,
+          })
+        : await submitUpiPayment({
+            memberId: context.member.id,
+            planId: selectedPlan.id,
+            utrNumber: cleanUtr,
+            upiAccountUsed: accountUsed,
+          });
+
+      setSubmittedUpiResult({
+        payment: res.data.payment,
+        utrNumber: cleanUtr,
+        upiAccountUsed: accountUsed,
+      });
+      toast.success("UTR submitted! Admin will verify and activate your membership.");
+    } catch (err: any) {
+      const msg = err?.message || "Failed to submit UPI reference number.";
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setSubmittingUtr(false);
+    }
+  };
+
+  const handlePayNowRazorpay = async () => {
     if (!context || !selectedPlan) {
       toast.error("Please select a membership plan to continue.");
       return;
@@ -271,7 +433,7 @@ function RenewCheckoutContent() {
               href="/login?redirect=/renew"
               className="flex-1 touch-target justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3 transition-all focus-gold gold-glow-sm"
             >
-              Sign In & Continue
+              Sign In &amp; Continue
             </Link>
             <Link
               href="/"
@@ -302,13 +464,16 @@ function RenewCheckoutContent() {
     );
   }
 
+  const showingStaticQrImage =
+    qrViewMode === "IMAGE" && Boolean(activeAccount?.qrImageUrl);
+
   return (
     <div className="dark relative min-h-screen bg-transparent text-[#F5F5F7] py-10 px-4 sm:px-6 overflow-x-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed -top-24 right-1/4 h-96 w-96 rounded-full bg-[#DBA12C]/12 blur-[120px]"
       />
-      <div className="relative z-10 max-w-4xl mx-auto space-y-8">
+      <div className="relative z-10 max-w-5xl mx-auto space-y-8">
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F5F5F7]/12 pb-5">
           <div>
@@ -330,8 +495,58 @@ function RenewCheckoutContent() {
           )}
         </div>
 
-        {/* Captured Success Receipt Card */}
-        {capturedResult ? (
+        {/* Pending Verification Confirmation Card (Direct UPI QR UTR Submitted) */}
+        {submittedUpiResult ? (
+          <div className="rounded-3xl apple-glass border-[#DBA12C]/45 p-6 sm:p-8 space-y-6">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#FACC15]/[0.14] border border-[#FACC15]/30 text-[#FACC15] flex items-center justify-center shrink-0">
+                <Clock className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div>
+                <span className="inline-block px-3 py-1 rounded-full bg-[#FACC15]/[0.14] border border-[#FACC15]/30 text-[#FACC15] font-mono-metric text-xs font-bold uppercase tracking-wider">
+                  Pending Admin Verification
+                </span>
+                <h2 className="text-2xl font-bold text-[#F5F5F7] mt-2">UPI Reference Received</h2>
+                <p className="text-sm text-[#F5F5F7]/75 mt-1">
+                  Your UTR reference has been logged for verification. Once the gym team confirms receipt in PhonePe/Bank, your plan activates and your PDF GST receipt will be dispatched automatically.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-[#F5F5F7]/12 p-5">
+              <div>
+                <p className="text-xs uppercase tracking-wider text-[#F5F5F7]/60">UTR Reference</p>
+                <p className="font-mono-metric text-sm font-bold text-[#F2C14E] mt-1 break-all">
+                  {submittedUpiResult.utrNumber}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-[#F5F5F7]/60">Amount Submitted</p>
+                <p className="font-mono-metric text-sm font-bold text-[#22C55E] mt-1">
+                  ₹{Number(submittedUpiResult.payment.amount || selectedPlan?.price || 0).toLocaleString("en-IN")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-[#F5F5F7]/60">QR Account Paid</p>
+                <p className="font-mono-metric text-sm font-bold text-[#F5F5F7] mt-1">
+                  {submittedUpiResult.upiAccountUsed === "SECONDARY" ? "Backup QR (Secondary)" : "Primary QR (Main)"}
+                </p>
+              </div>
+            </div>
+
+            {!token && (
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/member/subscriptions"
+                  className="touch-target inline-flex items-center justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-6 py-3 transition-all focus-gold gold-glow-sm"
+                >
+                  View My Subscriptions
+                </Link>
+              </div>
+            )}
+          </div>
+        ) : capturedResult ? (
+          /* Captured Success Receipt Card (Razorpay instant capture) */
           <div className="rounded-3xl apple-glass border-[#DBA12C]/45 p-6 sm:p-8 space-y-6">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 text-[#22C55E] flex items-center justify-center shrink-0">
@@ -398,9 +613,9 @@ function RenewCheckoutContent() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left 2 Columns: Member Summary + Plan Selection */}
-            <div className="lg:col-span-2 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            {/* Left 3 Columns: Member Summary + Plan Selection */}
+            <div className="lg:col-span-3 space-y-6">
               <div className="rounded-2xl apple-glass p-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-xs uppercase tracking-wider text-[#F5F5F7]/55">Renewing For Member</p>
@@ -476,12 +691,19 @@ function RenewCheckoutContent() {
               </div>
             </div>
 
-            {/* Right Column: Payment Summary & Razorpay / UPI Checkout */}
-            <div className="rounded-3xl apple-glass-elevated p-6 space-y-5 h-fit">
-              <h2 className="text-lg font-bold text-[#F5F5F7]">Order Summary</h2>
+            {/* Right 2 Columns: Direct UPI QR Checkout & Optional Razorpay */}
+            <div className="lg:col-span-2 rounded-3xl apple-glass-elevated p-6 space-y-5 h-fit">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-bold text-[#F5F5F7]">Order &amp; Pay</h2>
+                {showDirectUpi && (
+                  <span className="font-mono-metric text-[10px] px-2.5 py-1 rounded-full bg-[#22C55E]/[0.14] text-[#22C55E] border border-[#22C55E]/30 font-bold uppercase">
+                    0% Fee UPI
+                  </span>
+                )}
+              </div>
 
               {selectedPlan ? (
-                <div className="space-y-3 text-sm">
+                <div className="space-y-2.5 text-sm rounded-2xl bg-[#F5F5F7]/[0.03] border border-[#F5F5F7]/10 p-4">
                   <div className="flex justify-between text-[#F5F5F7]/75">
                     <span>Plan</span>
                     <span className="font-semibold text-[#F5F5F7]">{selectedPlan.name}</span>
@@ -506,7 +728,7 @@ function RenewCheckoutContent() {
                     </div>
                   )}
                   <div className="border-t border-[#F5F5F7]/12 pt-3 flex justify-between items-baseline">
-                    <span className="font-semibold text-[#F5F5F7]">Total Payable</span>
+                    <span className="font-semibold text-[#F5F5F7]">Pay Exact Amount</span>
                     <span className="font-mono-metric text-2xl font-bold text-[#F2C14E]">
                       ₹{selectedPlan.price.toLocaleString("en-IN")}
                     </span>
@@ -516,34 +738,227 @@ function RenewCheckoutContent() {
                 <p className="text-sm text-[#F5F5F7]/65">Select a plan to view pricing.</p>
               )}
 
-              {errorMsg && (
-                <div className="rounded-xl border border-[#F5F5F7]/25 bg-[#F5F5F7]/5 px-4 py-3 text-xs text-[#F5F5F7]">
-                  {errorMsg}
+              {showDirectUpi && selectedPlan && activeAccount && (
+                <div className="space-y-4">
+                  {/* Primary vs Secondary QR Switcher */}
+                  {hasSecondaryAccount && (
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Select UPI QR account">
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlot("PRIMARY")}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                          activeSlot === "PRIMARY"
+                            ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
+                            : "bg-secondary/40 text-[#F5F5F7]/80 border-border hover:border-[#DBA12C]/40"
+                        }`}
+                      >
+                        1. Primary QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlot("SECONDARY")}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                          activeSlot === "SECONDARY"
+                            ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
+                            : "bg-secondary/40 text-[#F5F5F7]/80 border-border hover:border-[#DBA12C]/40"
+                        }`}
+                      >
+                        2. Backup QR
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Clickable Scannable QR Card */}
+                  <div className="rounded-2xl border border-[#DBA12C]/35 bg-[#0A0A0C]/80 p-4 text-center space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#F2C14E]">
+                        {activeAccount.slot === "PRIMARY" ? "Primary QR (Main)" : "Secondary Backup QR"}
+                      </span>
+                      <span className="text-[#F5F5F7]/70 truncate max-w-[160px]">{activeAccount.payeeName}</span>
+                    </div>
+
+                    <a
+                      href={activeAccount.upiUri}
+                      aria-label={`Tap QR code to pay ${selectedPlan.price} INR via Google Pay, PhonePe, or UPI App`}
+                      className="group block rounded-2xl overflow-hidden border border-[#F5F5F7]/15 hover:border-[#DBA12C] transition-all bg-black p-2 focus-gold"
+                    >
+                      {loadingUpiIntent ? (
+                        <div className="h-56 flex items-center justify-center">
+                          <Loader2 className="w-6 h-6 animate-spin text-[#DBA12C]" />
+                        </div>
+                      ) : showingStaticQrImage && activeAccount.qrImageUrl ? (
+                        <Image
+                          src={activeAccount.qrImageUrl}
+                          alt={`${activeAccount.payeeName} UPI Payment QR Code`}
+                          width={320}
+                          height={440}
+                          unoptimized
+                          className="w-full max-w-[230px] mx-auto h-auto rounded-xl object-contain"
+                        />
+                      ) : (
+                        <div className="bg-white p-4 rounded-xl inline-block mx-auto">
+                          <QRCodeSVG value={activeAccount.upiUri || ""} size={190} />
+                        </div>
+                      )}
+                      <span className="mt-2 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#F2C14E] group-hover:underline">
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        Tap QR to Open GPay / PhonePe / UPI App
+                      </span>
+                    </a>
+
+                    {/* QR View Mode Toggle (Official PhonePe QR vs Amount-Locked QR) */}
+                    {activeAccount.qrImageUrl && (
+                      <div className="flex items-center justify-center gap-2 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setQrViewMode("IMAGE")}
+                          className={`px-2.5 py-1 rounded-lg border transition-colors ${
+                            qrViewMode === "IMAGE"
+                              ? "border-[#DBA12C] bg-[#DBA12C]/15 text-[#F2C14E] font-semibold"
+                              : "border-border text-[#F5F5F7]/65 hover:text-[#F5F5F7]"
+                          }`}
+                        >
+                          Official QR Photo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQrViewMode("DYNAMIC")}
+                          className={`px-2.5 py-1 rounded-lg border transition-colors ${
+                            qrViewMode === "DYNAMIC"
+                              ? "border-[#DBA12C] bg-[#DBA12C]/15 text-[#F2C14E] font-semibold"
+                              : "border-border text-[#F5F5F7]/65 hover:text-[#F5F5F7]"
+                          }`}
+                        >
+                          <QrCode className="w-3 h-3 inline mr-1" aria-hidden="true" />
+                          Auto-Fill ₹{selectedPlan.price} QR
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Direct UPI App Redirect Pills */}
+                    {upiQueryString && (
+                      <div className="grid grid-cols-3 gap-2 pt-1">
+                        <a
+                          href={`tez://upi/pay?${upiQueryString}`}
+                          className="touch-target rounded-xl border border-border bg-secondary/40 hover:border-[#DBA12C]/50 text-xs font-bold text-[#F5F5F7] justify-center"
+                        >
+                          Google Pay
+                        </a>
+                        <a
+                          href={`phonepe://pay?${upiQueryString}`}
+                          className="touch-target rounded-xl border border-border bg-secondary/40 hover:border-[#DBA12C]/50 text-xs font-bold text-[#F5F5F7] justify-center"
+                        >
+                          PhonePe
+                        </a>
+                        <a
+                          href={`paytmmp://pay?${upiQueryString}`}
+                          className="touch-target rounded-xl border border-border bg-secondary/40 hover:border-[#DBA12C]/50 text-xs font-bold text-[#F5F5F7] justify-center"
+                        >
+                          Paytm
+                        </a>
+                      </div>
+                    )}
+
+                    {/* Copy UPI ID + Secondary Fallback Prompt */}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F5F5F7]/10 text-xs">
+                      <span className="font-mono text-[#F5F5F7]/80 truncate">{activeAccount.upiId}</span>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpiId}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#DBA12C]/15 text-[#F2C14E] font-semibold border border-[#DBA12C]/30 hover:bg-[#DBA12C]/25 shrink-0"
+                      >
+                        <Copy className="w-3 h-3" aria-hidden="true" /> Copy UPI ID
+                      </button>
+                    </div>
+
+                    {hasSecondaryAccount && activeSlot === "PRIMARY" && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlot("SECONDARY")}
+                        className="w-full py-2 px-3 rounded-xl border border-[#FACC15]/30 bg-[#FACC15]/[0.08] text-[#FACC15] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#FACC15]/[0.14] transition-colors"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                        First QR not working? Switch to Secondary QR
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Step 2: Enter UTR / Transaction Reference */}
+                  <form onSubmit={handleSubmitUtr} className="space-y-3 pt-1">
+                    <div>
+                      <label htmlFor="upi-utr-input" className="block text-xs font-semibold text-[#F5F5F7]/85 mb-1.5">
+                        Step 2: Enter 12-Digit UTR / UPI Ref ID after paying ₹{selectedPlan.price.toLocaleString("en-IN")}
+                      </label>
+                      <input
+                        id="upi-utr-input"
+                        type="text"
+                        required
+                        minLength={8}
+                        maxLength={30}
+                        value={utrNumber}
+                        onChange={(e) => setUtrNumber(e.target.value)}
+                        placeholder="e.g. 433712345678"
+                        className="w-full bg-card/60 border border-border rounded-xl px-4 py-3 text-sm font-mono uppercase text-foreground focus-gold outline-none"
+                      />
+                    </div>
+
+                    {errorMsg && (
+                      <div role="alert" className="rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/[0.12] px-4 py-2.5 text-xs text-[#EF4444]">
+                        {errorMsg}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={!selectedPlan || submittingUtr}
+                      className="w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3.5 transition-all disabled:opacity-50 focus-gold gold-glow-sm"
+                    >
+                      {submittingUtr ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      {submittingUtr ? "Submitting UTR..." : "Submit UPI Payment & Activate"}
+                    </button>
+                  </form>
                 </div>
               )}
 
-              <button
-                type="button"
-                disabled={!selectedPlan || processingPayment}
-                onClick={handlePayNow}
-                className="w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3.5 transition-all disabled:opacity-50 focus-gold gold-glow-sm"
-              >
-                {processingPayment ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Smartphone className="w-4 h-4" aria-hidden="true" />
-                )}
-                {processingPayment ? "Processing Checkout..." : "Pay via UPI / Razorpay"}
-              </button>
+              {showRazorpay && (
+                <div className="space-y-3 pt-2 border-t border-[#F5F5F7]/12">
+                  {errorMsg && !showDirectUpi && (
+                    <div role="alert" className="rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/[0.12] px-4 py-3 text-xs text-[#EF4444]">
+                      {errorMsg}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!selectedPlan || processingPayment}
+                    onClick={handlePayNowRazorpay}
+                    className={`w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl font-bold text-sm px-5 py-3.5 transition-all disabled:opacity-50 focus-gold ${
+                      showDirectUpi
+                        ? "border border-[#DBA12C]/45 bg-[#DBA12C]/10 text-[#F2C14E] hover:bg-[#DBA12C]/20"
+                        : "bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] gold-glow-sm"
+                    }`}
+                  >
+                    {processingPayment ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Smartphone className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    {processingPayment ? "Processing Checkout..." : "Pay via UPI / Razorpay"}
+                  </button>
+                </div>
+              )}
 
-              <div className="pt-2 space-y-2 text-xs text-[#F5F5F7]/60">
+              <div className="pt-1 space-y-2 text-xs text-[#F5F5F7]/60">
                 <p className="flex items-center gap-2">
                   <CreditCard className="w-3.5 h-3.5 text-[#DBA12C]" aria-hidden="true" />
-                  Supports GPay, PhonePe, Paytm, BHIM UPI & Cards
+                  Supports GPay, PhonePe, Paytm, BHIM UPI &amp; Bank Apps
                 </p>
                 <p className="flex items-center gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#DBA12C]" aria-hidden="true" />
-                  Authoritative pricing verified on server · Instant PDF invoice
+                  Authoritative pricing verified on server · Instant PDF &amp; WhatsApp receipt on approval
                 </p>
               </div>
             </div>

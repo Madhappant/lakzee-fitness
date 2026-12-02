@@ -51,6 +51,20 @@ export function buildWhatsAppTemplatePayload(
     daysLeft: daysLeftText,
   };
 
+  const includeRenewalLinkParam =
+    String(process.env.WHATSAPP_RENEWAL_LINK_PARAM_ENABLED || '').trim().toLowerCase() === 'true';
+
+  const bodyParameters = [
+    { type: 'text' as const, text: variables.memberName },
+    { type: 'text' as const, text: variables.branchName },
+    { type: 'text' as const, text: variables.planName },
+    { type: 'text' as const, text: variables.expiryDate },
+    { type: 'text' as const, text: variables.daysLeft },
+    ...(includeRenewalLinkParam && ctx.renewalUrl
+      ? [{ type: 'text' as const, text: ctx.renewalUrl }]
+      : []),
+  ];
+
   return {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
@@ -62,17 +76,14 @@ export function buildWhatsAppTemplatePayload(
       components: [
         {
           type: 'body',
-          parameters: [
-            { type: 'text', text: variables.memberName },
-            { type: 'text', text: variables.branchName },
-            { type: 'text', text: variables.planName },
-            { type: 'text', text: variables.expiryDate },
-            { type: 'text', text: variables.daysLeft },
-          ],
+          parameters: bodyParameters,
         },
       ],
     },
-    variables,
+    variables: {
+      ...variables,
+      ...(ctx.renewalUrl ? { renewalUrl: ctx.renewalUrl } : {}),
+    },
   };
 }
 

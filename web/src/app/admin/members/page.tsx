@@ -7,14 +7,14 @@ import { useSearchParams } from "next/navigation";
 import { fetchMembers, updateMember, deleteMember, API_URL } from "@/lib/api/members";
 import { fetchMemberWorkout } from "@/lib/api/exercises";
 import { sendManualReminder } from "@/lib/api/notifications";
-import { createMemberRenewalLink } from "@/lib/api/payments";
+import { buildPaymentWhatsAppShareUrl, createMemberRenewalLink } from "@/lib/api/payments";
 import { sortMembers, type MemberSortOrder } from "@/lib/members-sort";
 import { useBranchScope } from "@/lib/branch-context";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Plus, Search, Loader2, Trash2, Edit2, FileText, X, Check, ArrowUpDown, ChevronDown, BellRing, Link2, Dumbbell, Activity, Utensils } from "lucide-react";
+import { Plus, Search, Loader2, Trash2, Edit2, FileText, X, Check, ArrowUpDown, ChevronDown, BellRing, Link2, MessageCircle, Dumbbell, Activity, Utensils } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 
@@ -172,7 +172,31 @@ function MembersContent() {
 
   const [remindingMemberId, setRemindingMemberId] = useState<string | null>(null);
   const [copyingLinkMemberId, setCopyingLinkMemberId] = useState<string | null>(null);
+  const [sharingWhatsappMemberId, setSharingWhatsappMemberId] = useState<string | null>(null);
   const [renderNowMs] = useState<number>(() => Date.now());
+  const shareWhatsappPaymentMutation = useMutation({
+    mutationFn: async (member: any) => {
+      const targetId = member.memberProfile?.id || member.id;
+      const res = await createMemberRenewalLink(targetId);
+      const waUrl = buildPaymentWhatsAppShareUrl({
+        phone: member.memberProfile?.whatsappNumber || member.phone,
+        memberName: `${member.firstName || ""} ${member.lastName || ""}`.trim() || "Member",
+        renewalUrl: res.data.renewalUrl,
+      });
+      return { waUrl, memberCode: res.data.memberCode };
+    },
+    onMutate: (member) => setSharingWhatsappMemberId(member.memberProfile?.id || member.id),
+    onSuccess: ({ waUrl, memberCode }) => {
+      if (typeof window !== "undefined") {
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      }
+      toast.success(`Opened WhatsApp payment link for #${memberCode}`);
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "Failed to generate WhatsApp payment link");
+    },
+    onSettled: () => setSharingWhatsappMemberId(null),
+  });
   const copyRenewalLinkMutation = useMutation({
     mutationFn: (memberId: string) => createMemberRenewalLink(memberId),
     onMutate: (memberId) => setCopyingLinkMemberId(memberId),
@@ -644,6 +668,20 @@ function MembersContent() {
                               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                             ) : (
                               <Link2 className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={sharingWhatsappMemberId === (member.memberProfile?.id || member.id)}
+                            onClick={() => shareWhatsappPaymentMutation.mutate(member)}
+                            className="touch-target text-muted-foreground hover:text-[#22C55E] transition-colors rounded-xl hover:bg-[#22C55E]/10 focus-gold disabled:opacity-40"
+                            title="Send UPI Payment Link on WhatsApp"
+                            aria-label={`Send WhatsApp payment link to ${member.firstName}`}
+                          >
+                            {sharingWhatsappMemberId === (member.memberProfile?.id || member.id) ? (
+                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <MessageCircle className="w-4 h-4" aria-hidden="true" />
                             )}
                           </button>
                         <Link

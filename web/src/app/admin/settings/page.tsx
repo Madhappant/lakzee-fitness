@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchSettings, updateSettings } from "@/lib/api/settings";
 import { useBranchScope } from "@/lib/branch-context";
-import { Save, Loader2, Building, Settings2, BellRing } from "lucide-react";
+import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 const MILESTONE_OPTIONS = [
   { day: "7", label: "7 Days Left" },
@@ -27,6 +29,13 @@ export default function SettingsPage() {
     whatsappRemindersEnabled: true,
     emailRemindersEnabled: true,
     reminderMilestones: "7,3,1,0",
+    onlinePaymentMode: "UPI_DIRECT",
+    upiId: "9087689926-xdda@axl",
+    upiPayeeName: "Sakthivel Dharman",
+    upiQrImageUrl: "/qr/upi-primary.jpg",
+    secondaryUpiId: "9087520750-3@ybl",
+    secondaryUpiPayeeName: "D SAKTHIVEL",
+    secondaryUpiQrImageUrl: "/qr/upi-secondary.jpg",
   });
   
   const [successMessage, setSuccessMessage] = useState("");
@@ -50,6 +59,13 @@ export default function SettingsPage() {
         whatsappRemindersEnabled: data.data.whatsappRemindersEnabled ?? true,
         emailRemindersEnabled: data.data.emailRemindersEnabled ?? true,
         reminderMilestones: data.data.reminderMilestones || "7,3,1,0",
+        onlinePaymentMode: data.data.onlinePaymentMode || "UPI_DIRECT",
+        upiId: data.data.upiId ?? "9087689926-xdda@axl",
+        upiPayeeName: data.data.upiPayeeName ?? "Sakthivel Dharman",
+        upiQrImageUrl: data.data.upiQrImageUrl ?? "/qr/upi-primary.jpg",
+        secondaryUpiId: data.data.secondaryUpiId ?? "9087520750-3@ybl",
+        secondaryUpiPayeeName: data.data.secondaryUpiPayeeName ?? "D SAKTHIVEL",
+        secondaryUpiQrImageUrl: data.data.secondaryUpiQrImageUrl ?? "/qr/upi-secondary.jpg",
       });
     }
   }, [data]);
@@ -220,6 +236,182 @@ export default function SettingsPage() {
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+
+        {/* Direct UPI QR & Online Payments (0% Platform Fee) */}
+        <div className="glass-panel p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <h2 className="text-xl font-semibold text-[#F2C14E] flex items-center gap-2">
+              <QrCode className="w-5 h-5" aria-hidden="true" /> Direct UPI QR &amp; Online Payments (₹0 Fee)
+            </h2>
+            <span className="font-mono-metric text-[11px] px-3 py-1 rounded-full bg-[#22C55E]/[0.14] text-[#22C55E] border border-[#22C55E]/30 font-bold">
+              0% PLATFORM FEE
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="onlinePaymentMode" className="text-sm font-medium text-muted-foreground">
+              Active Checkout Mode
+            </label>
+            <select
+              id="onlinePaymentMode"
+              name="onlinePaymentMode"
+              value={formData.onlinePaymentMode}
+              onChange={(e) => setFormData((prev) => ({ ...prev, onlinePaymentMode: e.target.value }))}
+              className="w-full sm:max-w-md bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all"
+            >
+              <option value="UPI_DIRECT">Direct UPI QR / UPI App Redirect (₹0 Fee - Recommended)</option>
+              <option value="BOTH">Both Direct UPI QR &amp; Razorpay</option>
+              <option value="RAZORPAY">Razorpay Gateway Only</option>
+            </select>
+          </div>
+
+          {/* Primary & Secondary QR Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Primary UPI Account */}
+            <div className="p-5 rounded-2xl bg-secondary/35 border border-[#DBA12C]/35 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-[#F2C14E] flex items-center gap-2">
+                  <Smartphone className="w-4 h-4" aria-hidden="true" /> Primary QR (Default Main)
+                </span>
+                <span className="text-[10px] font-mono-metric uppercase px-2 py-0.5 rounded bg-[#DBA12C]/15 text-[#F2C14E] border border-[#DBA12C]/30">
+                  Shown First
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Primary UPI ID (VPA)</label>
+                  <input
+                    name="upiId"
+                    value={formData.upiId}
+                    onChange={handleChange}
+                    placeholder="e.g. 9087689926-xdda@axl"
+                    className="mt-1 w-full bg-card/50 border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-foreground focus-gold outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Primary Payee Name</label>
+                  <input
+                    name="upiPayeeName"
+                    value={formData.upiPayeeName}
+                    onChange={handleChange}
+                    placeholder="Sakthivel Dharman"
+                    className="mt-1 w-full bg-card/50 border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground focus-gold outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Primary QR Image Path / URL</label>
+                  <input
+                    name="upiQrImageUrl"
+                    value={formData.upiQrImageUrl}
+                    onChange={handleChange}
+                    placeholder="/qr/upi-primary.jpg"
+                    className="mt-1 w-full bg-card/50 border border-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-foreground focus-gold outline-none"
+                  />
+                </div>
+              </div>
+
+              {formData.upiId && (
+                <div className="flex items-center gap-4 pt-2 border-t border-border/60">
+                  {formData.upiQrImageUrl ? (
+                    <Image
+                      src={formData.upiQrImageUrl}
+                      alt="Primary UPI QR preview"
+                      width={80}
+                      height={112}
+                      unoptimized
+                      className="w-20 h-28 object-cover rounded-xl border border-border shrink-0"
+                    />
+                  ) : (
+                    <div className="p-2 bg-white rounded-xl shrink-0">
+                      <QRCodeSVG
+                        value={`upi://pay?pa=${encodeURIComponent(formData.upiId)}&pn=${encodeURIComponent(formData.upiPayeeName || formData.gymName || "Gym")}&cu=INR`}
+                        size={72}
+                      />
+                    </div>
+                  )}
+                  <div className="text-xs text-muted-foreground space-y-1 min-w-0">
+                    <p className="font-semibold text-foreground truncate">{formData.upiPayeeName || "Primary Account"}</p>
+                    <p className="font-mono text-[#F2C14E] truncate">{formData.upiId}</p>
+                    <p>Scanned or tapped first by all members on /renew.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Secondary Backup UPI Account */}
+            <div className="p-5 rounded-2xl bg-secondary/25 border border-border space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <QrCode className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> Secondary QR (Backup Fallback)
+                </span>
+                <span className="text-[10px] font-mono-metric uppercase px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+                  If Primary Fails
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Secondary UPI ID (VPA)</label>
+                  <input
+                    name="secondaryUpiId"
+                    value={formData.secondaryUpiId}
+                    onChange={handleChange}
+                    placeholder="e.g. 9087520750-3@ybl"
+                    className="mt-1 w-full bg-card/50 border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-foreground focus-gold outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Secondary Payee Name</label>
+                  <input
+                    name="secondaryUpiPayeeName"
+                    value={formData.secondaryUpiPayeeName}
+                    onChange={handleChange}
+                    placeholder="D SAKTHIVEL"
+                    className="mt-1 w-full bg-card/50 border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground focus-gold outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Secondary QR Image Path / URL</label>
+                  <input
+                    name="secondaryUpiQrImageUrl"
+                    value={formData.secondaryUpiQrImageUrl}
+                    onChange={handleChange}
+                    placeholder="/qr/upi-secondary.jpg"
+                    className="mt-1 w-full bg-card/50 border border-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-foreground focus-gold outline-none"
+                  />
+                </div>
+              </div>
+
+              {formData.secondaryUpiId && (
+                <div className="flex items-center gap-4 pt-2 border-t border-border/60">
+                  {formData.secondaryUpiQrImageUrl ? (
+                    <Image
+                      src={formData.secondaryUpiQrImageUrl}
+                      alt="Secondary UPI QR preview"
+                      width={80}
+                      height={112}
+                      unoptimized
+                      className="w-20 h-28 object-cover rounded-xl border border-border shrink-0"
+                    />
+                  ) : (
+                    <div className="p-2 bg-white rounded-xl shrink-0">
+                      <QRCodeSVG
+                        value={`upi://pay?pa=${encodeURIComponent(formData.secondaryUpiId)}&pn=${encodeURIComponent(formData.secondaryUpiPayeeName || formData.gymName || "Gym")}&cu=INR`}
+                        size={72}
+                      />
+                    </div>
+                  )}
+                  <div className="text-xs text-muted-foreground space-y-1 min-w-0">
+                    <p className="font-semibold text-foreground truncate">{formData.secondaryUpiPayeeName || "Backup Account"}</p>
+                    <p className="font-mono text-foreground/85 truncate">{formData.secondaryUpiId}</p>
+                    <p>Members can switch to this 1-tap backup QR if primary hits a limit.</p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

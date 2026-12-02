@@ -1,13 +1,20 @@
 import { Router } from 'express';
 import {
+  approveUpiPayment,
   createMemberRenewalLink,
   createPaymentOrder,
   createPublicRenewalOrder,
+  createPublicRenewalUpiIntent,
+  createUpiIntent,
   downloadPaymentReceipt,
   downloadPublicRenewalReceipt,
   getPublicRenewalContext,
+  getUpiConfig,
   handleRazorpayWebhook,
   listPayments,
+  rejectUpiPayment,
+  submitPublicRenewalUpiPayment,
+  submitUpiPayment,
   verifyPayment,
   verifyPublicRenewalPayment,
 } from '../controllers/payment.controller';
@@ -18,6 +25,8 @@ import {
   createRenewalLinkBodySchema,
   paymentListQuerySchema,
   publicRenewalOrderBodySchema,
+  rejectUpiPaymentBodySchema,
+  submitUpiPaymentBodySchema,
   verifyPaymentBodySchema,
 } from '../validators/domain.schemas';
 
@@ -38,6 +47,16 @@ router.post(
   validateRequest({ body: verifyPaymentBodySchema }),
   verifyPublicRenewalPayment
 );
+router.post(
+  '/renewal/:token/upi/intent',
+  validateRequest({ body: publicRenewalOrderBodySchema }),
+  createPublicRenewalUpiIntent
+);
+router.post(
+  '/renewal/:token/upi/submit',
+  validateRequest({ body: submitUpiPaymentBodySchema }),
+  submitPublicRenewalUpiPayment
+);
 router.get('/renewal/:token/receipt/:id', downloadPublicRenewalReceipt);
 
 // Authenticated routes (Admin / Staff / Member)
@@ -48,6 +67,39 @@ router.get(
   requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF', 'MEMBER']),
   validateRequest({ query: paymentListQuerySchema }),
   listPayments
+);
+
+router.get(
+  '/upi/config',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF', 'MEMBER']),
+  getUpiConfig
+);
+
+router.post(
+  '/upi/intent',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF', 'MEMBER']),
+  validateRequest({ body: createPaymentOrderBodySchema }),
+  createUpiIntent
+);
+
+router.post(
+  '/upi/submit',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF', 'MEMBER']),
+  validateRequest({ body: submitUpiPaymentBodySchema }),
+  submitUpiPayment
+);
+
+router.post(
+  '/upi/:id/approve',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF']),
+  approveUpiPayment
+);
+
+router.post(
+  '/upi/:id/reject',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF']),
+  validateRequest({ body: rejectUpiPaymentBodySchema }),
+  rejectUpiPayment
 );
 
 router.post(

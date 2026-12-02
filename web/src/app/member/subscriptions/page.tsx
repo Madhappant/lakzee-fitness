@@ -45,7 +45,11 @@ export default function MemberSubscriptions() {
   }
 
   const subscriptions = data?.data || [];
-  const receipts = (paymentsData?.data || []).filter(
+  const onlinePayments = paymentsData?.data || [];
+  const pendingVerifications = onlinePayments.filter(
+    (p) => p.status === "PENDING_VERIFICATION"
+  );
+  const receipts = onlinePayments.filter(
     (p) => p.status === "CAPTURED" || p.status === "COMPLETED"
   );
 
@@ -54,16 +58,47 @@ export default function MemberSubscriptions() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-2">My Subscriptions</h1>
-          <p className="text-muted-foreground">View your active plans, online UPI renewals, and PDF GST receipts.</p>
+          <p className="text-muted-foreground">View your active plans, online UPI QR renewals, and PDF GST receipts.</p>
         </div>
         <Link
           href="/renew"
           className="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3 transition-all focus-gold gold-glow-sm"
         >
           <Smartphone className="w-4 h-4" aria-hidden="true" />
-          Renew / Pay via UPI
+          Renew / Pay via UPI QR
         </Link>
       </div>
+
+      {pendingVerifications.length > 0 && (
+        <div className="glass-panel p-5 border border-[#FACC15]/35 bg-[#FACC15]/[0.06] space-y-3">
+          <p className="text-sm font-bold text-[#FACC15]">
+            UPI Payments Awaiting Studio Verification ({pendingVerifications.length})
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {pendingVerifications.map((pay) => (
+              <div
+                key={pay.id}
+                className="p-3.5 rounded-xl bg-background/60 border border-border flex items-center justify-between gap-3 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-foreground">{pay.plan?.name || "Membership Renewal"}</p>
+                  <p className="font-mono text-[#F2C14E] mt-0.5">
+                    UTR: {pay.utrNumber || pay.transactionId}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono-metric font-bold text-foreground">
+                    ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
+                  </p>
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#FACC15]/[0.14] text-[#FACC15] border border-[#FACC15]/30 text-[10px] font-bold uppercase">
+                    Verifying
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Membership Plan History */}
       <div className="glass-panel p-6 border border-border">

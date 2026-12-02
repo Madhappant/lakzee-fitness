@@ -1208,6 +1208,7 @@ export class InMemoryPrismaDatabase {
                 (where?.id !== undefined && p.id === where.id) ||
                 (where?.razorpayOrderId !== undefined && p.razorpayOrderId === where.razorpayOrderId) ||
                 (where?.razorpayPaymentId !== undefined && p.razorpayPaymentId === where.razorpayPaymentId) ||
+                (where?.utrNumber !== undefined && p.utrNumber === where.utrNumber) ||
                 (where?.invoiceNumber !== undefined && p.invoiceNumber === where.invoiceNumber)
             ) ?? null;
           if (!found) return null;
@@ -1260,6 +1261,11 @@ export class InMemoryPrismaDatabase {
             err.code = 'P2002';
             throw err;
           }
+          if (data.utrNumber && db.payments.some((p) => p.utrNumber === data.utrNumber)) {
+            const err: any = new Error('Unique constraint failed on utrNumber');
+            err.code = 'P2002';
+            throw err;
+          }
           if (data.invoiceNumber && db.payments.some((p) => p.invoiceNumber === data.invoiceNumber)) {
             const err: any = new Error('Unique constraint failed on invoiceNumber');
             err.code = 'P2002';
@@ -1276,6 +1282,8 @@ export class InMemoryPrismaDatabase {
             currency: data.currency ?? 'INR',
             method: data.method,
             transactionId: data.transactionId ?? null,
+            utrNumber: data.utrNumber ?? null,
+            upiAccountUsed: data.upiAccountUsed ?? null,
             razorpayOrderId: data.razorpayOrderId ?? null,
             razorpayPaymentId: data.razorpayPaymentId ?? null,
             razorpaySignature: data.razorpaySignature ?? null,
@@ -1285,7 +1293,11 @@ export class InMemoryPrismaDatabase {
             newExpiryDate: data.newExpiryDate ? new Date(data.newExpiryDate) : null,
             status: data.status ?? 'COMPLETED',
             paymentDate: data.paymentDate ? new Date(data.paymentDate) : new Date(),
+            submittedAt: data.submittedAt ? new Date(data.submittedAt) : null,
             paidAt: data.paidAt ? new Date(data.paidAt) : null,
+            verifiedByUserId: data.verifiedByUserId ?? null,
+            verifiedAt: data.verifiedAt ? new Date(data.verifiedAt) : null,
+            rejectionReason: data.rejectionReason ?? null,
             failureReason: data.failureReason ?? null,
             notes: data.notes ?? null,
           };
@@ -1480,6 +1492,13 @@ export class InMemoryPrismaDatabase {
             whatsappRemindersEnabled: true,
             emailRemindersEnabled: true,
             reminderMilestones: '7,3,1,0',
+            onlinePaymentMode: 'UPI_DIRECT',
+            upiId: '9087689926-xdda@axl',
+            upiPayeeName: 'Sakthivel Dharman',
+            upiQrImageUrl: '/qr/upi-primary.jpg',
+            secondaryUpiId: '9087520750-3@ybl',
+            secondaryUpiPayeeName: 'D SAKTHIVEL',
+            secondaryUpiQrImageUrl: '/qr/upi-secondary.jpg',
           },
         findUnique: async ({ where }: any) => db.settings.find((s) => s.id === where?.id) ?? null,
         create: async ({ data }: any) => {
@@ -1487,6 +1506,13 @@ export class InMemoryPrismaDatabase {
             whatsappRemindersEnabled: true,
             emailRemindersEnabled: true,
             reminderMilestones: '7,3,1,0',
+            onlinePaymentMode: 'UPI_DIRECT',
+            upiId: '9087689926-xdda@axl',
+            upiPayeeName: 'Sakthivel Dharman',
+            upiQrImageUrl: '/qr/upi-primary.jpg',
+            secondaryUpiId: '9087520750-3@ybl',
+            secondaryUpiPayeeName: 'D SAKTHIVEL',
+            secondaryUpiQrImageUrl: '/qr/upi-secondary.jpg',
             ...data,
           };
           db.settings.push(rec);
@@ -1502,6 +1528,13 @@ export class InMemoryPrismaDatabase {
             whatsappRemindersEnabled: true,
             emailRemindersEnabled: true,
             reminderMilestones: '7,3,1,0',
+            onlinePaymentMode: 'UPI_DIRECT',
+            upiId: '9087689926-xdda@axl',
+            upiPayeeName: 'Sakthivel Dharman',
+            upiQrImageUrl: '/qr/upi-primary.jpg',
+            secondaryUpiId: '9087520750-3@ybl',
+            secondaryUpiPayeeName: 'D SAKTHIVEL',
+            secondaryUpiQrImageUrl: '/qr/upi-secondary.jpg',
             ...create,
           };
           db.settings.push(rec);

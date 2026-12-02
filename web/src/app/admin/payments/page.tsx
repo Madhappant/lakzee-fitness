@@ -1,15 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useMemo, useDeferredValue } from "react";
+import { Suspense, useState, useMemo, useDeferredValue } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchSubscriptions, createSubscription, fetchPaymentStats, updateSubscription, deleteSubscription } from "@/lib/api/subscriptions";
-import { downloadPaymentReceipt, fetchOnlinePayments } from "@/lib/api/payments";
+import { approveUpiPayment, downloadPaymentReceipt, fetchOnlinePayments, rejectUpiPayment } from "@/lib/api/payments";
 import { fetchMembers } from "@/lib/api/members";
 import { fetchPlans } from "@/lib/api/plans";
 import { useBranchScope } from "@/lib/branch-context";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
-import { Plus, X, Loader2, Calendar as CalendarIcon, CheckCircle2, CalendarRange, Wallet, ListTree, Edit2, Trash2, Save, Search, Download, Smartphone } from "lucide-react";
+import { Plus, X, Loader2, Calendar as CalendarIcon, CheckCircle2, CalendarRange, Wallet, ListTree, Edit2, Trash2, Save, Search, Download, Smartphone, Check, XCircle, Copy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
@@ -20,8 +21,9 @@ const PaymentDetailsModal = dynamic(
   { ssr: false }
 );
 
-export default function PaymentsPage() {
+function PaymentsPageContent() {
   const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
   const { activeBranchId } = useBranchScope();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"ASSIGN" | "EDIT">("ASSIGN");
@@ -41,8 +43,16 @@ export default function PaymentsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [paymentFilter, setPaymentFilter] = useState("All Payments");
-  const [activeTab, setActiveTab] = useState<"SUBSCRIPTIONS" | "ONLINE">("SUBSCRIPTIONS");
+  const [activeTab, setActiveTab] = useState<"SUBSCRIPTIONS" | "ONLINE">(() =>
+    searchParams.get("tab") === "ONLINE" ? "ONLINE" : "SUBSCRIPTIONS"
+  );
+  const [onlineStatusFilter, setOnlineStatusFilter] = useState<
+    "ALL" | "PENDING_VERIFICATION" | "CAPTURED" | "FAILED"
+  >("ALL");
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
+  const [verifyingPaymentId, setVerifyingPaymentId] = useState<string | null>(null);
+  const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("Payment not received in UPI / Bank statement");
 
   // Fetching Data
   const { data: subsData, isLoading: loadingSubs, isError: subsError } = useQuery({ 
@@ -64,15 +74,27 @@ export default function PaymentsPage() {
   const plans = plansData?.data || [];
   const deferredSearch = useDeferredValue(searchQuery);
 
+  const pendingVerificationCount = useMemo(
+    () => onlineTransactions.filter((p) => p.status === "PENDING_VERIFICATION").length,
+    [onlineTransactions]
+  );
+
   const filteredOnlineTransactions = useMemo(() => {
     const q = deferredSearch.toLowerCase().trim();
     return onlineTransactions.filter((pay) => {
+      if (onlineStatusFilter !== "ALL") {
+        if (onlineStatusFilter === "CAPTURED") {
+          if (pay.status !== "CAPTURED" && pay.status !== "COMPLETED") return false;
+        } else if (pay.status !== onlineStatusFilter) {
+          return false;
+        }
+      }
       const fullName = `${pay.member?.user?.firstName || ""} ${pay.member?.user?.lastName || ""}`.toLowerCase();
       const memberCode = (pay.member?.memberId || "").toLowerCase();
       const invoice = (pay.invoiceNumber || "").toLowerCase();
       const planName = (pay.plan?.name || "").toLowerCase();
       const method = (pay.method || "").toLowerCase();
-      const txn = (pay.razorpayPaymentId || pay.razorpayOrderId || "").toLowerCase();
+      const txn = (pay.utrNumber || pay.razorpayPaymentId || pay.razorpayOrderId || pay.transactionId || "").toLowerCase();
       return (
         !q ||
         fullName.includes(q) ||
@@ -83,7 +105,7 @@ export default function PaymentsPage() {
         txn.includes(q)
       );
     });
-  }, [onlineTransactions, deferredSearch]);
+  }, [onlineTransactions, deferredSearch, onlineStatusFilter]);
 
   const handleDownloadReceipt = async (paymentId: string, invoiceNumber?: string | null) => {
     setDownloadingReceiptId(paymentId);
@@ -132,9 +154,41 @@ export default function PaymentsPage() {
   const invalidateFinanceQueries = () => {
     queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
     queryClient.invalidateQueries({ queryKey: ["paymentStats"] });
+    queryClient.invalidateQueries({ queryKey: ["onlinePayments"] });
     queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
     queryClient.invalidateQueries({ queryKey: ["reports"] });
+    queryClient.invalidateQueries({ queryKey: ["notifications"] });
   };
+
+  const approveUpiMut = useMutation({
+    mutationFn: (paymentId: string) => approveUpiPayment(paymentId),
+    onMutate: (id) => setVerifyingPaymentId(id),
+    onSuccess: (res) => {
+      invalidateFinanceQueries();
+      toast.success(
+        `UPI Payment approved (${res.data.payment.invoiceNumber || "Activated"}) & WhatsApp receipt dispatched`
+      );
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "Failed to approve UPI payment");
+    },
+    onSettled: () => setVerifyingPaymentId(null),
+  });
+
+  const rejectUpiMut = useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      rejectUpiPayment(paymentId, reason),
+    onMutate: ({ paymentId }) => setVerifyingPaymentId(paymentId),
+    onSuccess: () => {
+      invalidateFinanceQueries();
+      setRejectTargetId(null);
+      toast.success("UPI submission marked as rejected");
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "Failed to reject UPI submission");
+    },
+    onSettled: () => setVerifyingPaymentId(null),
+  });
 
   const mutation = useMutation({
     mutationFn: createSubscription,
@@ -367,7 +421,12 @@ export default function PaymentsPage() {
           }`}
         >
           <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-          Razorpay & Online Transactions ({onlineTransactions.length})
+          UPI QR &amp; Online Transactions ({onlineTransactions.length})
+          {pendingVerificationCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-[#FACC15] text-[#0A0A0C] font-mono-metric text-[10px] font-extrabold">
+              {pendingVerificationCount} Verify
+            </span>
+          )}
         </button>
       </div>
 
@@ -418,105 +477,188 @@ export default function PaymentsPage() {
       </div>
 
       {activeTab === "ONLINE" ? (
-        <div className="glass-panel overflow-hidden border border-border">
-          <div className="overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
-                <tr>
-                  <th className="px-6 py-4 font-medium">Invoice No.</th>
-                  <th className="px-6 py-4 font-medium">Member</th>
-                  <th className="px-6 py-4 font-medium">Plan & Validity</th>
-                  <th className="px-6 py-4 font-medium">Method / Ref</th>
-                  <th className="px-6 py-4 font-medium">Amount</th>
-                  <th className="px-6 py-4 font-medium">Status</th>
-                  <th className="px-6 py-4 font-medium text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {loadingOnline && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { key: "ALL", label: `All (${onlineTransactions.length})` },
+                { key: "PENDING_VERIFICATION", label: `Pending Verification (${pendingVerificationCount})` },
+                { key: "CAPTURED", label: "Verified / Captured" },
+                { key: "FAILED", label: "Failed / Rejected" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => setOnlineStatusFilter(pill.key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                  onlineStatusFilter === pill.key
+                    ? "bg-[#DBA12C]/20 border-[#DBA12C] text-[#F2C14E]"
+                    : "bg-secondary/40 border-border text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="glass-panel overflow-hidden border border-border">
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center">
-                      <Loader2 className="w-7 h-7 animate-spin text-[#DBA12C] mx-auto" />
-                    </td>
+                    <th className="px-6 py-4 font-medium">Invoice No.</th>
+                    <th className="px-6 py-4 font-medium">Member</th>
+                    <th className="px-6 py-4 font-medium">Plan &amp; Validity</th>
+                    <th className="px-6 py-4 font-medium">Method / UTR Ref</th>
+                    <th className="px-6 py-4 font-medium">Amount</th>
+                    <th className="px-6 py-4 font-medium">Status</th>
+                    <th className="px-6 py-4 font-medium text-right">Actions / Receipt</th>
                   </tr>
-                )}
-                {!loadingOnline && filteredOnlineTransactions.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
-                      No payment transactions match your current filter.
-                    </td>
-                  </tr>
-                )}
-                {filteredOnlineTransactions.map((pay) => {
-                  const isSettled = pay.status === "CAPTURED" || pay.status === "COMPLETED";
-                  return (
-                    <tr key={pay.id} className="hover:bg-muted/40 transition-colors">
-                      <td className="px-6 py-4 font-mono-metric text-xs font-bold text-[#F2C14E]">
-                        {pay.invoiceNumber || "PENDING"}
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-foreground">
-                          {pay.member?.user?.firstName} {pay.member?.user?.lastName}
-                        </p>
-                        <p className="font-mono-metric text-xs text-muted-foreground">
-                          #{pay.member?.memberId || "N/A"}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-foreground">{pay.plan?.name || "Membership"}</p>
-                        {pay.newExpiryDate && (
-                          <p className="font-mono-metric text-xs text-muted-foreground mt-0.5">
-                            Valid until {new Date(pay.newExpiryDate).toLocaleDateString("en-IN")}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-mono-metric text-xs font-bold uppercase text-foreground">
-                          {pay.method}
-                        </p>
-                        <p className="font-mono-metric text-[11px] text-muted-foreground truncate max-w-[160px]">
-                          {pay.razorpayPaymentId || pay.razorpayOrderId || "Counter Settlement"}
-                        </p>
-                      </td>
-                      <td className={`px-6 py-4 font-mono-metric font-bold ${isSettled ? "text-[#22C55E]" : "text-[#EF4444]"}`}>
-                        ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
-                            isSettled
-                              ? SEMANTIC_STYLES.success.badge
-                              : SEMANTIC_STYLES.danger.badge
-                          }`}
-                        >
-                          {pay.status === "CAPTURED" ? "Captured" : pay.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        {isSettled ? (
-                          <button
-                            type="button"
-                            disabled={downloadingReceiptId === pay.id}
-                            onClick={() => handleDownloadReceipt(pay.id, pay.invoiceNumber)}
-                            className="touch-target inline-flex items-center gap-1.5 rounded-xl border border-[#DBA12C]/40 bg-[#DBA12C]/15 px-3 py-1.5 text-xs font-bold text-[#F2C14E] hover:bg-[#DBA12C]/25 transition-colors disabled:opacity-50"
-                            title="Download PDF Receipt"
-                          >
-                            {downloadingReceiptId === pay.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                            )}
-                            Download Receipt
-                          </button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
-                        )}
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {loadingOnline && (
+                    <tr>
+                      <td colSpan={7} className="px-6 py-12 text-center">
+                        <Loader2 className="w-7 h-7 animate-spin text-[#DBA12C] mx-auto" />
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  )}
+                  {!loadingOnline && filteredOnlineTransactions.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                        No payment transactions match your current filter.
+                      </td>
+                    </tr>
+                  )}
+                  {filteredOnlineTransactions.map((pay) => {
+                    const isSettled = pay.status === "CAPTURED" || pay.status === "COMPLETED";
+                    const isAwaitingUtr = pay.status === "PENDING_VERIFICATION";
+                    const refValue = pay.utrNumber || pay.razorpayPaymentId || pay.razorpayOrderId || pay.transactionId;
+                    return (
+                      <tr key={pay.id} className="hover:bg-muted/40 transition-colors">
+                        <td className="px-6 py-4 font-mono-metric text-xs font-bold text-[#F2C14E]">
+                          {pay.invoiceNumber || (isAwaitingUtr ? "AWAITING" : "PENDING")}
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-foreground">
+                            {pay.member?.user?.firstName} {pay.member?.user?.lastName}
+                          </p>
+                          <p className="font-mono-metric text-xs text-muted-foreground">
+                            #{pay.member?.memberId || "N/A"}
+                          </p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-medium text-foreground">{pay.plan?.name || "Membership"}</p>
+                          {pay.newExpiryDate && (
+                            <p className="font-mono-metric text-xs text-muted-foreground mt-0.5">
+                              Valid until {new Date(pay.newExpiryDate).toLocaleDateString("en-IN")}
+                            </p>
+                          )}
+                          {pay.rejectionReason && (
+                            <p className="text-[11px] text-[#EF4444] mt-0.5">{pay.rejectionReason}</p>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono-metric text-xs font-bold uppercase text-foreground">
+                              {pay.method}
+                            </span>
+                            {pay.upiAccountUsed && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary text-[#F2C14E] border border-border font-mono">
+                                {pay.upiAccountUsed}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <p className="font-mono-metric text-[11px] text-muted-foreground truncate max-w-[160px]">
+                              {refValue || "Counter Settlement"}
+                            </p>
+                            {refValue && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(refValue);
+                                  toast.success(`Copied ref: ${refValue}`);
+                                }}
+                                aria-label={`Copy reference ${refValue}`}
+                                className="text-muted-foreground hover:text-[#F2C14E]"
+                              >
+                                <Copy className="w-3 h-3" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td className={`px-6 py-4 font-mono-metric font-bold ${isSettled ? "text-[#22C55E]" : isAwaitingUtr ? "text-[#FACC15]" : "text-[#EF4444]"}`}>
+                          ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`inline-flex items-center px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
+                              isSettled
+                                ? SEMANTIC_STYLES.success.badge
+                                : isAwaitingUtr
+                                ? SEMANTIC_STYLES.warning.badge
+                                : SEMANTIC_STYLES.danger.badge
+                            }`}
+                          >
+                            {isSettled ? "Captured" : isAwaitingUtr ? "Verify UTR" : pay.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          {isAwaitingUtr ? (
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                disabled={verifyingPaymentId === pay.id}
+                                onClick={() => approveUpiMut.mutate(pay.id)}
+                                className="inline-flex items-center gap-1 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/15 px-3 py-1.5 text-xs font-bold text-[#22C55E] hover:bg-[#22C55E]/25 transition-colors disabled:opacity-50"
+                              >
+                                {verifyingPaymentId === pay.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                                Approve &amp; Activate
+                              </button>
+                              <button
+                                type="button"
+                                disabled={verifyingPaymentId === pay.id}
+                                onClick={() => {
+                                  setRejectTargetId(pay.id);
+                                  setRejectReason("Payment not received in UPI / Bank statement");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 px-3 py-1.5 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/25 transition-colors disabled:opacity-50"
+                              >
+                                <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                Reject
+                              </button>
+                            </div>
+                          ) : isSettled ? (
+                            <button
+                              type="button"
+                              disabled={downloadingReceiptId === pay.id}
+                              onClick={() => handleDownloadReceipt(pay.id, pay.invoiceNumber)}
+                              className="touch-target inline-flex items-center gap-1.5 rounded-xl border border-[#DBA12C]/40 bg-[#DBA12C]/15 px-3 py-1.5 text-xs font-bold text-[#F2C14E] hover:bg-[#DBA12C]/25 transition-colors disabled:opacity-50"
+                              title="Download PDF Receipt"
+                            >
+                              {downloadingReceiptId === pay.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
+                              Download Receipt
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       ) : (
@@ -859,6 +1001,75 @@ export default function PaymentsPage() {
         type={activeDetailsModal}
         subscriptions={subscriptions}
       />
+
+      {/* Reject UPI Submission Dialog */}
+      <AnimatePresence>
+        {rejectTargetId && (
+          <div className="fixed inset-0 z-[105] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setRejectTargetId(null)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Reject UPI Submission"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="relative w-full max-w-md apple-glass-elevated p-6 rounded-3xl shadow-2xl space-y-4"
+            >
+              <h3 className="text-lg font-bold text-[#EF4444]">Reject UPI Payment Claim</h3>
+              <p className="text-xs text-muted-foreground">
+                Provide a brief reason (visible in the member&apos;s record &amp; audit trail).
+              </p>
+              <input
+                type="text"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Reason for rejection"
+                className="w-full bg-card/60 border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus-gold outline-none"
+              />
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectTargetId(null)}
+                  className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-foreground hover:bg-muted"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={rejectUpiMut.isPending || rejectReason.trim().length < 3}
+                  onClick={() =>
+                    rejectUpiMut.mutate({ paymentId: rejectTargetId, reason: rejectReason.trim() })
+                  }
+                  className="px-4 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                >
+                  Confirm Reject
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+export default function PaymentsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <Loader2 className="w-8 h-8 animate-spin text-[#DBA12C]" aria-hidden="true" />
+        </div>
+      }
+    >
+      <PaymentsPageContent />
+    </Suspense>
   );
 }

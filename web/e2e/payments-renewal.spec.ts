@@ -28,6 +28,12 @@ test.describe('Razorpay Online Renewals, One-Click Links & PDF Receipts E2E', ()
     });
 
     await loginAsAdmin(page);
+    // Enable BOTH mode so Razorpay Checkout flow remains active alongside Direct UPI QR in this test
+    await page.goto('/admin/settings');
+    await page.locator('#onlinePaymentMode').selectOption('BOTH');
+    await page.getByRole('button', { name: /Save Configuration/i }).click();
+    await expect(page.getByText('Settings updated successfully!')).toBeVisible();
+
     await navigateToMembers(page);
 
     // Generate & capture the signed one-click renewal link via the Members row button
@@ -87,10 +93,10 @@ test.describe('Razorpay Online Renewals, One-Click Links & PDF Receipts E2E', ()
     ]);
     expect(download.suggestedFilename()).toMatch(/^Receipt-INV-BR001-.*\.pdf$/i);
 
-    // Verify transaction appears inside Admin -> Payments -> Razorpay & Online Transactions
+    // Verify transaction appears inside Admin -> Payments -> UPI QR & Online Transactions
     await page.goto('/admin/payments');
     await expect(page.getByRole('heading', { name: 'Payments & Subscriptions' })).toBeVisible();
-    await page.getByRole('button', { name: /Razorpay & Online Transactions/i }).click();
+    await page.getByRole('button', { name: /UPI QR & Online Transactions/i }).click();
 
     await expect(page.getByText('Meera Two').first()).toBeVisible();
     await expect(page.getByText('Captured').first()).toBeVisible();

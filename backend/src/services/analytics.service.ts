@@ -806,6 +806,7 @@ export class AnalyticsService {
         expiringSubscriptions,
         membersWithBirthdays,
         recentAnnouncements,
+        pendingUpiVerifications,
       ] = await this.repo.fetchStaffNotificationsData({
         branchId,
         todayStart,
@@ -814,6 +815,21 @@ export class AnalyticsService {
       });
 
       const seenMemberPaymentIds = new Set<string>();
+
+      for (const upiPay of pendingUpiVerifications ?? []) {
+        const memberName = upiPay.member?.user
+          ? `${upiPay.member.user.firstName} ${upiPay.member.user.lastName}`.trim()
+          : 'Member';
+        notifications.push({
+          id: `upi-verify-${upiPay.id}`,
+          type: 'PAYMENT',
+          title: 'Verify UPI Payment UTR',
+          message: `${memberName} submitted ₹${upiPay.amount} (${upiPay.upiAccountUsed || 'PRIMARY'} · UTR: ${upiPay.utrNumber || 'Pending'}).`,
+          date: upiPay.submittedAt || upiPay.paymentDate,
+          link: '/admin/payments?tab=ONLINE',
+          read: false,
+        });
+      }
 
       for (const invoice of pendingInvoices) {
         if ((invoice as any).subscription && (invoice as any).subscription.paymentStatus !== 'PENDING') {

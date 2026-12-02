@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { paymentRepository, PaymentRepository } from '../repositories/payment.repository';
-import { auditService } from './audit.service';
+import { type AuditAction, auditService } from './audit.service';
 import { notificationService } from './notification.service';
 import { normalizeE164Phone } from './notifications/e164';
 import {
@@ -15,8 +15,14 @@ import {
   createRenewalLinkToken,
   verifyRenewalLinkToken,
 } from './payments/renewal-token';
+import {
+  buildUpiPaymentUri,
+  normalizeUtrNumber,
+  resolveBranchPaymentConfig,
+  type UpiAccountSlot,
+} from './payments/upi.utils';
 import { invalidateTenantCacheScopes } from '../utils/cache';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { AppError, BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import {
   assertBranchOwnership,
@@ -231,7 +237,7 @@ export class PaymentService {
       gstPercentage: taxPercent,
       paymentMethod: payment.method || 'upi',
       razorpayOrderId: payment.razorpayOrderId,
-      razorpayPaymentId: payment.razorpayPaymentId,
+      razorpayPaymentId: payment.razorpayPaymentId || payment.utrNumber || payment.transactionId,
       paidAt,
       previousExpiryDate: payment.previousExpiryDate,
       newExpiryDate: payment.newExpiryDate,
@@ -255,7 +261,7 @@ export class PaymentService {
         durationDays: payment.plan?.durationDays || 30,
         amountPaidInr: totalInr,
         method: payment.method || 'upi',
-        razorpayPaymentId: payment.razorpayPaymentId,
+        razorpayPaymentId: payment.razorpayPaymentId || payment.utrNumber || payment.transactionId,
         paidAtFormatted: formatReceiptDateIst(paidAt),
         newExpiryFormatted: formatReceiptDateIst(payment.newExpiryDate),
         receiptUrl: resolveMemberReceiptPortalUrl(),
@@ -264,6 +270,49 @@ export class PaymentService {
       },
       { dryRun: captured.dryRun }
     );
+  }
+
+  private async dispatchCaptureSideEffects(params: {
+    result: { alreadyCaptured: boolean; payment: any };
+    action: AuditAction;
+    actorId?: string | null;
+    actorRole?: string | null;
+    ipAddress?: string | null;
+    descriptionPrefix?: string;
+  }) {
+    const { result } = params;
+    const branchId = result.payment.branchId ?? PRIMARY_BRANCH_ID;
+    if (result.alreadyCaptured) return;
+
+    invalidateTenantCacheScopes(branchId, 'dashboard', 'reports', 'members', 'plans');
+
+    const ref = result.payment.razorpayPaymentId || result.payment.utrNumber || result.payment.transactionId || '';
+    auditService.record({
+      branchId,
+      actorId: params.actorId ?? result.payment.member?.user?.id ?? null,
+      actorRole: params.actorRole ?? 'SYSTEM',
+      action: params.action,
+      targetId: result.payment.id,
+      ipAddress: params.ipAddress ?? null,
+      description: `${params.descriptionPrefix || 'Captured'} INR ${result.payment.amount} (${result.payment.method}${ref ? ` / ${ref}` : ''}) for #${result.payment.member?.memberId || 'member'} -> ${result.payment.invoiceNumber}`,
+      metadata: {
+        razorpayOrderId: result.payment.razorpayOrderId,
+        razorpayPaymentId: result.payment.razorpayPaymentId,
+        utrNumber: result.payment.utrNumber,
+        upiAccountUsed: result.payment.upiAccountUsed,
+        invoiceNumber: result.payment.invoiceNumber,
+        newExpiryDate: result.payment.newExpiryDate,
+      },
+    });
+
+    try {
+      await this.sendConfirmationAndReceipt({ payment: result.payment });
+    } catch (err) {
+      logger.warn('Post-capture receipt notification failed softly', {
+        paymentId: result.payment.id,
+        reason: err instanceof Error ? err.message : 'unknown',
+      });
+    }
   }
 
   private async finalizeCapture(params: {
@@ -282,36 +331,13 @@ export class PaymentService {
       method: params.method,
     });
 
-    const branchId = result.payment.branchId ?? PRIMARY_BRANCH_ID;
-
-    if (!result.alreadyCaptured) {
-      invalidateTenantCacheScopes(branchId, 'dashboard', 'reports', 'members', 'plans');
-
-      auditService.record({
-        branchId,
-        actorId: params.actorId ?? result.payment.member?.user?.id ?? null,
-        actorRole: params.actorRole ?? 'SYSTEM',
-        action: 'PAYMENT_CAPTURED',
-        targetId: result.payment.id,
-        ipAddress: params.ipAddress ?? null,
-        description: `Captured INR ${result.payment.amount} (${result.payment.method}) for #${result.payment.member?.memberId || 'member'} -> ${result.payment.invoiceNumber}`,
-        metadata: {
-          razorpayOrderId: result.payment.razorpayOrderId,
-          razorpayPaymentId: result.payment.razorpayPaymentId,
-          invoiceNumber: result.payment.invoiceNumber,
-          newExpiryDate: result.payment.newExpiryDate,
-        },
-      });
-
-      try {
-        await this.sendConfirmationAndReceipt({ payment: result.payment });
-      } catch (err) {
-        logger.warn('Post-capture receipt notification failed softly', {
-          paymentId: result.payment.id,
-          reason: err instanceof Error ? err.message : 'unknown',
-        });
-      }
-    }
+    await this.dispatchCaptureSideEffects({
+      result,
+      action: 'PAYMENT_CAPTURED',
+      actorId: params.actorId,
+      actorRole: params.actorRole,
+      ipAddress: params.ipAddress,
+    });
 
     return result;
   }
@@ -508,6 +534,7 @@ export class PaymentService {
 
     const now = new Date();
     const isActive = Boolean(latestSub && new Date(latestSub.endDate).getTime() > now.getTime());
+    const paymentConfig = resolveBranchPaymentConfig(settings);
 
     return {
       member: {
@@ -526,6 +553,7 @@ export class PaymentService {
           }
         : null,
       selectedPlanId: payload.planId || latestSub?.planId || activePlans[0]?.id || null,
+      paymentConfig,
       plans: activePlans.map((p: any) => ({
         id: p.id,
         name: p.name,
@@ -536,6 +564,315 @@ export class PaymentService {
         gstPercentage: Number(p.taxPercent ?? p.gstPercentage ?? 18),
       })),
     };
+  }
+
+  async getBranchUpiConfig(params: {
+    actorUserId?: string;
+    actorRole?: string;
+    tenant?: TenantScope;
+    memberId?: string;
+  }) {
+    let branchId = params.tenant?.branchId ?? PRIMARY_BRANCH_ID;
+    if (params.actorRole === 'MEMBER' || params.memberId) {
+      const member = await this.resolveTargetMember(params);
+      branchId = member.branchId ?? member.user?.branchId ?? PRIMARY_BRANCH_ID;
+    }
+    const settings = await this.repo.findBranchSettings(branchId);
+    return resolveBranchPaymentConfig(settings);
+  }
+
+  async createUpiIntent(params: {
+    actorUserId?: string;
+    actorRole?: string;
+    tenant?: TenantScope;
+    memberId?: string;
+    planId: string;
+    accountSlot?: UpiAccountSlot;
+  }) {
+    const member = await this.resolveTargetMember(params);
+    const plan = await this.repo.findPlanById(params.planId);
+    if (!plan || !plan.isActive) {
+      throw new NotFoundError('Active membership plan not found');
+    }
+
+    const branchId = member.branchId ?? member.user?.branchId ?? PRIMARY_BRANCH_ID;
+    const planBranchId = plan.branchId ?? PRIMARY_BRANCH_ID;
+    if (planBranchId !== branchId && planBranchId !== PRIMARY_BRANCH_ID) {
+      throw new ForbiddenError('Selected plan does not belong to the member branch');
+    }
+
+    const settings = await this.repo.findBranchSettings(branchId);
+    const config = resolveBranchPaymentConfig(settings);
+    if (!config.upiConfigured) {
+      throw new AppError(
+        'Direct UPI payment is not configured for this branch yet. Please configure a UPI ID in Settings.',
+        503,
+        'UPI_NOT_CONFIGURED'
+      );
+    }
+
+    const amountInPaise = this.resolveAuthoritativePlanPaise(plan);
+    const amountInr = amountInPaise / 100;
+    const txNote = `Lakzee #${member.memberId} ${plan.name}`;
+    const txRef = `LKZ${member.memberId}${Date.now().toString(36).toUpperCase().slice(-5)}`;
+
+    const primaryAccount = config.primary
+      ? {
+          ...config.primary,
+          upiUri: buildUpiPaymentUri({
+            upiId: config.primary.upiId,
+            payeeName: config.primary.payeeName,
+            amountInr,
+            transactionNote: txNote,
+            transactionRef: `${txRef}P`,
+          }),
+        }
+      : null;
+
+    const secondaryAccount = config.secondary
+      ? {
+          ...config.secondary,
+          upiUri: buildUpiPaymentUri({
+            upiId: config.secondary.upiId,
+            payeeName: config.secondary.payeeName,
+            amountInr,
+            transactionNote: txNote,
+            transactionRef: `${txRef}S`,
+          }),
+        }
+      : null;
+
+    const selectedAccount =
+      params.accountSlot === 'SECONDARY'
+        ? secondaryAccount ?? primaryAccount!
+        : primaryAccount ?? secondaryAccount!;
+
+    return {
+      mode: config.mode,
+      accountSlot: selectedAccount.slot,
+      activeAccount: selectedAccount,
+      primary: primaryAccount,
+      secondary: secondaryAccount,
+      amountInPaise,
+      amount: amountInr,
+      currency: 'INR',
+      plan: {
+        id: plan.id,
+        name: plan.name,
+        durationDays: plan.durationDays,
+        price: amountInr,
+        priceInPaise: amountInPaise,
+      },
+      member: {
+        id: member.id,
+        memberId: member.memberId,
+        name: `${member.user?.firstName || ''} ${member.user?.lastName || ''}`.trim(),
+        branchId,
+      },
+    };
+  }
+
+  async createUpiIntentFromRenewalToken(
+    token: string,
+    planId: string,
+    accountSlot?: UpiAccountSlot
+  ) {
+    const payload = verifyRenewalLinkToken(token);
+    const member = await this.repo.findMemberByIdentifier(payload.memberProfileId, payload.branchId);
+    if (!member) throw new NotFoundError('Member not found');
+
+    return this.createUpiIntent({
+      actorUserId: member.user?.id,
+      actorRole: 'MEMBER',
+      memberId: member.id,
+      planId,
+      accountSlot,
+    });
+  }
+
+  async submitUpiPayment(params: {
+    actorUserId?: string;
+    actorRole?: string;
+    tenant?: TenantScope;
+    memberId?: string;
+    planId: string;
+    utrNumber: string;
+    upiAccountUsed?: UpiAccountSlot;
+    notes?: string;
+    ipAddress?: string | null;
+  }) {
+    const member = await this.resolveTargetMember(params);
+    const plan = await this.repo.findPlanById(params.planId);
+    if (!plan || !plan.isActive) {
+      throw new NotFoundError('Active membership plan not found');
+    }
+
+    const branchId = member.branchId ?? member.user?.branchId ?? PRIMARY_BRANCH_ID;
+    const planBranchId = plan.branchId ?? PRIMARY_BRANCH_ID;
+    if (planBranchId !== branchId && planBranchId !== PRIMARY_BRANCH_ID) {
+      throw new ForbiddenError('Selected plan does not belong to the member branch');
+    }
+
+    const utr = normalizeUtrNumber(params.utrNumber);
+    if (!utr) {
+      throw new BadRequestError('Valid UTR / UPI Reference Number is required', 'INVALID_UTR');
+    }
+
+    const duplicate = await this.repo.findPaymentByUtrNumber(utr);
+    if (duplicate) {
+      throw new AppError(
+        'This UTR / UPI Reference number has already been submitted or verified.',
+        409,
+        'DUPLICATE_UTR'
+      );
+    }
+
+    const amountInPaise = this.resolveAuthoritativePlanPaise(plan);
+    const amountInr = amountInPaise / 100;
+    const accountUsed: UpiAccountSlot = params.upiAccountUsed === 'SECONDARY' ? 'SECONDARY' : 'PRIMARY';
+
+    let payment;
+    try {
+      payment = await this.repo.createPendingUpiSubmission({
+        branchId,
+        memberId: member.id,
+        planId: plan.id,
+        amount: amountInr,
+        amountInPaise,
+        utrNumber: utr,
+        upiAccountUsed: accountUsed,
+        submittedAt: new Date(),
+        notes: params.notes?.trim() || `Direct UPI QR (${accountUsed}) UTR ${utr}`,
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        throw new AppError(
+          'This UTR / UPI Reference number has already been submitted or verified.',
+          409,
+          'DUPLICATE_UTR'
+        );
+      }
+      throw err;
+    }
+
+    auditService.record({
+      branchId,
+      actorId: params.actorUserId ?? member.user?.id ?? null,
+      actorRole: params.actorRole ?? 'MEMBER',
+      action: 'PAYMENT_UPI_SUBMITTED',
+      targetId: payment.id,
+      ipAddress: params.ipAddress ?? null,
+      description: `Submitted UPI UTR ${utr} (${accountUsed}) for INR ${amountInr} (#${member.memberId} - ${plan.name})`,
+      metadata: {
+        utrNumber: utr,
+        upiAccountUsed: accountUsed,
+        amountInPaise,
+        planId: plan.id,
+      },
+    });
+
+    return {
+      payment,
+      status: 'PENDING_VERIFICATION' as const,
+    };
+  }
+
+  async submitUpiFromRenewalToken(params: {
+    token: string;
+    planId: string;
+    utrNumber: string;
+    upiAccountUsed?: UpiAccountSlot;
+    notes?: string;
+    ipAddress?: string | null;
+  }) {
+    const payload = verifyRenewalLinkToken(params.token);
+    const member = await this.repo.findMemberByIdentifier(payload.memberProfileId, payload.branchId);
+    if (!member) throw new NotFoundError('Member not found');
+
+    return this.submitUpiPayment({
+      actorUserId: member.user?.id,
+      actorRole: 'MEMBER',
+      memberId: member.id,
+      planId: params.planId,
+      utrNumber: params.utrNumber,
+      upiAccountUsed: params.upiAccountUsed,
+      notes: params.notes,
+      ipAddress: params.ipAddress,
+    });
+  }
+
+  async approveUpiPayment(params: {
+    paymentId: string;
+    actorUserId?: string;
+    actorRole?: string;
+    tenant?: TenantScope;
+    ipAddress?: string | null;
+  }) {
+    const existing = await this.repo.findPaymentById(params.paymentId);
+    if (!existing) {
+      throw new NotFoundError('Payment submission not found');
+    }
+
+    if (params.tenant) {
+      assertBranchOwnership(existing.branchId ?? existing.member?.branchId ?? PRIMARY_BRANCH_ID, params.tenant);
+    }
+
+    const result = await this.repo.approveUpiPaymentAndExtendAtomic({
+      paymentId: params.paymentId,
+      verifiedByUserId: params.actorUserId || 'ADMIN',
+    });
+
+    await this.dispatchCaptureSideEffects({
+      result,
+      action: 'PAYMENT_UPI_APPROVED',
+      actorId: params.actorUserId,
+      actorRole: params.actorRole,
+      ipAddress: params.ipAddress,
+      descriptionPrefix: 'Approved UPI payment',
+    });
+
+    return result;
+  }
+
+  async rejectUpiPayment(params: {
+    paymentId: string;
+    reason: string;
+    actorUserId?: string;
+    actorRole?: string;
+    tenant?: TenantScope;
+    ipAddress?: string | null;
+  }) {
+    const existing = await this.repo.findPaymentById(params.paymentId);
+    if (!existing) {
+      throw new NotFoundError('Payment submission not found');
+    }
+
+    const branchId = existing.branchId ?? existing.member?.branchId ?? PRIMARY_BRANCH_ID;
+    if (params.tenant) {
+      assertBranchOwnership(branchId, params.tenant);
+    }
+
+    const updated = await this.repo.rejectUpiPaymentSubmission({
+      paymentId: params.paymentId,
+      verifiedByUserId: params.actorUserId || 'ADMIN',
+      reason: params.reason,
+    });
+
+    auditService.record({
+      branchId,
+      actorId: params.actorUserId ?? null,
+      actorRole: params.actorRole ?? 'ADMIN',
+      action: 'PAYMENT_UPI_REJECTED',
+      targetId: updated.id,
+      ipAddress: params.ipAddress ?? null,
+      description: `Rejected UPI UTR ${existing.utrNumber || existing.id}: ${params.reason}`,
+      metadata: {
+        utrNumber: existing.utrNumber,
+        reason: params.reason,
+      },
+    });
+
+    return updated;
   }
 
   async createOrderFromRenewalToken(token: string, planId: string) {

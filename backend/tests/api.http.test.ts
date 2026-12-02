@@ -330,6 +330,7 @@ describe('HTTP API routes, caching, auth & error middleware', () => {
     });
     stubMethod(t, prisma.memberProfile, 'findMany', async () => []);
     stubMethod(t, prisma.announcement, 'findMany', async () => []);
+    stubMethod(t, prisma.payment, 'findMany', async () => []);
 
     const first = await dispatchRequest(app, '/api/notifications?tzOffset=0', {
       headers: { Authorization: `Bearer ${token}` },
