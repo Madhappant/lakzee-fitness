@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Phone, Users, UserPlus, Search, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { isExpiringWithinDays } from "@/lib/semantic-colors";
 
 export interface DashboardMemberItem {
   id: string;
@@ -72,8 +73,17 @@ export function DashboardMembersModal({
             {/* Header */}
             <div className="flex justify-between items-center mb-5 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-[#DBA12C]/15 border border-[#DBA12C]/30">
-                  <Icon className="w-5 h-5 text-[#DBA12C]" aria-hidden="true" />
+                <div
+                  className={`p-2.5 rounded-xl border ${
+                    isTypeActive
+                      ? "bg-[#22C55E]/[0.14] border-[#22C55E]/30"
+                      : "bg-[#DBA12C]/15 border-[#DBA12C]/30"
+                  }`}
+                >
+                  <Icon
+                    className={`w-5 h-5 ${isTypeActive ? "text-[#22C55E]" : "text-[#DBA12C]"}`}
+                    aria-hidden="true"
+                  />
                 </div>
                 <div>
                   <h2 className="font-display text-xl font-bold text-foreground">
@@ -141,7 +151,15 @@ export function DashboardMembersModal({
 
                       <div className="flex flex-col sm:items-end gap-2 shrink-0 w-full sm:w-auto">
                         {member.date && (
-                          <span className="font-mono-metric font-semibold text-[#F2C14E] bg-[#DBA12C]/15 border border-[#DBA12C]/30 px-3 py-1 rounded-full text-xs self-start sm:self-auto">
+                          <span
+                            className={`font-mono-metric font-semibold px-3 py-1 rounded-full text-xs border self-start sm:self-auto ${
+                              isTypeActive
+                                ? isExpiringWithinDays(member.date, "ACTIVE", 7)
+                                  ? "text-[#FACC15] bg-[#FACC15]/[0.15] border-[#FACC15]/[0.35]"
+                                  : "text-[#22C55E] bg-[#22C55E]/[0.14] border-[#22C55E]/30"
+                                : "text-[#F2C14E] bg-[#DBA12C]/15 border-[#DBA12C]/30"
+                            }`}
+                          >
                             {dateLabel}: {new Date(member.date).toLocaleDateString()}
                           </span>
                         )}

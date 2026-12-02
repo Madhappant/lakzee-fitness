@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Syne, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import { AmbientMotionBackground } from "@/components/AmbientMotionBackground";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { Toaster } from "sonner";
 
@@ -93,7 +94,8 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`h-full antialiased dark ${syne.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="h-full bg-background text-foreground selection:bg-[#DBA12C]/30 selection:text-foreground">
+      <body className="h-full bg-transparent text-foreground selection:bg-[#DBA12C]/30 selection:text-foreground">
+        <AmbientMotionBackground />
         <Providers>
           <ServiceWorkerRegister />
           {children}

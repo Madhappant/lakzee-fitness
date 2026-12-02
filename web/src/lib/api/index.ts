@@ -14,3 +14,8 @@ export * from "./staff";
 export * from "./announcements";
 export * from "./notifications";
 export * from "./contact";
+export * from "./exercises";
+export * from "./progress";
+export * from "./diet";
+export * from "./trainers";
+export * from "./pos";

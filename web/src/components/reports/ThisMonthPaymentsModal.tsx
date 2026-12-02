@@ -75,8 +75,8 @@ export function ThisMonthPaymentsModal({
             {/* Header */}
             <div className="flex justify-between items-center mb-6 shrink-0 gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2.5 rounded-xl bg-[#DBA12C]/15 border border-[#DBA12C]/30 shrink-0">
-                  <Wallet className="w-6 h-6 text-[#DBA12C]" />
+                <div className="p-2.5 rounded-xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 shrink-0">
+                  <Wallet className="w-6 h-6 text-[#22C55E]" />
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground truncate">
@@ -99,9 +99,9 @@ export function ThisMonthPaymentsModal({
 
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4 shrink-0">
-              <div className="p-3.5 rounded-xl bg-muted/40 border border-border">
+              <div className="p-3.5 rounded-xl bg-muted/40 border border-[#22C55E]/30">
                 <p className="text-xs text-muted-foreground font-semibold uppercase">Total Collected</p>
-                <p className="text-xl font-extrabold text-brand-gold mt-0.5">
+                <p className="text-xl font-extrabold text-[#22C55E] mt-0.5">
                   ₹{totalRevenue.toLocaleString()}
                 </p>
               </div>
@@ -111,9 +111,9 @@ export function ThisMonthPaymentsModal({
                   {payments.length}
                 </p>
               </div>
-              <div className="p-3.5 rounded-xl bg-muted/40 border border-border col-span-2 sm:col-span-1">
+              <div className="p-3.5 rounded-xl bg-muted/40 border border-[#22C55E]/30 col-span-2 sm:col-span-1">
                 <p className="text-xs text-muted-foreground font-semibold uppercase">Filtered Subtotal</p>
-                <p className="text-xl font-extrabold text-[#F2C14E] mt-0.5">
+                <p className="text-xl font-extrabold text-[#22C55E] mt-0.5">
                   ₹{filteredTotal.toLocaleString()}
                 </p>
               </div>
@@ -186,11 +186,11 @@ export function ThisMonthPaymentsModal({
                       {/* Right: Amount & Badges */}
                       <div className="flex items-center gap-3 shrink-0 self-start md:self-auto flex-wrap">
                         <div className="text-right">
-                          <p className="text-lg font-bold text-brand-gold">
+                          <p className="text-lg font-bold text-[#22C55E]">
                             ₹{item.amountPaid.toLocaleString()}
                           </p>
                           {item.balanceAmount && item.balanceAmount > 0 ? (
-                            <p className="text-[11px] text-foreground/80">
+                            <p className="text-[11px] text-[#EF4444] font-semibold">
                               Pending: ₹{item.balanceAmount.toLocaleString()}
                             </p>
                           ) : null}
@@ -203,8 +203,8 @@ export function ThisMonthPaymentsModal({
                           <span
                             className={`text-[10px] font-semibold uppercase px-2 py-1 rounded-md flex items-center gap-1 border ${
                               isPaid
-                                ? "bg-[#DBA12C]/15 text-[#DBA12C] border-[#DBA12C]/30"
-                                : "bg-foreground/10 text-foreground border-foreground/25"
+                                ? "bg-[#22C55E]/[0.14] text-[#22C55E] border-[#22C55E]/30"
+                                : "bg-[#EF4444]/[0.14] text-[#EF4444] border-[#EF4444]/30"
                             }`}
                           >
                             {isPaid ? (

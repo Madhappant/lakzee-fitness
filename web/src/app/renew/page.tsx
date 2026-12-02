@@ -28,6 +28,7 @@ import {
   verifyRazorpayPayment,
 } from "@/lib/api/payments";
 import { openRazorpayCheckout } from "@/lib/razorpay-checkout";
+import { isExpiringWithinDays } from "@/lib/semantic-colors";
 import type { PaymentTransactionRecord, PublicRenewalContext } from "@/lib/api/types";
 
 function RenewCheckoutContent() {
@@ -248,7 +249,7 @@ function RenewCheckoutContent() {
 
   if (loading) {
     return (
-      <div className="dark min-h-screen bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center p-6">
+      <div className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
         <Loader2 className="w-8 h-8 animate-spin text-[#DBA12C]" aria-hidden="true" />
       </div>
     );
@@ -256,7 +257,7 @@ function RenewCheckoutContent() {
 
   if (needsLogin) {
     return (
-      <div className="dark min-h-screen bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center p-6">
+      <div className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl apple-glass p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-[#DBA12C]/15 border border-[#DBA12C]/35 text-[#F2C14E] flex items-center justify-center mx-auto">
             <ShieldCheck className="w-6 h-6" aria-hidden="true" />
@@ -286,7 +287,7 @@ function RenewCheckoutContent() {
 
   if (!context) {
     return (
-      <div className="dark min-h-screen bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center p-6">
+      <div className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl apple-glass p-8 text-center space-y-4">
           <h1 className="text-2xl font-bold text-[#F5F5F7]">Renewal Link Unavailable</h1>
           <p className="text-sm text-[#F5F5F7]/75">{errorMsg || "This renewal link has expired or is invalid."}</p>
@@ -302,7 +303,7 @@ function RenewCheckoutContent() {
   }
 
   return (
-    <div className="dark relative min-h-screen bg-[#0A0A0C] text-[#F5F5F7] py-10 px-4 sm:px-6 overflow-x-hidden">
+    <div className="dark relative min-h-screen bg-transparent text-[#F5F5F7] py-10 px-4 sm:px-6 overflow-x-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed -top-24 right-1/4 h-96 w-96 rounded-full bg-[#DBA12C]/12 blur-[120px]"
@@ -333,11 +334,11 @@ function RenewCheckoutContent() {
         {capturedResult ? (
           <div className="rounded-3xl apple-glass border-[#DBA12C]/45 p-6 sm:p-8 space-y-6">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#DBA12C] text-[#0A0A0C] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 text-[#22C55E] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
               </div>
               <div>
-                <span className="inline-block px-3 py-1 rounded-full bg-[#DBA12C]/15 border border-[#DBA12C]/40 text-[#F2C14E] font-mono-metric text-xs font-bold uppercase tracking-wider">
+                <span className="inline-block px-3 py-1 rounded-full bg-[#22C55E]/[0.14] border border-[#22C55E]/30 text-[#22C55E] font-mono-metric text-xs font-bold uppercase tracking-wider">
                   Payment Captured
                 </span>
                 <h2 className="text-2xl font-bold text-[#F5F5F7] mt-2">Membership Renewed Successfully</h2>
@@ -356,7 +357,7 @@ function RenewCheckoutContent() {
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wider text-[#F5F5F7]/60">Amount Paid</p>
-                <p className="font-mono-metric text-sm font-bold text-[#F5F5F7] mt-1">
+                <p className="font-mono-metric text-sm font-bold text-[#22C55E] mt-1">
                   ₹{Number(capturedResult.payment.amount || 0).toLocaleString("en-IN")}
                 </p>
               </div>
@@ -417,7 +418,11 @@ function RenewCheckoutContent() {
                       {context.currentSubscription.planName} ·{" "}
                       <span
                         className={
-                          context.currentSubscription.isActive ? "text-[#F2C14E]" : "text-[#F5F5F7]/70"
+                          !context.currentSubscription.isActive
+                            ? "text-[#EF4444]"
+                            : isExpiringWithinDays(context.currentSubscription.endDate, "ACTIVE", 7)
+                              ? "text-[#FACC15]"
+                              : "text-[#22C55E]"
                         }
                       >
                         {context.currentSubscription.isActive ? "Expires" : "Expired"}{" "}
@@ -553,7 +558,7 @@ export default function RenewPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center">
+        <div className="min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-[#DBA12C]" aria-hidden="true" />
         </div>
       }

@@ -279,14 +279,25 @@ export class BillingRepository {
     title: string;
     category: string;
     amount: number;
+    amountInPaise: number;
     date: Date;
     paymentMethod: string;
+    isRecurring?: boolean;
+    recordedBy?: string;
     notes?: string;
   }) {
     return this.db.expense.create({
       data: {
-        ...data,
         branchId: data.branchId ?? PRIMARY_BRANCH_ID,
+        title: data.title,
+        category: data.category,
+        amount: data.amount,
+        amountInPaise: data.amountInPaise,
+        date: data.date,
+        paymentMethod: data.paymentMethod,
+        isRecurring: Boolean(data.isRecurring),
+        recordedBy: data.recordedBy ?? null,
+        notes: data.notes,
       },
     });
   }

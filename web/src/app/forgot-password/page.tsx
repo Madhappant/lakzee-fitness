@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-[#0A0A0C] text-[#F5F5F7] p-4 overflow-hidden">
+    <main className="relative flex min-h-screen items-center justify-center bg-transparent text-[#F5F5F7] p-4 overflow-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-[#DBA12C]/15 blur-[110px]"

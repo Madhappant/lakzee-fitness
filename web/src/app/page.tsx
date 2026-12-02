@@ -6,7 +6,7 @@ import { Check, Dumbbell, HeartPulse, CalendarCheck } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors overflow-x-hidden theme-adaptive">
+    <div className="min-h-screen flex flex-col bg-transparent text-foreground transition-colors overflow-x-hidden theme-adaptive">
       <PublicNavbar />
 
       {/* Asymmetric Architectural Hero */}

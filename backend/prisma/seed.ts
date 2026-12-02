@@ -2,6 +2,8 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { migrateSingleBranchToPrimary } from '../scripts/migrate-multi-branch';
 import { PRIMARY_BRANCH_ID } from '../src/utils/tenant';
+import { seedExercises } from './seed-exercises';
+import { seedFoods } from './seed-foods';
 
 const prisma = new PrismaClient();
 
@@ -101,6 +103,12 @@ async function main() {
       console.log(`✅ Seeded plan: ${p.name}`);
     }
   }
+
+  const exerciseResult = await seedExercises(prisma);
+  console.log(`✅ Seeded/synced Classic-to-Modern exercises: ${exerciseResult.seeded} added, ${exerciseResult.updated} updated`);
+
+  const foodResult = await seedFoods(prisma);
+  console.log(`✅ Seeded/synced Food Library staples: ${foodResult.seeded} added, ${foodResult.updated} updated`);
 }
 
 main()

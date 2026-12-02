@@ -36,6 +36,8 @@ import {
   Megaphone,
   Receipt,
   BellRing,
+  Dumbbell,
+  ShoppingBag,
 } from "lucide-react";
 
 const sidebarGroups = [
@@ -49,8 +51,10 @@ const sidebarGroups = [
     title: "Operations",
     items: [
       { name: "Members", href: "/admin/members", icon: Users, roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
+      { name: "Trainers & PT", href: "/admin/trainers", icon: Dumbbell, roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
       { name: "Attendance", href: "/admin/attendance", icon: CalendarCheck, roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
       { name: "Payments", href: "/admin/payments", icon: CreditCard, roles: ["ADMIN", "RECEPTIONIST"] },
+      { name: "Store / POS", href: "/admin/pos", icon: ShoppingBag, roles: ["ADMIN", "RECEPTIONIST", "STAFF"] },
       { name: "Expenses", href: "/admin/expenses", icon: Receipt, roles: ["ADMIN", "RECEPTIONIST"] },
       { name: "Announcements", href: "/admin/announcements", icon: Megaphone, roles: ["ADMIN"] },
       { name: "Reminders", href: "/admin/reminders", icon: BellRing, roles: ["ADMIN"] },
@@ -202,22 +206,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const timer = setTimeout(() => {
       router.prefetch("/admin/members");
       router.prefetch("/admin/attendance");
+      const now = Date.now();
+      const shouldPrefetch = (key: readonly unknown[]) => {
+        const state = queryClient.getQueryState(key);
+        return !state?.data || now - state.dataUpdatedAt > 45_000;
+      };
+
       if (hasUiRole(userRole, ["ADMIN", "RECEPTIONIST"])) {
         router.prefetch("/admin/dashboard");
         router.prefetch("/admin/payments");
+        if (pathname !== "/admin/dashboard" && shouldPrefetch(["dashboardStats", activeBranchId])) {
+          void queryClient.prefetchQuery({
+            queryKey: ["dashboardStats", activeBranchId],
+            queryFn: fetchDashboardStats,
+          });
+        }
+      }
+      if (pathname !== "/admin/members" && shouldPrefetch(["members", activeBranchId])) {
         void queryClient.prefetchQuery({
-          queryKey: ["dashboardStats", activeBranchId],
-          queryFn: fetchDashboardStats,
+          queryKey: ["members", activeBranchId],
+          queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
         });
       }
-      void queryClient.prefetchQuery({
-        queryKey: ["members", activeBranchId],
-        queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
-      });
-      void queryClient.prefetchQuery({ queryKey: ["plans", activeBranchId], queryFn: fetchPlans });
-    }, 350);
+      if (shouldPrefetch(["plans", activeBranchId])) {
+        void queryClient.prefetchQuery({ queryKey: ["plans", activeBranchId], queryFn: fetchPlans });
+      }
+    }, 800);
     return () => clearTimeout(timer);
-  }, [userRole, activeBranchId, queryClient, router]);
+  }, [userRole, activeBranchId, pathname, queryClient, router]);
 
   const handlePrefetch = (href: string) => {
     try {
@@ -259,7 +275,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!isClient || !userRole) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative transition-colors duration-200 theme-adaptive">
+    <div className="min-h-screen bg-transparent text-foreground relative transition-colors duration-200 theme-adaptive">
       {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
         <div

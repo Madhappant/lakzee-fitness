@@ -11,6 +11,8 @@
     "start:prod": "node dist/server.js",
     "db:deploy": "npx prisma db push --skip-generate --accept-data-loss=false",
     "db:migrate:branches": "tsx scripts/migrate-multi-branch.ts",
+    "db:seed:exercises": "tsx prisma/seed-exercises.ts",
+    "db:seed:foods": "tsx prisma/seed-foods.ts",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "test:baseline": "tsx --test tests/*.test.ts",

@@ -12,3 +12,13 @@ export const getReports = asyncHandler(async (req: AuthRequest, res: Response) =
     meta: { cached, branchId: branchId ?? 'all' },
   });
 });
+
+export const getProfitLossReport = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const branchId = req.tenant?.branchId ?? null;
+  const { month } = (req.validated?.query ?? req.query) as { month?: string };
+  const data = await analyticsService.getMonthlyProfitLoss(month, branchId);
+  return sendSuccess(res, {
+    data,
+    meta: { branchId: branchId ?? 'all' },
+  });
+});

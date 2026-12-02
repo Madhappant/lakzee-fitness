@@ -43,7 +43,7 @@ export function PendingMembersModal({
           >
             <div className="flex justify-between items-center mb-6 shrink-0">
               <h2 className="font-display text-xl font-bold text-foreground flex items-center gap-2.5">
-                <Receipt className="w-5 h-5 text-[#DBA12C]" aria-hidden="true" />
+                <Receipt className="w-5 h-5 text-[#EF4444]" aria-hidden="true" />
                 Pending Payments
               </h2>
               <button
@@ -78,7 +78,7 @@ export function PendingMembersModal({
                         </p>
                       </div>
                       <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                        <span className="font-mono-metric font-bold text-foreground bg-secondary border border-border px-3 py-1 rounded-full text-sm">
+                        <span className="font-mono-metric font-bold text-[#EF4444] bg-[#EF4444]/[0.14] border border-[#EF4444]/30 px-3 py-1 rounded-full text-sm">
                           ₹{member.balanceAmount.toLocaleString()} due
                         </span>
                         {member.phone && (

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   evaluateCheckInWindow,
+  getStudioDayBounds,
+  normalizeAttendanceIdentifier,
   performMemberCheckIn,
   performMemberCheckOut,
 } from '../../src/services/attendance.service';
@@ -101,5 +103,20 @@ describe('Attendance Window Rules & Check-In/Check-Out Service', () => {
     await expect(
       performMemberCheckIn(client, '001', new Date(now.getTime() + 2 * 60 * 60 * 1000))
     ).rejects.toThrow(ForbiddenError);
+  });
+
+  it('computes accurate IST day bounds on UTC Render hosts and normalizes QR / datalist identifiers', () => {
+    // 2026-12-01T19:00:00Z = 2026-12-02 00:30:00 IST (+05:30)
+    const earlyMorningIst = new Date('2026-12-01T19:00:00.000Z');
+    const bounds = getStudioDayBounds(earlyMorningIst, 330);
+    expect(bounds.startOfDay.toISOString()).toBe('2026-12-01T18:30:00.000Z');
+    expect(bounds.endOfDay.toISOString()).toBe('2026-12-02T18:29:59.999Z');
+
+    expect(normalizeAttendanceIdentifier('001 - Aarav One')).toBe('001');
+    expect(normalizeAttendanceIdentifier('LZ-104 - John Doe')).toBe('LZ-104');
+    expect(normalizeAttendanceIdentifier('{"qrCode":"LAKZEE-QR-001"}')).toBe('LAKZEE-QR-001');
+    expect(normalizeAttendanceIdentifier('https://app.lakzee.fit/checkin?qrToken=QR-XYZ-9')).toBe('QR-XYZ-9');
+    expect(normalizeAttendanceIdentifier('  lakzee-qr-001\n')).toBe('lakzee-qr-001');
+    expect(normalizeAttendanceIdentifier('Aarav')).toBe('Aarav');
   });
 });

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMySubscriptions } from "@/lib/api/portal";
 import { downloadPaymentReceipt, fetchOnlinePayments } from "@/lib/api/payments";
+import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 import { Loader2, Receipt, CreditCard, Calendar, Download, Smartphone } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -91,7 +92,9 @@ export default function MemberSubscriptions() {
               </thead>
               <tbody className="text-sm">
                 {subscriptions.map((sub: any, i: number) => {
-                  const isActive = sub.status === "ACTIVE";
+                  const subSem = getMembershipSemantic(sub);
+                  const subTone = SEMANTIC_STYLES[subSem.tone];
+                  const hasPending = sub.paymentStatus === "PENDING" || Number(sub.balanceAmount || 0) > 0;
                   return (
                     <motion.tr
                       key={sub.id}
@@ -121,26 +124,24 @@ export default function MemberSubscriptions() {
                         </div>
                       </td>
                       <td className="py-4 px-4">
-                        <p className="font-bold font-mono-metric text-lg">₹{sub.plan?.price}</p>
-                        {sub.paymentStatus === "PENDING" || (sub.balanceAmount && sub.balanceAmount > 0) ? (
-                          <span className="text-xs text-muted-foreground font-medium">
+                        <p className={`font-bold font-mono-metric text-lg ${hasPending ? "text-[#EF4444]" : "text-[#22C55E]"}`}>
+                          ₹{sub.plan?.price}
+                        </p>
+                        {hasPending ? (
+                          <span className="text-xs text-[#EF4444] font-semibold">
                             {sub.balanceAmount > 0
                               ? `Pending ₹${Number(sub.balanceAmount).toLocaleString()}`
                               : "Payment Pending"}
                           </span>
                         ) : (
-                          <span className="text-xs text-[#F2C14E] font-semibold">Paid</span>
+                          <span className="text-xs text-[#22C55E] font-semibold">Paid</span>
                         )}
                       </td>
                       <td className="py-4 px-4">
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                            isActive
-                              ? "bg-[#DBA12C]/15 text-[#F2C14E] border-[#DBA12C]/30"
-                              : "bg-secondary text-muted-foreground border-border"
-                          }`}
+                          className={`px-3 py-1 rounded-full text-xs font-bold border ${subTone.badge}`}
                         >
-                          {sub.status}
+                          {subSem.label}
                         </span>
                       </td>
                     </motion.tr>

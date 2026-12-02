@@ -33,12 +33,27 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
 
   const unreadCount = notifications.length;
 
-  const getIcon = (type: string) => {
+  const getIcon = (type: string, title?: string, message?: string) => {
+    const text = `${title || ""} ${message || ""}`.toLowerCase();
     switch (type) {
       case "EXPIRY":
-        return <AlertTriangle className="w-4 h-4 text-[#DBA12C]" aria-hidden="true" />;
+        return (
+          <AlertTriangle
+            className={`w-4 h-4 ${text.includes("expired") ? "text-[#EF4444]" : "text-[#FACC15]"}`}
+            aria-hidden="true"
+          />
+        );
       case "PAYMENT":
-        return <CreditCard className="w-4 h-4 text-[#F5F5F7]" aria-hidden="true" />;
+        return (
+          <CreditCard
+            className={`w-4 h-4 ${
+              text.includes("pending") || text.includes("due") || text.includes("failed")
+                ? "text-[#EF4444]"
+                : "text-[#22C55E]"
+            }`}
+            aria-hidden="true"
+          />
+        );
       default:
         return <Bell className="w-4 h-4 text-[#DBA12C]" aria-hidden="true" />;
     }
@@ -105,7 +120,7 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
                       className="flex items-start gap-3.5 p-4 hover:bg-secondary/50 transition-colors"
                     >
                       <div className="shrink-0 p-2 bg-secondary rounded-xl border border-border">
-                        {getIcon(notif.type)}
+                        {getIcon(notif.type, notif.title, notif.message)}
                       </div>
                       <div className="flex-1 min-w-0 space-y-1">
                         <p className="text-sm font-semibold text-foreground leading-tight">

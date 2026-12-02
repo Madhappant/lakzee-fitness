@@ -28,6 +28,7 @@ const addMemberSchema = z.object({
     .optional(),
   notificationsEnabled: z.boolean().optional(),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]).optional(),
+  heightCm: z.string().optional(),
   bloodGroup: z.string().optional(),
   address: z.string().optional(),
   emergencyContact: z.string().optional(),
@@ -42,7 +43,7 @@ export default function AddMemberPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<AddMemberFormValues>({
     resolver: zodResolver(addMemberSchema),
     defaultValues: {
-      firstName: "", lastName: "", email: "", password: "", phone: "", whatsappNumber: "", notificationsEnabled: true, gender: "MALE", bloodGroup: "", address: "", emergencyContact: "", dob: ""
+      firstName: "", lastName: "", email: "", password: "", phone: "", whatsappNumber: "", notificationsEnabled: true, gender: "MALE", heightCm: "", bloodGroup: "", address: "", emergencyContact: "", dob: ""
     }
   });
 
@@ -183,6 +184,10 @@ export default function AddMemberPage() {
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Blood Group</label>
               <input placeholder="e.g. O+" {...register("bloodGroup")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">Height (cm, optional)</label>
+              <input type="number" step="0.1" min="50" max="280" placeholder="e.g. 176" {...register("heightCm")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Emergency Contact</label>

@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Search, Phone, Wallet, CalendarRange, ListTree, AlertCircle, Clock } from "lucide-react";
+import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 
 export type PaymentModalType = "TODAY" | "THIS_MONTH" | "PENDING" | "TOTAL";
 
@@ -58,27 +59,27 @@ export function PaymentDetailsModal({
           title: "Today's Collection",
           subtitle: "Members and payments collected today",
           icon: Wallet,
-          colorClass: "text-[#F2C14E]",
-          bgClass: "bg-[#DBA12C]/15",
-          borderClass: "border-[#DBA12C]/30"
+          colorClass: "text-[#22C55E]",
+          bgClass: "bg-[#22C55E]/[0.14]",
+          borderClass: "border-[#22C55E]/30"
         };
       case "THIS_MONTH":
         return {
           title: "This Month's Collection",
           subtitle: "Members and payments collected this month",
           icon: CalendarRange,
-          colorClass: "text-[#DBA12C]",
-          bgClass: "bg-[#DBA12C]/15",
-          borderClass: "border-[#DBA12C]/30"
+          colorClass: "text-[#22C55E]",
+          bgClass: "bg-[#22C55E]/[0.14]",
+          borderClass: "border-[#22C55E]/30"
         };
       case "PENDING":
         return {
           title: "Pending Amount & Members",
           subtitle: "Members with outstanding dues or pending payments",
           icon: AlertCircle,
-          colorClass: "text-foreground",
-          bgClass: "bg-foreground/10",
-          borderClass: "border-foreground/25"
+          colorClass: "text-[#EF4444]",
+          bgClass: "bg-[#EF4444]/[0.14]",
+          borderClass: "border-[#EF4444]/30"
         };
       case "TOTAL":
       default:
@@ -353,12 +354,15 @@ export function PaymentDetailsModal({
                             <>
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs text-muted-foreground">Pending Due:</span>
-                                <span className="text-base font-bold text-foreground bg-foreground/10 px-2.5 py-0.5 rounded-full border border-foreground/25">
+                                <span className={`text-base font-bold px-2.5 py-0.5 rounded-full border ${SEMANTIC_STYLES.danger.badge}`}>
                                   ₹{balance.toLocaleString()}
                                 </span>
                               </div>
                               <p className="text-[11px] text-muted-foreground">
-                                Total Plan: ₹{price.toLocaleString()} {paidAmount > 0 && `(Paid: ₹${paidAmount.toLocaleString()})`}
+                                Total Plan: ₹{price.toLocaleString()}{" "}
+                                {paidAmount > 0 && (
+                                  <span className="text-[#22C55E]">(Paid: ₹{paidAmount.toLocaleString()})</span>
+                                )}
                               </p>
                             </>
                           ) : type === "TOTAL" ? (
@@ -370,8 +374,8 @@ export function PaymentDetailsModal({
                                 <span
                                   className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
                                     isPaid
-                                      ? "bg-[#DBA12C]/15 text-[#F2C14E] border-[#DBA12C]/30"
-                                      : "bg-foreground/10 text-foreground border-foreground/25"
+                                      ? SEMANTIC_STYLES.success.badge
+                                      : SEMANTIC_STYLES.danger.badge
                                   }`}
                                 >
                                   {isPaid ? "PAID" : `DUE ₹${balance.toLocaleString()}`}
@@ -380,27 +384,28 @@ export function PaymentDetailsModal({
                               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                 <Clock className="w-3 h-3" />
                                 <span>{startDate} → {endDate}</span>
-                                <span
-                                  className={`ml-1 px-1.5 py-0.2 rounded text-[10px] ${
-                                    sub.status === "ACTIVE"
-                                      ? "bg-[#DBA12C]/15 text-[#F2C14E]"
-                                      : "bg-muted text-muted-foreground"
-                                  }`}
-                                >
-                                  {sub.status}
-                                </span>
+                                {(() => {
+                                  const subSem = getMembershipSemantic(sub);
+                                  return (
+                                    <span
+                                      className={`ml-1 px-1.5 py-0.5 rounded text-[10px] border ${SEMANTIC_STYLES[subSem.tone].badge}`}
+                                    >
+                                      {subSem.label}
+                                    </span>
+                                  );
+                                })()}
                               </div>
                             </>
                           ) : (
                             <>
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs text-muted-foreground">Collected:</span>
-                                <span className="text-base font-bold text-[#F2C14E] bg-[#DBA12C]/15 px-2.5 py-0.5 rounded-full border border-[#DBA12C]/30">
+                                <span className={`text-base font-bold px-2.5 py-0.5 rounded-full border ${SEMANTIC_STYLES.success.badge}`}>
                                   ₹{paidAmount.toLocaleString()}
                                 </span>
                               </div>
                               {isPending && balance > 0 && (
-                                <p className="text-[11px] text-foreground/80">
+                                <p className="text-[11px] text-[#EF4444] font-semibold">
                                   Balance Due: ₹{balance.toLocaleString()}
                                 </p>
                               )}

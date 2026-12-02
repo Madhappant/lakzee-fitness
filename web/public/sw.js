@@ -1,5 +1,5 @@
-const SHELL_CACHE = "lakzee-shell-v1";
-const PRECACHE_ASSETS = ["/gym-hero.jpg", "/logo.jpg", "/icon.jpg", "/manifest.webmanifest"];
+const SHELL_CACHE = "lakzee-shell-v2";
+const PRECACHE_ASSETS = ["/gym-hero.webp", "/logo.jpg", "/icon.jpg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

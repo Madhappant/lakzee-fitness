@@ -38,6 +38,17 @@ model Branch {
   settings         Settings[]
   inquiries        ConsultationInquiry[]
   notificationLogs NotificationLog[]
+  exercises        Exercise[]
+  memberWorkouts   MemberWorkout[]
+  bodyProgress     BodyProgress[]
+  foodItems        FoodItem[]
+  memberDietPlans  MemberDietPlan[]
+  trainers         Trainer[]
+  ptAssignments    PTAssignment[]
+  ptSessionLogs    PTSessionLog[]
+  trainerPayouts   TrainerPayout[]
+  products         Product[]
+  posSales         POSSale[]
 
   @@index([status, createdAt])
 }
@@ -69,6 +80,7 @@ model User {
 
   memberProfile   MemberProfile?
   staffProfile    StaffProfile?
+  trainerProfile  Trainer?
   assignedMembers MemberProfile[]  @relation("TrainerToMember")
   announcements   Announcement[]
   refreshSessions RefreshSession[]
@@ -128,7 +140,8 @@ model MemberProfile {
   notificationsEnabled Boolean  @default(true)
   dob                  DateTime?
   gender            String? // MALE, FEMALE, OTHER
-  height            Float?  // in cm
+  height            Float?  // in cm (legacy baseline)
+  heightCm          Float?  // in cm (baseline height for BMI calculation)
   weight            Float?  // in kg
   bloodGroup        String?
   occupation        String?
@@ -152,9 +165,16 @@ model MemberProfile {
   dietPlans         DietPlan[]
   workoutRoutines   WorkoutRoutine[]
   notificationLogs  NotificationLog[]
+  memberWorkouts    MemberWorkout[]
+  bodyProgress      BodyProgress[]
+  memberDietPlans   MemberDietPlan[]
+  ptAssignments     PTAssignment[]
+  ptSessionLogs     PTSessionLog[]
+  posSales          POSSale[]
 
   @@unique([branchId, memberId])
   @@index([branchId, memberId])
+  @@index([branchId, qrCode])
   @@index([branchId, createdAt])
   @@index([branchId, joiningDate])
   @@index([trainerId])
@@ -313,6 +333,8 @@ model Payment {
   failureReason      String?
   notes              String?
 
+  ptAssignments      PTAssignment[]
+
   @@index([invoiceId])
   @@index([memberId, paymentDate])
   @@index([planId])
@@ -328,10 +350,13 @@ model Expense {
   branchId      String?
   branch        Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   title         String
-  category      String   // SALARY, MAINTENANCE, RENT, WATER, ELECTRICITY, CLEANING, OTHER
+  category      String   // Rent, Electricity & Water, Equipment Maintenance, Marketing, Cleaning & Supplies, Software & Internet, Other (plus legacy SALARY, MAINTENANCE, RENT, WATER, ELECTRICITY, CLEANING, OTHER)
   amount        Float
+  amountInPaise Int?
   date          DateTime @default(now())
   paymentMethod String   @default("CASH") // CASH, UPI, BANK_TRANSFER, CREDIT_CARD
+  isRecurring   Boolean  @default(false)
+  recordedBy    String?
   notes         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -339,6 +364,7 @@ model Expense {
   @@index([date])
   @@index([category])
   @@index([branchId, date])
+  @@index([branchId, category])
   @@index([branchId, createdAt])
 }
 
@@ -359,9 +385,11 @@ model Attendance {
   @@index([date])
   @@index([date, checkIn(sort: Desc)])
   @@index([memberId, checkOut])
+  @@index([memberId, checkOut, checkIn(sort: Desc)])
   @@index([memberId, checkIn])
   @@index([branchId, date, checkIn(sort: Desc)])
-  @@index([branchId, checkIn])
+  @@index([branchId, checkIn(sort: Desc)])
+  @@index([branchId, memberId, checkIn(sort: Desc)])
 }
 
 model AuditLog {
@@ -459,4 +487,267 @@ model ConsultationInquiry {
   @@index([createdAt])
   @@index([phone])
   @@index([branchId, status, createdAt])
+}
+
+// ============================================================================
+// 5. CLASSIC-TO-MODERN EXERCISE LIBRARY & MEMBER WORKOUT ASSIGNMENTS
+// ============================================================================
+
+model Exercise {
+  id          String   @id @default(uuid())
+  name        String
+  muscleGroup String   // Chest | Back | Legs | Shoulders | Biceps | Triceps | Core | Full Body
+  equipment   String   // Barbell | Dumbbell | Cable | Machine | Bodyweight | Kettlebell
+  era         String   // Classic Foundational | Golden Era | Modern Biomechanical | Modern Functional
+  difficulty  String   // Beginner | Intermediate | Advanced
+  defaultSets Int      @default(3)
+  defaultReps String   @default("10-12")
+  formCue     String
+  isGlobal    Boolean  @default(true)
+  branchId    String?
+  branch      Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([muscleGroup])
+  @@index([equipment])
+  @@index([era])
+  @@index([isGlobal, branchId])
+}
+
+model MemberWorkout {
+  id           String        @id @default(uuid())
+  branchId     String?
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId     String        @unique
+  member       MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  planTitle    String
+  assignedDays Json          // Array<{ dayName: string, exercises: Array<{ exerciseId: string, sets: number, reps: string, restSeconds?: number, notes?: string }> }>
+  updatedBy    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([branchId, updatedAt])
+}
+
+// ============================================================================
+// 6. BODY PROGRESS TRACKER & MEASUREMENT ANALYTICS
+// ============================================================================
+
+model BodyProgress {
+  id             String        @id @default(uuid())
+  branchId       String?
+  branch         Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId       String
+  member         MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  recordedAt     DateTime      @default(now())
+  weightKg       Float
+  bodyFatPercent Float?
+  chestCm        Float?
+  armCm          Float?
+  waistCm        Float?
+  notes          String?
+  recordedBy     String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([branchId, memberId, recordedAt])
+  @@index([memberId, recordedAt])
+}
+
+// ============================================================================
+// 7. NUTRITION FOOD LIBRARY & STRUCTURED MEMBER DIET CHARTS
+// ============================================================================
+
+model FoodItem {
+  id          String   @id @default(uuid())
+  name        String
+  category    String   // Protein | Carbs | Healthy Fats | Vegetables | Supplements | Beverages
+  servingSize String   // e.g., "100g", "1 scoop (30g)", "2 whole"
+  calories    Float
+  proteinG    Float
+  carbsG      Float
+  fatsG       Float
+  dietType    String   // Veg | Eggetarian | Non-Veg | Vegan
+  isGlobal    Boolean  @default(true)
+  branchId    String?
+  branch      Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([dietType])
+  @@index([isGlobal, branchId])
+}
+
+model MemberDietPlan {
+  id                String        @id @default(uuid())
+  branchId          String?
+  branch            Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId          String        @unique
+  member            MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  planTitle         String
+  goal              String        // Bulking | Cutting | Maintenance | Body Recomp
+  dietPreference    String        // Veg | Eggetarian | Non-Veg | Vegan
+  targetCalories    Int
+  targetProteinG    Float
+  targetCarbsG      Float
+  targetFatsG       Float
+  waterTargetLiters Float         @default(3.5)
+  meals             Json          // Array<{ slotName: string, time: string, items: Array<{ foodId, foodName, servingSize, servings, calories, proteinG, carbsG, fatsG }>, notes?: string }>
+  supplementsNote   String?
+  updatedBy         String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([branchId, memberId])
+  @@index([branchId, updatedAt])
+}
+
+// ============================================================================
+// 8. TRAINER MANAGEMENT, PERSONAL TRAINING & MONTHLY COMMISSION LEDGER
+// ============================================================================
+
+model Trainer {
+  id                 String   @id @default(uuid())
+  branchId           String?
+  branch             Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  userId             String?  @unique
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name               String
+  phone              String?
+  email              String?
+  specializations    String[]
+  certification      String?
+  baseSalaryInPaise  Int      @default(0)
+  commissionModel    String   // PERCENTAGE_OF_PT | FLAT_PER_SESSION | HYBRID
+  commissionRate     Int      @default(0) // Percentage (0-100) OR flat paise per session
+  sessionRateInPaise Int      @default(0) // Optional per-session bonus in paise for HYBRID
+  status             String   @default("ACTIVE") // ACTIVE | INACTIVE
+  joinedAt           DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  ptAssignments      PTAssignment[]
+  ptSessionLogs      PTSessionLog[]
+  payouts            TrainerPayout[]
+
+  @@index([branchId, status])
+  @@index([branchId, name])
+}
+
+model PTAssignment {
+  id                String        @id @default(uuid())
+  branchId          String?
+  branch            Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId          String
+  member            MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  trainerId         String
+  trainer           Trainer       @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  packageTitle      String
+  totalSessions     Int
+  completedSessions Int           @default(0)
+  packageFeeInPaise Int
+  startDate         DateTime      @default(now())
+  expiryDate        DateTime
+  status            String        @default("ACTIVE") // ACTIVE | COMPLETED | EXPIRED
+  paymentId         String?
+  payment           Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  sessionLogs       PTSessionLog[]
+
+  @@index([branchId, trainerId, status])
+  @@index([branchId, memberId, status])
+}
+
+model PTSessionLog {
+  id              String        @id @default(uuid())
+  branchId        String?
+  branch          Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  assignmentId    String
+  assignment      PTAssignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  trainerId       String
+  trainer         Trainer       @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  memberId        String
+  member          MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  sessionDate     DateTime      @default(now())
+  durationMinutes Int           @default(60)
+  status          String        @default("COMPLETED") // COMPLETED | NO_SHOW | CANCELLED
+  notes           String?
+  loggedBy        String?
+  createdAt       DateTime      @default(now())
+
+  @@index([branchId, trainerId, sessionDate])
+  @@index([assignmentId, sessionDate])
+}
+
+model TrainerPayout {
+  id                      String    @id @default(uuid())
+  branchId                String?
+  branch                  Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  trainerId               String
+  trainer                 Trainer   @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  month                   String    // YYYY-MM
+  baseSalaryInPaise       Int
+  sessionsCompleted       Int       @default(0)
+  commissionEarnedInPaise Int
+  totalPayableInPaise     Int
+  status                  String    @default("PENDING") // PENDING | PAID
+  paidAt                  DateTime?
+  paymentMethod           String?   // UPI | BANK_TRANSFER | CASH
+  notes                   String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@unique([branchId, trainerId, month])
+  @@index([branchId, month, status])
+}
+
+// ============================================================================
+// 8. SUPPLEMENT & MERCHANDISE POS / INVENTORY
+// ============================================================================
+
+model Product {
+  id                  String   @id @default(uuid())
+  branchId            String?
+  branch              Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  name                String
+  category            String   // Supplement | Apparel | Accessory | Beverage
+  sku                 String
+  costPriceInPaise    Int
+  sellingPriceInPaise Int
+  stockQty            Int      @default(0)
+  lowStockThreshold   Int      @default(5)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([branchId, sku])
+  @@index([branchId, isActive, category])
+  @@index([branchId, stockQty])
+}
+
+model POSSale {
+  id               String         @id @default(uuid())
+  branchId         String?
+  branch           Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  invoiceNumber    String
+  memberId         String?
+  member           MemberProfile? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  customerName     String?
+  items            Json           // Array<{ productId, productName, sku, qty, unitCostInPaise, unitPriceInPaise, lineTotalInPaise }>
+  subtotalInPaise  Int
+  discountInPaise  Int            @default(0)
+  totalInPaise     Int
+  totalCogsInPaise Int
+  paymentMethod    String         @default("UPI") // UPI | CASH | CARD
+  soldBy           String?
+  soldAt           DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+
+  @@unique([branchId, invoiceNumber])
+  @@index([branchId, soldAt])
+  @@index([memberId, soldAt])
 }

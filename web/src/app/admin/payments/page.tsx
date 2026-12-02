@@ -8,6 +8,7 @@ import { downloadPaymentReceipt, fetchOnlinePayments } from "@/lib/api/payments"
 import { fetchMembers } from "@/lib/api/members";
 import { fetchPlans } from "@/lib/api/plans";
 import { useBranchScope } from "@/lib/branch-context";
+import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 import { Plus, X, Loader2, Calendar as CalendarIcon, CheckCircle2, CalendarRange, Wallet, ListTree, Edit2, Trash2, Save, Search, Download, Smartphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -250,14 +251,14 @@ export default function PaymentsPage() {
               setActiveDetailsModal("TODAY");
             }
           }}
-          className="apple-glass p-6 relative overflow-hidden group hover:border-[#DBA12C]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="apple-glass p-6 relative overflow-hidden group border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">Today&apos;s Collection</h3>
-            <Wallet className="w-5 h-5 text-[#DBA12C]/70 group-hover:text-[#F2C14E] transition-colors" aria-hidden="true" />
+            <Wallet className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-[#F2C14E]">₹{stats.todaysCollection.toLocaleString()}</p>
-          <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#F2C14E] transition-colors font-medium">Click to view members & payments →</p>
+          <p className="text-3xl font-bold text-[#22C55E]">₹{stats.todaysCollection.toLocaleString()}</p>
+          <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#22C55E] transition-colors font-medium">Click to view members &amp; payments →</p>
         </div>
         
         <div 
@@ -271,14 +272,14 @@ export default function PaymentsPage() {
               setActiveDetailsModal("THIS_MONTH");
             }
           }}
-          className="glass-panel p-6 border border-border relative overflow-hidden group hover:border-brand-gold/60 hover:bg-brand-gold/5 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-gold/10 cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="glass-panel p-6 border border-[#22C55E]/30 relative overflow-hidden group hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">This Month</h3>
-            <CalendarRange className="w-5 h-5 text-brand-gold/60 group-hover:text-brand-gold transition-colors" aria-hidden="true" />
+            <CalendarRange className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-brand-gold">₹{stats.thisMonth.toLocaleString()}</p>
-          <p className="text-xs text-muted-foreground mt-2 group-hover:text-brand-gold transition-colors font-medium">Click to view members & payments →</p>
+          <p className="text-3xl font-bold text-[#22C55E]">₹{stats.thisMonth.toLocaleString()}</p>
+          <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#22C55E] transition-colors font-medium">Click to view members &amp; payments →</p>
         </div>
 
         <div 
@@ -292,14 +293,14 @@ export default function PaymentsPage() {
               setActiveDetailsModal("PENDING");
             }
           }}
-          className="apple-glass p-6 relative overflow-hidden group hover:border-foreground/45 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="apple-glass p-6 relative overflow-hidden group border-[#EF4444]/30 hover:border-[#EF4444]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">Pending Amount</h3>
-            <Wallet className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
+            <Wallet className="w-5 h-5 text-[#EF4444]" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-foreground">₹{(stats.totalPending || 0).toLocaleString()}</p>
-          <p className="text-xs text-muted-foreground mt-2 group-hover:text-foreground transition-colors font-medium">Click to view pending members →</p>
+          <p className="text-3xl font-bold text-[#EF4444]">₹{(stats.totalPending || 0).toLocaleString()}</p>
+          <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#EF4444] transition-colors font-medium">Click to view pending members →</p>
         </div>
 
         <div 
@@ -477,17 +478,15 @@ export default function PaymentsPage() {
                           {pay.razorpayPaymentId || pay.razorpayOrderId || "Counter Settlement"}
                         </p>
                       </td>
-                      <td className="px-6 py-4 font-mono-metric font-bold text-foreground">
+                      <td className={`px-6 py-4 font-mono-metric font-bold ${isSettled ? "text-[#22C55E]" : "text-[#EF4444]"}`}>
                         ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
                       </td>
                       <td className="px-6 py-4">
                         <span
                           className={`inline-flex items-center px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
                             isSettled
-                              ? "bg-[#DBA12C]/15 text-[#F2C14E] border-[#DBA12C]/40"
-                              : pay.status === "FAILED"
-                                ? "bg-secondary text-muted-foreground border-border"
-                                : "bg-secondary/50 text-foreground border-border"
+                              ? SEMANTIC_STYLES.success.badge
+                              : SEMANTIC_STYLES.danger.badge
                           }`}
                         >
                           {pay.status === "CAPTURED" ? "Captured" : pay.status}
@@ -582,8 +581,11 @@ export default function PaymentsPage() {
               )}
 
               {filteredSubscriptions.map((sub: any, i: number) => {
-                const isActive = sub.status === 'ACTIVE';
-                
+                const subSemantic = getMembershipSemantic(sub);
+                const subToneStyle = SEMANTIC_STYLES[subSemantic.tone];
+                const isPaid = sub.paymentStatus !== "PENDING" && !(Number(sub.balanceAmount || 0) > 0);
+                const hasBalanceDue = Number(sub.balanceAmount || 0) > 0 || sub.paymentStatus === "PENDING";
+
                 return (
                   <motion.tr 
                     initial={{ opacity: 0, y: 10 }}
@@ -604,19 +606,35 @@ export default function PaymentsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-foreground">{sub.plan?.name}</td>
-                    <td className="px-6 py-4 font-medium text-brand-gold">₹{sub.plan?.price}</td>
+                    <td className="px-6 py-4 font-medium">
+                      <span className={isPaid ? "text-[#22C55E]" : "text-[#EF4444]"}>
+                        ₹{sub.plan?.price}
+                      </span>
+                    </td>
                     <td className="px-6 py-4 text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <CalendarIcon className="w-4 h-4 text-muted-foreground" />
                         {new Date(sub.startDate).toLocaleDateString()}
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-medium text-foreground">
+                    <td className={`px-6 py-4 font-medium ${
+                      subSemantic.tone === "warning"
+                        ? "text-[#FACC15]"
+                        : subSemantic.tone === "danger"
+                        ? "text-[#EF4444]"
+                        : "text-foreground"
+                    }`}>
                       {new Date(sub.endDate).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-col items-start gap-1">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${sub.paymentStatus === 'PAID' ? 'bg-[#DBA12C]/15 text-[#F2C14E] border border-[#DBA12C]/30' : 'bg-foreground/10 text-foreground border border-foreground/25'}`}>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
+                            !hasBalanceDue
+                              ? SEMANTIC_STYLES.success.badge
+                              : SEMANTIC_STYLES.danger.badge
+                          }`}
+                        >
                           {sub.paymentStatus || 'PAID'}
                         </span>
                         {sub.paymentMethod && (
@@ -624,17 +642,17 @@ export default function PaymentsPage() {
                             Via {sub.paymentMethod.replace('_', ' ')}
                           </span>
                         )}
-                        {sub.paymentStatus === 'PENDING' && sub.balanceAmount > 0 && (
-                          <span className="text-[10px] text-foreground/80 font-bold uppercase tracking-wider pl-1 mt-1">
+                        {hasBalanceDue && Number(sub.balanceAmount || 0) > 0 && (
+                          <span className="text-[11px] text-[#EF4444] font-bold uppercase tracking-wider pl-1 mt-1">
                             Bal: ₹{sub.balanceAmount}
                           </span>
                         )}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${isActive ? 'bg-[#DBA12C]/15 text-[#F2C14E] border border-[#DBA12C]/30' : 'bg-foreground/10 text-foreground/80 border border-foreground/25'}`}>
-                        {isActive && <CheckCircle2 className="w-3 h-3" />}
-                        {sub.status}
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${subToneStyle.badge}`}>
+                        {subSemantic.tone === "success" && <CheckCircle2 className="w-3 h-3" />}
+                        {subSemantic.label}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">

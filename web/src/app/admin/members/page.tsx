@@ -5,15 +5,34 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useDeferredValue, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { fetchMembers, updateMember, deleteMember, API_URL } from "@/lib/api/members";
+import { fetchMemberWorkout } from "@/lib/api/exercises";
 import { sendManualReminder } from "@/lib/api/notifications";
 import { createMemberRenewalLink } from "@/lib/api/payments";
 import { sortMembers, type MemberSortOrder } from "@/lib/members-sort";
 import { useBranchScope } from "@/lib/branch-context";
+import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Plus, Search, Loader2, Trash2, Edit2, FileText, X, Check, ArrowUpDown, ChevronDown, BellRing, Link2 } from "lucide-react";
+import { Plus, Search, Loader2, Trash2, Edit2, FileText, X, Check, ArrowUpDown, ChevronDown, BellRing, Link2, Dumbbell, Activity, Utensils } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
+
+const ExercisePickerModal = dynamic(
+  () => import("@/components/members/ExercisePickerModal").then((m) => m.ExercisePickerModal),
+  { ssr: false }
+);
+const MemberBodyProgressPanel = dynamic(
+  () =>
+    import("@/components/members/MemberBodyProgressPanel").then(
+      (m) => m.MemberBodyProgressPanel
+    ),
+  { ssr: false }
+);
+const MemberDietPanel = dynamic(
+  () => import("@/components/members/MemberDietPanel").then((m) => m.MemberDietPanel),
+  { ssr: false }
+);
 
 const BASE_URL = API_URL.replace("/api", "");
 const STATUS_FILTERS = ["All Status", "Active", "Inactive"] as const;
@@ -29,6 +48,8 @@ function MembersContent() {
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [sortOrder, setSortOrder] = useState<MemberSortOrder>("asc");
   const [selectedMember, setSelectedMember] = useState<any>(null);
+  const [drawerTab, setDrawerTab] = useState<"PROFILE" | "WORKOUT" | "PROGRESS" | "DIET">("PROFILE");
+  const [isExercisePickerOpen, setIsExercisePickerOpen] = useState(false);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [editNumberValue, setEditNumberValue] = useState("");
   const [extraPagesState, setExtraPagesState] = useState<{
@@ -38,6 +59,13 @@ function MembersContent() {
     hasMore: boolean;
   }>({ branchKey: activeBranchId, rows: [], cursor: null, hasMore: false });
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const { data: memberWorkoutRes, isLoading: loadingMemberWorkout } = useQuery({
+    queryKey: ["memberWorkout", selectedMember?.id],
+    queryFn: () => fetchMemberWorkout(selectedMember.id),
+    enabled: Boolean(selectedMember?.id),
+  });
+  const memberWorkout = memberWorkoutRes?.data ?? null;
 
   const { data, isLoading } = useQuery({
     queryKey: ["members", activeBranchId],
@@ -416,9 +444,11 @@ function MembersContent() {
 
               {filteredMembers.map((member: any) => {
                 const latestSub = member.memberProfile?.subscriptions?.[0];
-                const isActive =
-                  member.memberProfile?.subscriptions?.some((sub: any) => sub.status === "ACTIVE") ||
-                  false;
+                const activeSub = member.memberProfile?.subscriptions?.find(
+                  (sub: any) => sub.status === "ACTIVE"
+                );
+                const semanticStatus = getMembershipSemantic(activeSub || latestSub, renderNowMs);
+                const statusBadgeStyle = SEMANTIC_STYLES[semanticStatus.tone];
 
                 return (
                   <tr
@@ -504,7 +534,10 @@ function MembersContent() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <button
                         type="button"
-                        onClick={() => setSelectedMember(member)}
+                        onClick={() => {
+                          setDrawerTab("PROFILE");
+                          setSelectedMember(member);
+                        }}
                         className="flex items-center gap-3.5 hover:text-[#F2C14E] transition-colors text-left focus-gold rounded-xl pr-2"
                       >
                         {member.memberProfile?.photoUrl ? (
@@ -545,23 +578,17 @@ function MembersContent() {
                       {member.memberProfile?.gender?.toLowerCase() || "N/A"}
                     </td>
 
-                    {/* Status & Latest Plan (Strict 3-Color Badges + JetBrains Mono) */}
+                    {/* Status & Latest Plan (Strict Semantic Palette + JetBrains Mono) */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col items-start gap-1">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
-                            isActive
-                              ? "bg-[#DBA12C]/15 text-[#F2C14E] border-[#DBA12C]/30"
-                              : "bg-secondary text-muted-foreground border-border"
-                          }`}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${statusBadgeStyle.badge}`}
                         >
                           <span
                             aria-hidden="true"
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isActive ? "bg-[#DBA12C]" : "bg-muted-foreground/50"
-                            }`}
+                            className={`w-1.5 h-1.5 rounded-full ${statusBadgeStyle.dot}`}
                           />
-                          {isActive ? "Active" : "Inactive"}
+                          {semanticStatus.label}
                         </span>
                         {latestSub?.plan?.name && (
                           <span className="font-mono-metric text-[11px] text-muted-foreground pl-1">
@@ -684,7 +711,7 @@ function MembersContent() {
               animate={shouldReduceMotion ? { opacity: 1 } : { x: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { x: "100%" }}
               transition={{ duration: 0.25, ease: SUBTLE_EASE }}
-              className="relative z-10 w-full max-w-md h-full apple-glass-elevated border-l border-border rounded-none p-6 sm:p-8 flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-2xl safe-top safe-bottom"
+              className="relative z-10 w-full max-w-xl h-full apple-glass-elevated border-l border-border rounded-none p-5 sm:p-7 flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-2xl safe-top safe-bottom"
             >
               <div>
                 {/* Drawer Top Bar */}
@@ -694,7 +721,11 @@ function MembersContent() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setSelectedMember(null)}
+                    onClick={() => {
+                      setIsExercisePickerOpen(false);
+                      setDrawerTab("PROFILE");
+                      setSelectedMember(null);
+                    }}
                     className="touch-target text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full transition-colors focus-gold"
                     aria-label="Close member details drawer"
                   >
@@ -703,7 +734,7 @@ function MembersContent() {
                 </div>
 
                 {/* Member Avatar & Identity */}
-                <div className="flex flex-col items-center text-center pt-8 pb-6 border-b border-border">
+                <div className="flex flex-col items-center text-center pt-7 pb-5 border-b border-border">
                   {selectedMember.memberProfile?.photoUrl ? (
                     <Image
                       src={
@@ -712,13 +743,13 @@ function MembersContent() {
                           : `${BASE_URL}${selectedMember.memberProfile.photoUrl}`
                       }
                       alt={`${selectedMember.firstName} ${selectedMember.lastName}`}
-                      width={96}
-                      height={96}
-                      className="w-24 h-24 rounded-full object-cover border-2 border-[#DBA12C]/45 mb-4"
+                      width={88}
+                      height={88}
+                      className="w-22 h-22 rounded-full object-cover border-2 border-[#DBA12C]/45 mb-3.5"
                       unoptimized
                     />
                   ) : (
-                    <div className="w-24 h-24 rounded-full bg-secondary border-2 border-[#DBA12C]/35 flex items-center justify-center font-display text-[#F2C14E] font-extrabold text-3xl mb-4">
+                    <div className="w-22 h-22 rounded-full bg-secondary border-2 border-[#DBA12C]/35 flex items-center justify-center font-display text-[#F2C14E] font-extrabold text-3xl mb-3.5">
                       {selectedMember.firstName.charAt(0)}
                       {selectedMember.lastName.charAt(0)}
                     </div>
@@ -727,7 +758,7 @@ function MembersContent() {
                   <h3 className="font-display text-2xl font-extrabold text-foreground tracking-tight">
                     {selectedMember.firstName} {selectedMember.lastName}
                   </h3>
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
                     <span className="font-mono-metric text-xs font-bold text-[#F2C14E] px-2.5 py-0.5 rounded-md bg-[#DBA12C]/15 border border-[#DBA12C]/30">
                       {selectedMember.memberProfile?.memberId || "Pending ID"}
                     </span>
@@ -736,54 +767,353 @@ function MembersContent() {
                         {selectedMember.memberProfile.subscriptions[0].plan.name}
                       </span>
                     )}
+                    {(() => {
+                      const dLatest = selectedMember.memberProfile?.subscriptions?.[0];
+                      const dActive = selectedMember.memberProfile?.subscriptions?.find(
+                        (s: any) => s.status === "ACTIVE"
+                      );
+                      const dSem = getMembershipSemantic(dActive || dLatest, renderNowMs);
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                            SEMANTIC_STYLES[dSem.tone].badge
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`w-1.5 h-1.5 rounded-full ${SEMANTIC_STYLES[dSem.tone].dot}`}
+                          />
+                          {dSem.label}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 
-                {/* Structured Profile Attributes */}
-                <div className="mt-6 grid grid-cols-2 gap-3">
-                  <div className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2">
-                    <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                      Email
-                    </p>
-                    <p className="text-sm font-medium text-foreground truncate" title={selectedMember.email}>
-                      {selectedMember.email}
-                    </p>
-                  </div>
-                  <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
-                    <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                      Phone
-                    </p>
-                    <p className="font-mono-metric text-sm font-medium text-foreground truncate">
-                      {selectedMember.phone || "N/A"}
-                    </p>
-                  </div>
-                  <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
-                    <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                      Gender
-                    </p>
-                    <p className="text-sm font-medium text-foreground capitalize">
-                      {selectedMember.memberProfile?.gender?.toLowerCase() || "N/A"}
-                    </p>
-                  </div>
-                  <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
-                    <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                      Blood Group
-                    </p>
-                    <p className="font-mono-metric text-sm font-medium text-foreground">
-                      {selectedMember.memberProfile?.bloodGroup || "N/A"}
-                    </p>
-                  </div>
-                  <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
-                    <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                      Joined Date
-                    </p>
-                    <p className="font-mono-metric text-sm font-medium text-foreground">
-                      {selectedMember.memberProfile?.joiningDate
-                        ? new Date(selectedMember.memberProfile.joiningDate).toLocaleDateString()
-                        : "N/A"}
-                    </p>
-                  </div>
+                {/* Drawer Section Tabs */}
+                <div
+                  role="tablist"
+                  aria-label="Member dossier sections"
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-5 p-1 rounded-2xl bg-secondary/50 border border-border"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={drawerTab === "PROFILE"}
+                    onClick={() => setDrawerTab("PROFILE")}
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight transition-all focus-gold ${
+                      drawerTab === "PROFILE"
+                        ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Overview
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={drawerTab === "WORKOUT"}
+                    onClick={() => setDrawerTab("WORKOUT")}
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+                      drawerTab === "WORKOUT"
+                        ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Dumbbell className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Workout / Exercises</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={drawerTab === "PROGRESS"}
+                    onClick={() => setDrawerTab("PROGRESS")}
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+                      drawerTab === "PROGRESS"
+                        ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Body Progress</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={drawerTab === "DIET"}
+                    onClick={() => setDrawerTab("DIET")}
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+                      drawerTab === "DIET"
+                        ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Utensils className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Diet Chart</span>
+                  </button>
                 </div>
+
+                {drawerTab === "PROFILE" ? (
+                  /* Structured Profile Attributes */
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2">
+                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                        Email
+                      </p>
+                      <p className="text-sm font-medium text-foreground truncate" title={selectedMember.email}>
+                        {selectedMember.email}
+                      </p>
+                    </div>
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
+                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                        Phone
+                      </p>
+                      <p className="font-mono-metric text-sm font-medium text-foreground truncate">
+                        {selectedMember.phone || "N/A"}
+                      </p>
+                    </div>
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
+                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                        Gender
+                      </p>
+                      <p className="text-sm font-medium text-foreground capitalize">
+                        {selectedMember.memberProfile?.gender?.toLowerCase() || "N/A"}
+                      </p>
+                    </div>
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
+                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                        Blood Group
+                      </p>
+                      <p className="font-mono-metric text-sm font-medium text-foreground">
+                        {selectedMember.memberProfile?.bloodGroup || "N/A"}
+                      </p>
+                    </div>
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
+                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                        Height
+                      </p>
+                      <p className="font-mono-metric text-sm font-medium text-foreground">
+                        {selectedMember.memberProfile?.heightCm ??
+                        selectedMember.memberProfile?.height
+                          ? `${selectedMember.memberProfile?.heightCm ?? selectedMember.memberProfile?.height} cm`
+                          : "N/A"}
+                      </p>
+                    </div>
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2">
+                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                        Joined Date
+                      </p>
+                      <p className="font-mono-metric text-sm font-medium text-foreground">
+                        {selectedMember.memberProfile?.joiningDate
+                          ? new Date(selectedMember.memberProfile.joiningDate).toLocaleDateString()
+                          : "N/A"}
+                      </p>
+                    </div>
+                    {(() => {
+                      const ptAssign = selectedMember.memberProfile?.ptAssignments?.[0];
+                      if (!ptAssign) {
+                        return (
+                          <div
+                            data-testid="member-overview-pt-card"
+                            className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2 flex items-center justify-between gap-2"
+                          >
+                            <div>
+                              <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                                Personal Training
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                No PT package assigned
+                              </p>
+                            </div>
+                            <Link
+                              href="/admin/trainers"
+                              className="text-xs font-bold text-[#F2C14E] hover:underline focus-gold shrink-0"
+                            >
+                              Assign Trainer
+                            </Link>
+                          </div>
+                        );
+                      }
+
+                      const remaining = Math.max(
+                        0,
+                        (ptAssign.totalSessions ?? 0) - (ptAssign.completedSessions ?? 0)
+                      );
+                      const isExpired =
+                        ptAssign.status === "EXPIRED" ||
+                        new Date(ptAssign.expiryDate).getTime() < new Date().setHours(0, 0, 0, 0);
+                      const isDepleted = ptAssign.status === "COMPLETED" || remaining <= 0;
+                      const ptTone =
+                        isExpired || isDepleted
+                          ? SEMANTIC_STYLES.danger
+                          : remaining <= 3
+                          ? SEMANTIC_STYLES.warning
+                          : SEMANTIC_STYLES.success;
+
+                      return (
+                        <div
+                          data-testid="member-overview-pt-card"
+                          className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2 space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest">
+                                Assigned Trainer & PT Sessions
+                              </p>
+                              <p className="text-sm font-bold text-foreground truncate mt-0.5">
+                                {ptAssign.trainer?.name || "Coach"}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground truncate">
+                                {ptAssign.packageTitle}
+                              </p>
+                            </div>
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${ptTone.badge}`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`w-1.5 h-1.5 rounded-full ${ptTone.dot}`}
+                              />
+                              {isExpired
+                                ? "Expired"
+                                : isDepleted
+                                ? "0 sessions left"
+                                : `${remaining} / ${ptAssign.totalSessions} left`}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                ) : drawerTab === "WORKOUT" ? (
+                  /* Structured Workout / Exercises Tab */
+                  <div className="mt-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono-metric text-[10px] uppercase tracking-widest text-muted-foreground">
+                          Assigned Split
+                        </p>
+                        <p className="text-base font-bold text-foreground truncate">
+                          {memberWorkout?.planTitle || "No Structured Plan Yet"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsExercisePickerOpen(true)}
+                        className="touch-target shrink-0 px-3.5 py-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold inline-flex items-center gap-1.5 gold-glow-sm focus-gold"
+                      >
+                        <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
+                        {memberWorkout ? "Edit Routine" : "Assign Workout"}
+                      </button>
+                    </div>
+
+                    {loadingMemberWorkout ? (
+                      <div className="py-10 flex items-center justify-center gap-2 text-muted-foreground text-xs">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#DBA12C]" aria-hidden="true" />
+                        <span>Loading assigned exercises...</span>
+                      </div>
+                    ) : !memberWorkout || memberWorkout.assignedDays.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-border bg-secondary/25 p-6 text-center space-y-3">
+                        <Dumbbell className="w-8 h-8 mx-auto text-[#DBA12C]/70" aria-hidden="true" />
+                        <div className="space-y-1">
+                          <p className="text-sm font-semibold text-foreground">
+                            No workout routine assigned
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Build a Classic-to-Modern program by filtering exercises by Muscle Group, Era, and Equipment.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {memberWorkout.assignedDays.map((day, dIdx) => (
+                          <div
+                            key={`${day.dayName}-${dIdx}`}
+                            className="rounded-2xl border border-border bg-secondary/35 p-3.5 space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+                              <h4 className="font-display text-sm font-bold text-[#F2C14E]">
+                                {day.dayName}
+                              </h4>
+                              <span className="font-mono-metric text-[10px] text-muted-foreground">
+                                {day.exercises.length}{" "}
+                                {day.exercises.length === 1 ? "exercise" : "exercises"}
+                              </span>
+                            </div>
+
+                            {day.exercises.length === 0 ? (
+                              <p className="text-xs text-muted-foreground italic">
+                                Rest / Active Recovery day
+                              </p>
+                            ) : (
+                              <div className="space-y-2">
+                                {day.exercises.map((item, eIdx) => (
+                                  <div
+                                    key={`${item.exerciseId}-${eIdx}`}
+                                    className="rounded-xl bg-background/55 border border-border/80 p-2.5 space-y-1.5"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <p className="text-xs font-bold text-foreground">
+                                        {item.exercise?.name || item.exerciseId}
+                                      </p>
+                                      <span className="font-mono-metric text-[11px] font-bold text-[#F2C14E] shrink-0">
+                                        {item.sets} × {item.reps}
+                                      </span>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {item.exercise?.era && (
+                                        <span className="font-mono-metric text-[10px] px-2 py-0.5 rounded-full bg-[#DBA12C]/15 text-[#F2C14E] border border-[#DBA12C]/30">
+                                          {item.exercise.era}
+                                        </span>
+                                      )}
+                                      {item.exercise?.muscleGroup && (
+                                        <span className="font-mono-metric text-[10px] px-2 py-0.5 rounded-full bg-secondary text-foreground/85 border border-border">
+                                          {item.exercise.muscleGroup}
+                                        </span>
+                                      )}
+                                      {item.exercise?.equipment && (
+                                        <span className="font-mono-metric text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                                          {item.exercise.equipment}
+                                        </span>
+                                      )}
+                                      {typeof item.restSeconds === "number" && (
+                                        <span className="font-mono-metric text-[10px] text-muted-foreground ml-auto">
+                                          Rest {item.restSeconds}s
+                                        </span>
+                                      )}
+                                    </div>
+                                    {item.notes && (
+                                      <p className="text-[11px] text-muted-foreground italic">
+                                        {item.notes}
+                                      </p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : drawerTab === "PROGRESS" ? (
+                  <MemberBodyProgressPanel
+                    key={selectedMember.id}
+                    memberId={selectedMember.id}
+                    memberName={`${selectedMember.firstName} ${selectedMember.lastName}`}
+                    initialHeightCm={
+                      selectedMember.memberProfile?.heightCm ??
+                      selectedMember.memberProfile?.height ??
+                      null
+                    }
+                  />
+                ) : (
+                  <MemberDietPanel
+                    key={selectedMember.id}
+                    memberId={selectedMember.id}
+                    memberName={`${selectedMember.firstName} ${selectedMember.lastName}`}
+                  />
+                )}
               </div>
 
               {/* Drawer Sticky Actions */}
@@ -838,6 +1168,16 @@ function MembersContent() {
           </div>
         )}
       </AnimatePresence>
+
+      {selectedMember && (
+        <ExercisePickerModal
+          isOpen={isExercisePickerOpen}
+          onClose={() => setIsExercisePickerOpen(false)}
+          memberId={selectedMember.id}
+          memberName={`${selectedMember.firstName} ${selectedMember.lastName}`}
+          existingWorkout={memberWorkout}
+        />
+      )}
     </div>
   );
 }

@@ -71,6 +71,7 @@ export const getMembers = asyncHandler(async (req: AuthRequest, res: Response) =
     }
   );
 
+  res.setHeader('Cache-Control', 'private, no-cache');
   return sendSuccess(res, {
     data: members,
     meta: {

@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { fetchDashboardStats } from "@/lib/api/dashboard";
 import { useBranchScope } from "@/lib/branch-context";
+import { SEMANTIC_STYLES, type SemanticTone } from "@/lib/semantic-colors";
 import {
   Users,
   Activity,
@@ -100,7 +101,17 @@ export default function DashboardOverview() {
   };
 
   // Asymmetric Bento span choreography preserving all 9 metrics & click handlers
-  const bentoCards = [
+  const bentoCards: Array<{
+    title: string;
+    value: string;
+    tag: string;
+    icon: typeof TrendingUp;
+    spanClass: string;
+    featured?: boolean;
+    compact?: boolean;
+    tone?: SemanticTone;
+    onClick?: () => void;
+  }> = [
     {
       title: "Monthly Revenue",
       value: `₹${stats.monthlyRevenue.toLocaleString()}`,
@@ -108,6 +119,7 @@ export default function DashboardOverview() {
       icon: TrendingUp,
       spanClass: "sm:col-span-2 lg:col-span-5",
       featured: true,
+      tone: "success",
     },
     {
       title: "Total Active Members",
@@ -115,6 +127,7 @@ export default function DashboardOverview() {
       tag: "Current total",
       icon: Users,
       spanClass: "sm:col-span-1 lg:col-span-4",
+      tone: "success",
       onClick: () => setIsActiveMembersModalOpen(true),
     },
     {
@@ -123,6 +136,7 @@ export default function DashboardOverview() {
       tag: "Today",
       icon: Wallet,
       spanClass: "sm:col-span-1 lg:col-span-3",
+      tone: "success",
     },
     {
       title: "Today's Attendance",
@@ -145,6 +159,7 @@ export default function DashboardOverview() {
       tag: "Next 7 days",
       icon: Clock,
       spanClass: "sm:col-span-1 lg:col-span-3",
+      tone: "warning",
       onClick: () => setIsExpiringModalOpen(true),
     },
     {
@@ -153,6 +168,7 @@ export default function DashboardOverview() {
       tag: "To collect",
       icon: Receipt,
       spanClass: "sm:col-span-1 lg:col-span-3",
+      tone: "danger",
       onClick: () => setIsPendingModalOpen(true),
     },
     {
@@ -161,6 +177,7 @@ export default function DashboardOverview() {
       tag: "Total expired",
       icon: XCircle,
       spanClass: "sm:col-span-1 lg:col-span-6",
+      tone: "danger",
       onClick: () => setIsExpiredModalOpen(true),
       compact: true,
     },
@@ -286,6 +303,7 @@ export default function DashboardOverview() {
         {bentoCards.map((stat, i) => {
           const Icon = stat.icon;
           const clickable = Boolean(stat.onClick);
+          const semantic = stat.tone ? SEMANTIC_STYLES[stat.tone] : null;
 
           return (
             <motion.div
@@ -309,22 +327,28 @@ export default function DashboardOverview() {
               }}
               className={`${stat.spanClass} group relative rounded-2xl border transition-all duration-200 ${
                 stat.featured
-                  ? "apple-glass border-[#DBA12C]/35 hover:border-[#DBA12C]/65 p-6"
+                  ? `apple-glass p-6 ${semantic ? semantic.cardBorder : "border-[#DBA12C]/35 hover:border-[#DBA12C]/65"}`
                   : stat.compact
-                  ? "glass-card p-5 flex items-center justify-between gap-4"
-                  : "glass-card p-6"
+                  ? `glass-card p-5 flex items-center justify-between gap-4 ${semantic ? semantic.cardBorder : ""}`
+                  : `glass-card p-6 ${semantic ? semantic.cardBorder : ""}`
               } ${
                 clickable
-                  ? "cursor-pointer hover:-translate-y-0.5 hover:border-[#DBA12C]/50 hover:bg-secondary/50 focus-gold"
-                  : "hover:border-foreground/15"
+                  ? "cursor-pointer hover:-translate-y-0.5 hover:bg-secondary/50 focus-gold"
+                  : ""
               }`}
             >
               {stat.compact ? (
                 <>
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-secondary border border-border flex items-center justify-center shrink-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                        semantic ? semantic.iconBox : "bg-secondary border-border"
+                      }`}
+                    >
                       <Icon
-                        className={`w-4 h-4 ${clickable ? "text-[#DBA12C]" : "text-foreground/75"}`}
+                        className={`w-4 h-4 ${
+                          semantic ? semantic.icon : clickable ? "text-[#DBA12C]" : "text-foreground/75"
+                        }`}
                         aria-hidden="true"
                       />
                     </div>
@@ -338,12 +362,18 @@ export default function DashboardOverview() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <p className="font-mono-metric text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                    <p
+                      className={`font-mono-metric text-2xl sm:text-3xl font-bold tracking-tight ${
+                        semantic ? semantic.text : "text-foreground"
+                      }`}
+                    >
                       {stat.value}
                     </p>
                     {clickable && (
                       <ArrowUpRight
-                        className="w-4 h-4 text-muted-foreground group-hover:text-[#F2C14E] transition-colors"
+                        className={`w-4 h-4 transition-colors ${
+                          semantic ? semantic.text : "text-muted-foreground group-hover:text-[#F2C14E]"
+                        }`}
                         aria-hidden="true"
                       />
                     )}
@@ -358,7 +388,9 @@ export default function DashboardOverview() {
                       </h3>
                       <span
                         className={`inline-block font-mono-metric text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-md border ${
-                          stat.featured
+                          semantic
+                            ? semantic.badge
+                            : stat.featured
                             ? "bg-[#DBA12C]/15 text-[#F2C14E] border-[#DBA12C]/30"
                             : "bg-secondary text-muted-foreground border-border"
                         }`}
@@ -369,7 +401,9 @@ export default function DashboardOverview() {
 
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors ${
-                        stat.featured
+                        semantic
+                          ? semantic.iconBox
+                          : stat.featured
                           ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                           : clickable
                           ? "bg-secondary border-border text-foreground/75 group-hover:border-[#DBA12C]/45 group-hover:text-[#F2C14E]"
@@ -386,10 +420,8 @@ export default function DashboardOverview() {
 
                   <p
                     className={`font-mono-metric font-bold tracking-tight ${
-                      stat.featured
-                        ? "text-3xl sm:text-4xl text-[#F2C14E]"
-                        : "text-2xl sm:text-3xl text-foreground"
-                    }`}
+                      stat.featured ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl"
+                    } ${semantic ? semantic.text : stat.featured ? "text-[#F2C14E]" : "text-foreground"}`}
                   >
                     {stat.value}
                   </p>
@@ -467,7 +499,7 @@ export default function DashboardOverview() {
                         <span className="font-mono-metric">{displayTime}</span>
                       </p>
                     </div>
-                    <p className="font-mono-metric text-sm font-bold text-[#F2C14E] shrink-0">
+                    <p className="font-mono-metric text-sm font-bold text-[#22C55E] shrink-0">
                       ₹{payment.amount}
                     </p>
                   </div>

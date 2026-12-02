@@ -43,7 +43,7 @@ export class AnalyticsRepository {
         orderBy: { memberId: 'asc' },
       }),
       this.db.attendance.count({
-        where: { date: { gte: today }, ...branchWhere },
+        where: { checkIn: { gte: today }, ...branchWhere },
       }),
       this.db.memberProfile.findMany({
         where: {
@@ -182,33 +182,25 @@ export class AnalyticsRepository {
   fetchReportsInputs(params: {
     branchId?: string | null;
     now: Date;
+    firstDayOfMonth?: Date;
     thirtyDaysAgo: Date;
     sixDaysAgo: Date;
   }) {
-    const { branchId, now, thirtyDaysAgo, sixDaysAgo } = params;
+    const { branchId, now, firstDayOfMonth, thirtyDaysAgo, sixDaysAgo } = params;
     const branchWhere = buildBranchWhere(branchId);
+    const monthStart =
+      firstDayOfMonth ?? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
     return Promise.all([
+      // Historical subscriptions omit Member/User joins for lean payloads across years of history
       this.db.subscription.findMany({
         where: branchWhere,
         select: {
-          id: true,
-          status: true,
           paymentStatus: true,
           paymentMethod: true,
           balanceAmount: true,
-          startDate: true,
-          endDate: true,
           createdAt: true,
-          plan: { select: { name: true, price: true } },
-          member: {
-            select: {
-              memberId: true,
-              user: {
-                select: { id: true, firstName: true, lastName: true, email: true, phone: true },
-              },
-            },
-          },
+          plan: { select: { price: true } },
         },
         orderBy: { createdAt: 'asc' },
       }),
@@ -244,6 +236,30 @@ export class AnalyticsRepository {
       this.db.attendance.findMany({
         where: { checkIn: { gte: sixDaysAgo }, ...branchWhere },
         select: { checkIn: true },
+      }),
+      // Join member contact info strictly on current month rows for the detail modal
+      this.db.subscription.findMany({
+        where: { createdAt: { gte: monthStart }, ...branchWhere },
+        select: {
+          id: true,
+          status: true,
+          paymentStatus: true,
+          paymentMethod: true,
+          balanceAmount: true,
+          startDate: true,
+          endDate: true,
+          createdAt: true,
+          plan: { select: { name: true, price: true } },
+          member: {
+            select: {
+              memberId: true,
+              user: {
+                select: { id: true, firstName: true, lastName: true, email: true, phone: true },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
       }),
     ]);
   }
@@ -401,6 +417,128 @@ export class AnalyticsRepository {
       this.db.attendance.findMany({
         where: { checkIn: { gte: last30Days }, ...branchWhere },
         select: { checkIn: true },
+      }),
+    ]);
+  }
+
+  fetchProfitLossInputs(params: {
+    branchId?: string | null;
+    windowStart: Date;
+    windowEnd: Date;
+  }) {
+    const { branchId, windowStart, windowEnd } = params;
+    const branchWhere = buildBranchWhere(branchId);
+
+    return Promise.all([
+      this.db.payment.findMany({
+        where: {
+          ...branchWhere,
+          status: { in: ['CAPTURED', 'COMPLETED'] },
+          paymentDate: { gte: windowStart, lt: windowEnd },
+        },
+        select: {
+          id: true,
+          amount: true,
+          amountInPaise: true,
+          paymentDate: true,
+          invoice: {
+            select: { subscriptionId: true },
+          },
+        },
+      }),
+      this.db.subscription.findMany({
+        where: {
+          ...branchWhere,
+          startDate: { gte: windowStart, lt: windowEnd },
+          paymentStatus: { in: ['PAID', 'PARTIAL'] },
+        },
+        select: {
+          id: true,
+          startDate: true,
+          paymentStatus: true,
+          balanceAmount: true,
+          plan: { select: { price: true, priceInPaise: true } },
+        },
+      }),
+      this.db.pTAssignment.findMany({
+        where: {
+          ...branchWhere,
+          startDate: { gte: windowStart, lt: windowEnd },
+        },
+        select: {
+          id: true,
+          trainerId: true,
+          packageFeeInPaise: true,
+          startDate: true,
+          status: true,
+        },
+      }),
+      this.db.pOSSale.findMany({
+        where: {
+          ...branchWhere,
+          soldAt: { gte: windowStart, lt: windowEnd },
+        },
+        select: {
+          id: true,
+          totalInPaise: true,
+          totalCogsInPaise: true,
+          soldAt: true,
+        },
+      }),
+      this.db.expense.findMany({
+        where: {
+          ...branchWhere,
+          date: { gte: windowStart, lt: windowEnd },
+        },
+        select: {
+          id: true,
+          category: true,
+          amount: true,
+          amountInPaise: true,
+          date: true,
+        },
+      }),
+      this.db.trainer.findMany({
+        where: branchWhere,
+        select: {
+          id: true,
+          branchId: true,
+          name: true,
+          commissionModel: true,
+          commissionRate: true,
+          sessionRateInPaise: true,
+          baseSalaryInPaise: true,
+          status: true,
+          joinedAt: true,
+        },
+      }),
+      this.db.pTSessionLog.findMany({
+        where: {
+          ...branchWhere,
+          status: 'COMPLETED',
+          sessionDate: { gte: windowStart, lt: windowEnd },
+        },
+        select: {
+          id: true,
+          trainerId: true,
+          sessionDate: true,
+        },
+      }),
+      this.db.trainerPayout.findMany({
+        where: branchWhere,
+        select: {
+          id: true,
+          trainerId: true,
+          month: true,
+          baseSalaryInPaise: true,
+          sessionsCompleted: true,
+          commissionEarnedInPaise: true,
+          totalPayableInPaise: true,
+          status: true,
+          paidAt: true,
+          paymentMethod: true,
+          notes: true,
+        },
       }),
     ]);
   }

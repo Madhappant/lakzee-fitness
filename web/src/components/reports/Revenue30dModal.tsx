@@ -108,12 +108,12 @@ export function Revenue30dModal({
 
             {/* Metrics Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 shrink-0">
-              <div className="p-4 rounded-xl bg-muted/40 border border-border">
+              <div className="p-4 rounded-xl bg-muted/40 border border-[#22C55E]/30">
                 <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold uppercase mb-1">
-                  <IndianRupee className="w-3.5 h-3.5 text-brand-gold" />
+                  <IndianRupee className="w-3.5 h-3.5 text-[#22C55E]" />
                   Total 30D
                 </div>
-                <p className="text-xl md:text-2xl font-extrabold text-brand-gold">
+                <p className="text-xl md:text-2xl font-extrabold text-[#22C55E]">
                   ₹{totalRevenue.toLocaleString()}
                 </p>
               </div>
@@ -128,12 +128,12 @@ export function Revenue30dModal({
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-muted/40 border border-border">
+              <div className="p-4 rounded-xl bg-muted/40 border border-[#22C55E]/30">
                 <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold uppercase mb-1">
-                  <TrendingUp className="w-3.5 h-3.5 text-[#DBA12C]" />
+                  <TrendingUp className="w-3.5 h-3.5 text-[#22C55E]" />
                   Peak Day
                 </div>
-                <p className="text-xl md:text-2xl font-extrabold text-[#F2C14E]">
+                <p className="text-xl md:text-2xl font-extrabold text-[#22C55E]">
                   ₹{peakRevenue.toLocaleString()}
                 </p>
                 <p className="text-[10px] text-muted-foreground truncate mt-0.5" title={peakDayName}>

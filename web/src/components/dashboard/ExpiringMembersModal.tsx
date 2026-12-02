@@ -52,7 +52,7 @@ export function ExpiringMembersModal({
             <div className="flex justify-between items-center mb-6 shrink-0">
               <h2 className="font-display text-xl font-bold text-foreground flex items-center gap-2.5">
                 <Icon
-                  className={`w-5 h-5 ${isExpiring ? "text-[#DBA12C]" : "text-muted-foreground"}`}
+                  className={`w-5 h-5 ${isExpiring ? "text-[#FACC15]" : "text-[#EF4444]"}`}
                   aria-hidden="true"
                 />
                 {title}
@@ -90,8 +90,8 @@ export function ExpiringMembersModal({
                         <span
                           className={`font-mono-metric font-semibold px-3 py-1 rounded-full text-xs border ${
                             isExpiring
-                              ? "text-[#F2C14E] bg-[#DBA12C]/15 border-[#DBA12C]/30"
-                              : "text-muted-foreground bg-secondary border-border"
+                              ? "text-[#FACC15] bg-[#FACC15]/[0.15] border-[#FACC15]/[0.35]"
+                              : "text-[#EF4444] bg-[#EF4444]/[0.14] border-[#EF4444]/30"
                           }`}
                         >
                           {dateLabel}: {new Date(member.date).toLocaleDateString()}

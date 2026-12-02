@@ -109,6 +109,7 @@ export interface CreateMemberInput {
   notificationsEnabled?: boolean;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   dob?: Date | null;
+  heightCm?: number;
   bloodGroup?: string;
   address?: string;
   emergencyContact?: string;
@@ -127,6 +128,7 @@ export interface UpdateMemberInput {
   password?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   dob?: Date | null;
+  heightCm?: number | null;
   bloodGroup?: string;
   address?: string;
   emergencyContact?: string;
@@ -207,6 +209,7 @@ export class MemberService {
       notificationsEnabled: input.notificationsEnabled ?? true,
       gender: input.gender,
       dob: input.dob ?? undefined,
+      heightCm: input.heightCm,
       bloodGroup: input.bloodGroup,
       address: input.address,
       emergencyContact: input.emergencyContact,
@@ -359,6 +362,9 @@ export class MemberService {
       profileUpdateFields.notificationsEnabled = notificationsEnabled;
     }
     if (dob !== undefined) profileUpdateFields.dob = dob;
+    if (profileData.heightCm !== undefined) {
+      profileUpdateFields.height = profileData.heightCm;
+    }
     if (photoUrl) profileUpdateFields.photoUrl = photoUrl;
 
     const updateData: Record<string, unknown> = {

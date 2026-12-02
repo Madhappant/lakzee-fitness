@@ -34,6 +34,7 @@ export default function EditMemberPage() {
     whatsappNumber: "",
     notificationsEnabled: true,
     gender: "MALE",
+    heightCm: "",
     bloodGroup: "",
     address: "",
     emergencyContact: "",
@@ -57,6 +58,12 @@ export default function EditMemberPage() {
         whatsappNumber: memberProfile?.whatsappNumber || "",
         notificationsEnabled: memberProfile?.notificationsEnabled ?? true,
         gender: memberProfile?.gender || "MALE",
+        heightCm:
+          memberProfile?.heightCm !== undefined && memberProfile?.heightCm !== null
+            ? String(memberProfile.heightCm)
+            : memberProfile?.height !== undefined && memberProfile?.height !== null
+              ? String(memberProfile.height)
+              : "",
         bloodGroup: memberProfile?.bloodGroup || "",
         address: memberProfile?.address || "",
         emergencyContact: memberProfile?.emergencyContact || "",
@@ -226,6 +233,10 @@ export default function EditMemberPage() {
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Blood Group</label>
               <input name="bloodGroup" placeholder="e.g. O+" value={formData.bloodGroup} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">Height (cm, optional)</label>
+              <input type="number" step="0.1" min="50" max="280" name="heightCm" placeholder="e.g. 176" value={formData.heightCm} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Emergency Contact</label>

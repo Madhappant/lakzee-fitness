@@ -1,17 +1,103 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { PrismaClient } from '@prisma/client';
 import { AttendanceRepository, attendanceRepository } from '../repositories/attendance.repository';
-import { invalidateTenantCacheScopes } from '../utils/cache';
+import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
-import { assertBranchOwnership, buildBranchWhere, PRIMARY_BRANCH_ID, type TenantScope } from '../utils/tenant';
+import {
+  assertBranchOwnership,
+  buildBranchWhere,
+  PRIMARY_BRANCH_ID,
+  scopedCacheKey,
+  type TenantScope,
+} from '../utils/tenant';
 
 const SESSION_WINDOW_HOURS = 16;
 const AUTO_CHECKOUT_DURATION_MS = 2 * 60 * 60 * 1000;
+const ATTENDANCE_TODAY_CACHE_TTL_SECONDS = 30;
+const DEFAULT_STUDIO_UTC_OFFSET_MINUTES = Number(
+  process.env.STUDIO_TZ_OFFSET_MINUTES ?? 330 // Asia/Kolkata (IST = UTC+05:30)
+);
 
 export type OpenSessionDecision =
   | { action: 'ALLOW' }
   | { action: 'REJECT_ALREADY_CHECKED_IN' }
   | { action: 'AUTO_CLOSE'; attendanceId: string; autoCheckOutAt: Date };
+
+/**
+ * Computes exact [startOfDay, endOfDay] UTC Date boundaries for the gym studio timezone
+ * (defaulting to IST UTC+05:30) so Render UTC hosts never misclassify early-morning check-ins.
+ */
+export function getStudioDayBounds(
+  referenceNow: Date = new Date(),
+  utcOffsetMinutes: number = DEFAULT_STUDIO_UTC_OFFSET_MINUTES
+): { startOfDay: Date; endOfDay: Date } {
+  const offsetMs = Math.trunc(utcOffsetMinutes) * 60 * 1000;
+  const shifted = new Date(referenceNow.getTime() + offsetMs);
+  const startUtcMs = Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate(),
+    0,
+    0,
+    0,
+    0
+  );
+  const startOfDay = new Date(startUtcMs - offsetMs);
+  const endOfDay = new Date(startOfDay.getTime() + 86_400_000 - 1);
+  return { startOfDay, endOfDay };
+}
+
+/**
+ * Extracts clean member ID or QR token from manual input, UI datalist strings ("001 - Aarav One"),
+ * JSON QR payloads, or URL query strings (?qrCode=... / ?token=... / ?memberId=...).
+ */
+export function normalizeAttendanceIdentifier(rawInput: unknown): string {
+  if (typeof rawInput !== 'string') return '';
+  // Strip control characters and trim outer whitespace
+  const trimmed = rawInput.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (!trimmed) return '';
+
+  // Support JSON QR payloads
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      const candidate =
+        parsed.qrCode ?? parsed.qrToken ?? parsed.lakzeeId ?? parsed.memberId ?? parsed.id;
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return normalizeAttendanceIdentifier(candidate);
+      }
+    } catch {
+      // Treat malformed JSON-like input as raw string lookup
+    }
+  }
+
+  // Support URL QR codes containing token/code/memberId query parameters
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsedUrl = new URL(trimmed);
+      const paramValue =
+        parsedUrl.searchParams.get('qrCode') ||
+        parsedUrl.searchParams.get('qrToken') ||
+        parsedUrl.searchParams.get('code') ||
+        parsedUrl.searchParams.get('lakzeeId') ||
+        parsedUrl.searchParams.get('memberId') ||
+        parsedUrl.searchParams.get('token');
+      if (paramValue && paramValue.trim()) {
+        return paramValue.trim();
+      }
+    } catch {
+      // Ignore malformed URLs and fall back
+    }
+  }
+
+  // Extract ID prefix from datalist formatted options like "001 - Aarav One" or "LZ-104 - John"
+  const datalistMatch = trimmed.match(/^([A-Za-z0-9_-]{1,32})\s+-\s+.+$/);
+  if (datalistMatch) {
+    return datalistMatch[1].trim();
+  }
+
+  return trimmed;
+}
 
 export function evaluateCheckInWindow(
   now: Date,
@@ -50,11 +136,11 @@ export class AttendanceService {
   }
 
   private async resolveUniqueMember(rawIdentifier: unknown, tenant?: TenantScope) {
-    if (!rawIdentifier || typeof rawIdentifier !== 'string' || !rawIdentifier.trim()) {
+    const sanitized = normalizeAttendanceIdentifier(rawIdentifier);
+    if (!sanitized) {
       throw new BadRequestError('Member ID or QR code is required');
     }
 
-    const sanitized = rawIdentifier.trim();
     const members = await this.findMemberByIdentifier(sanitized, tenant?.branchId);
     if (members.length === 0) {
       // Detect explicit cross-branch QR scan attempts cleanly with HTTP 403
@@ -73,12 +159,30 @@ export class AttendanceService {
     return members[0];
   }
 
+  private hydrateAttendanceMember(attendance: any, member: any, effectiveBranchId: string) {
+    if (attendance?.member) {
+      return attendance;
+    }
+    return {
+      ...attendance,
+      branchId: attendance?.branchId ?? effectiveBranchId,
+      member: {
+        id: member.id,
+        branchId: member.branchId ?? effectiveBranchId,
+        memberId: member.memberId,
+        user: member.user,
+      },
+    };
+  }
+
   async checkIn(rawIdentifier: unknown, now = new Date(), tenant?: TenantScope) {
     const member = await this.resolveUniqueMember(rawIdentifier, tenant);
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
+    const { startOfDay } = getStudioDayBounds(now);
 
-    const [activeSub, existingCheckIn] = await this.repo.findCheckInPreconditions(member.id, startOfToday);
+    const [activeSub, existingCheckIn] = await this.repo.findCheckInPreconditions(
+      member.id,
+      startOfDay
+    );
     if (!activeSub) {
       throw new ForbiddenError('Member does not have an active non-expired subscription');
     }
@@ -100,11 +204,11 @@ export class AttendanceService {
       autoCloseSession,
       effectiveBranchId
     );
-    invalidateTenantCacheScopes(effectiveBranchId, 'dashboard', 'reports');
+    invalidateTenantCacheScopes(effectiveBranchId, 'attendance', 'dashboard', 'reports');
 
     return {
       memberName: `${member.user.firstName} ${member.user.lastName}`,
-      attendance,
+      attendance: this.hydrateAttendanceMember(attendance, member, effectiveBranchId),
     };
   }
 
@@ -118,17 +222,22 @@ export class AttendanceService {
 
     const attendance = await this.repo.completeCheckOut(existingCheckIn.id, now);
     const effectiveBranchId = member.branchId ?? tenant?.branchId ?? PRIMARY_BRANCH_ID;
-    invalidateTenantCacheScopes(effectiveBranchId, 'dashboard', 'reports');
+    invalidateTenantCacheScopes(effectiveBranchId, 'attendance', 'dashboard', 'reports');
 
     return {
       memberName: `${member.user.firstName} ${member.user.lastName}`,
-      attendance,
+      attendance: this.hydrateAttendanceMember(attendance, member, effectiveBranchId),
     };
   }
 
-  listAttendance(startParam?: unknown, endParam?: unknown, branchId?: string | null) {
-    let startDate = new Date();
-    startDate.setHours(0, 0, 0, 0);
+  async listTodayAttendance(
+    startParam?: unknown,
+    endParam?: unknown,
+    branchId?: string | null
+  ) {
+    const defaultBounds = getStudioDayBounds(new Date());
+    let startDate = defaultBounds.startOfDay;
+    let endDate: Date | undefined = endParam ? undefined : defaultBounds.endOfDay;
 
     if (startParam) {
       const parsedStart = new Date(String(startParam));
@@ -138,20 +247,50 @@ export class AttendanceService {
       startDate = parsedStart;
     }
 
-    const whereClause: Record<string, any> = {
-      checkIn: { gte: startDate },
-      ...buildBranchWhere(branchId),
-    };
-
     if (endParam) {
       const parsedEnd = new Date(String(endParam));
       if (isNaN(parsedEnd.getTime())) {
         throw new BadRequestError('Invalid end date');
       }
-      whereClause.checkIn.lte = parsedEnd;
+      endDate = parsedEnd;
     }
 
-    return this.repo.listAttendanceLogs(whereClause);
+    const cacheKey = `${scopedCacheKey(CACHE_KEYS.ATTENDANCE_TODAY, branchId)}:${startDate.toISOString()}:${endDate ? endDate.toISOString() : 'open'}`;
+    const cached = await memoryCache.getDistributed<any[]>(
+      cacheKey,
+      ATTENDANCE_TODAY_CACHE_TTL_SECONDS
+    );
+    if (cached) {
+      return {
+        logs: cached,
+        cached: true,
+        dayStart: startDate.toISOString(),
+        dayEnd: endDate?.toISOString() ?? null,
+      };
+    }
+
+    const whereClause: Record<string, any> = {
+      checkIn: {
+        gte: startDate,
+        ...(endDate ? { lte: endDate } : {}),
+      },
+      ...buildBranchWhere(branchId),
+    };
+
+    const logs = await this.repo.listAttendanceLogs(whereClause);
+    memoryCache.set(cacheKey, logs, ATTENDANCE_TODAY_CACHE_TTL_SECONDS);
+
+    return {
+      logs,
+      cached: false,
+      dayStart: startDate.toISOString(),
+      dayEnd: endDate?.toISOString() ?? null,
+    };
+  }
+
+  async listAttendance(startParam?: unknown, endParam?: unknown, branchId?: string | null) {
+    const { logs } = await this.listTodayAttendance(startParam, endParam, branchId);
+    return logs;
   }
 }
 

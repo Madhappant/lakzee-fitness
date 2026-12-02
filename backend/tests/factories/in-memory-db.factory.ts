@@ -40,6 +40,8 @@ export interface TestMemberProfileRecord {
   notificationsEnabled?: boolean;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
   dob: Date | null;
+  height?: number | null;
+  heightCm?: number | null;
   bloodGroup: string | null;
   address: string | null;
   emergencyContact: string | null;
@@ -108,6 +110,17 @@ export interface InMemorySeedOptions {
   plans?: TestMembershipPlanRecord[];
   subscriptions?: TestSubscriptionRecord[];
   attendances?: TestAttendanceRecord[];
+  exercises?: any[];
+  memberWorkouts?: any[];
+  bodyProgress?: any[];
+  foods?: any[];
+  memberDietPlans?: any[];
+  trainers?: any[];
+  ptAssignments?: any[];
+  ptSessionLogs?: any[];
+  trainerPayouts?: any[];
+  products?: any[];
+  posSales?: any[];
 }
 
 function matchesBranchWhere(recordBranchId: string | null | undefined, where: any): boolean {
@@ -174,6 +187,17 @@ export class InMemoryPrismaDatabase {
   inquiries: any[] = [];
   auditLogs: any[] = [];
   notificationLogs: any[] = [];
+  exercises: any[] = [];
+  memberWorkouts: any[] = [];
+  bodyProgress: any[] = [];
+  foods: any[] = [];
+  memberDietPlans: any[] = [];
+  trainers: any[] = [];
+  ptAssignments: any[] = [];
+  ptSessionLogs: any[] = [];
+  trainerPayouts: any[] = [];
+  products: any[] = [];
+  posSales: any[] = [];
   failNextHealthProbe = false;
 
   reset(seed: InMemorySeedOptions = {}): void {
@@ -223,6 +247,91 @@ export class InMemoryPrismaDatabase {
     this.inquiries = [];
     this.auditLogs = [];
     this.notificationLogs = [];
+    this.exercises = (seed.exercises ?? []).map((ex) => ({
+      isGlobal: true,
+      branchId: null,
+      createdAt: now,
+      updatedAt: now,
+      ...ex,
+    }));
+    this.memberWorkouts = (seed.memberWorkouts ?? []).map((w) => ({
+      branchId: 'branch-primary-001',
+      createdAt: now,
+      updatedAt: now,
+      ...w,
+    }));
+    this.bodyProgress = (seed.bodyProgress ?? []).map((bp) => ({
+      branchId: 'branch-primary-001',
+      createdAt: now,
+      updatedAt: now,
+      ...bp,
+    }));
+    this.foods = (seed.foods ?? []).map((f) => ({
+      isGlobal: true,
+      branchId: null,
+      createdAt: now,
+      updatedAt: now,
+      ...f,
+    }));
+    this.memberDietPlans = (seed.memberDietPlans ?? []).map((d) => ({
+      branchId: 'branch-primary-001',
+      createdAt: now,
+      updatedAt: now,
+      ...d,
+    }));
+    this.trainers = (seed.trainers ?? []).map((t) => ({
+      branchId: 'branch-primary-001',
+      specializations: [],
+      baseSalaryInPaise: 0,
+      commissionRate: 0,
+      sessionRateInPaise: 0,
+      status: 'ACTIVE',
+      joinedAt: now,
+      createdAt: now,
+      updatedAt: now,
+      ...t,
+    }));
+    this.ptAssignments = (seed.ptAssignments ?? []).map((a) => ({
+      branchId: 'branch-primary-001',
+      completedSessions: 0,
+      status: 'ACTIVE',
+      startDate: now,
+      createdAt: now,
+      updatedAt: now,
+      ...a,
+    }));
+    this.ptSessionLogs = (seed.ptSessionLogs ?? []).map((s) => ({
+      branchId: 'branch-primary-001',
+      durationMinutes: 60,
+      status: 'COMPLETED',
+      sessionDate: now,
+      createdAt: now,
+      ...s,
+    }));
+    this.trainerPayouts = (seed.trainerPayouts ?? []).map((p) => ({
+      branchId: 'branch-primary-001',
+      sessionsCompleted: 0,
+      status: 'PENDING',
+      createdAt: now,
+      updatedAt: now,
+      ...p,
+    }));
+    this.products = (seed.products ?? []).map((p) => ({
+      branchId: 'branch-primary-001',
+      lowStockThreshold: 5,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+      ...p,
+    }));
+    this.posSales = (seed.posSales ?? []).map((s) => ({
+      branchId: 'branch-primary-001',
+      discountInPaise: 0,
+      paymentMethod: 'UPI',
+      soldAt: now,
+      createdAt: now,
+      ...s,
+    }));
     this.failNextHealthProbe = false;
   }
 
@@ -247,11 +356,25 @@ export class InMemoryPrismaDatabase {
             ...sub,
             plan: this.plans.find((pl) => pl.id === sub.planId) ?? null,
           }));
+        const ptArgs = args?.select?.memberProfile?.select?.ptAssignments;
+        const memberPtAssignments = this.ptAssignments
+          .filter((a) => a.memberId === profile.id)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .map((assign) => ({
+            ...assign,
+            trainer: this.trainers.find((t) => t.id === assign.trainerId) ?? null,
+          }));
         const hydratedProfile: Record<string, any> = args?.select?.memberProfile?.select
           ? applySelectAndOmit(profile, args.select.memberProfile)
           : { ...profile };
         if (subArgs) {
           hydratedProfile.subscriptions = memberSubs.slice(0, subArgs.take ?? memberSubs.length);
+        }
+        if (ptArgs) {
+          hydratedProfile.ptAssignments = memberPtAssignments.slice(
+            0,
+            ptArgs.take ?? memberPtAssignments.length
+          );
         }
         base.memberProfile = hydratedProfile;
       }
@@ -275,7 +398,17 @@ export class InMemoryPrismaDatabase {
         }
         return [{ '?column?': 1 }];
       },
-      $transaction: async (cb: (tx: any) => Promise<any>) => cb(delegate),
+      $transaction: async (cb: (tx: any) => Promise<any>) => {
+        const productsSnapshot = db.products.map((p) => ({ ...p }));
+        const posSalesSnapshot = db.posSales.map((s) => ({ ...s }));
+        try {
+          return await cb(delegate);
+        } catch (err) {
+          db.products = productsSnapshot;
+          db.posSales = posSalesSnapshot;
+          throw err;
+        }
+      },
 
       branch: {
         findMany: async () =>
@@ -426,6 +559,8 @@ export class InMemoryPrismaDatabase {
               notificationsEnabled: p.notificationsEnabled ?? true,
               gender: p.gender ?? 'MALE',
               dob: p.dob ?? null,
+              height: p.height ?? null,
+              heightCm: p.heightCm ?? null,
               bloodGroup: p.bloodGroup ?? null,
               address: p.address ?? null,
               emergencyContact: p.emergencyContact ?? null,
@@ -624,6 +759,7 @@ export class InMemoryPrismaDatabase {
           const where = args?.where ?? {};
           const found = db.memberProfiles.find((p) => {
             if (!matchesBranchWhere(p.branchId, where)) return false;
+            if (where.id !== undefined && p.id !== where.id) return false;
             if (where.memberId !== undefined) {
               const eq = typeof where.memberId === 'object' ? where.memberId.equals : where.memberId;
               if (eq && p.memberId.toLowerCase() !== String(eq).toLowerCase()) return false;
@@ -633,6 +769,17 @@ export class InMemoryPrismaDatabase {
               if (eq && p.qrCode.toLowerCase() !== String(eq).toLowerCase()) return false;
             }
             if (where.userId !== undefined && p.userId !== where.userId) return false;
+            if (Array.isArray(where.OR)) {
+              const idOrClauses = where.OR.filter((c: any) => c && ('id' in c || 'userId' in c));
+              if (idOrClauses.length > 0) {
+                const matchedOr = idOrClauses.some((c: any) => {
+                  if (c.id !== undefined && p.id === c.id) return true;
+                  if (c.userId !== undefined && p.userId === c.userId) return true;
+                  return false;
+                });
+                if (!matchedOr) return false;
+              }
+            }
             return true;
           });
           if (!found) return null;
@@ -645,6 +792,19 @@ export class InMemoryPrismaDatabase {
             out.branch = db.branches.find((b) => b.id === (found.branchId ?? 'branch-primary-001')) ?? null;
           }
           return out;
+        },
+
+        update: async ({ where, data, select }: any) => {
+          const target = db.memberProfiles.find((p) =>
+            where?.id !== undefined ? p.id === where.id : p.userId === where?.userId
+          );
+          if (!target) {
+            const err: any = new Error('MemberProfile not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(target, data, { updatedAt: new Date() });
+          return applySelectAndOmit(target, { select });
         },
 
         updateMany: async (args: any) => {
@@ -777,6 +937,18 @@ export class InMemoryPrismaDatabase {
           if (w.createdAt?.gte) {
             rows = rows.filter((s) => s.createdAt >= w.createdAt.gte);
           }
+          if (w.createdAt?.lt) {
+            rows = rows.filter((s) => s.createdAt < w.createdAt.lt);
+          }
+          if (w.startDate?.gte) {
+            rows = rows.filter((s) => s.startDate >= w.startDate.gte);
+          }
+          if (w.startDate?.lt) {
+            rows = rows.filter((s) => s.startDate < w.startDate.lt);
+          }
+          if (w.startDate?.lte) {
+            rows = rows.filter((s) => s.startDate <= w.startDate.lte);
+          }
           if (w.endDate?.gte) {
             rows = rows.filter((s) => s.endDate >= w.endDate.gte);
           }
@@ -897,11 +1069,26 @@ export class InMemoryPrismaDatabase {
       },
 
       attendance: {
-        count: async (args: any = {}) =>
-          db.attendances.filter((a) => matchesBranchWhere(a.branchId, args?.where)).length,
-        findMany: async (args: any = {}) =>
-          db.attendances
-            .filter((a) => matchesBranchWhere(a.branchId, args?.where))
+        count: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          return db.attendances.filter((a) => {
+            if (!matchesBranchWhere(a.branchId, w)) return false;
+            if (w.date?.gte && new Date(a.date) < new Date(w.date.gte)) return false;
+            if (w.checkIn?.gte && new Date(a.checkIn) < new Date(w.checkIn.gte)) return false;
+            if (w.checkIn?.lte && new Date(a.checkIn) > new Date(w.checkIn.lte)) return false;
+            return true;
+          }).length;
+        },
+        findMany: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          return db.attendances
+            .filter((a) => {
+              if (!matchesBranchWhere(a.branchId, w)) return false;
+              if (w.checkIn?.gte && new Date(a.checkIn) < new Date(w.checkIn.gte)) return false;
+              if (w.checkIn?.lte && new Date(a.checkIn) > new Date(w.checkIn.lte)) return false;
+              if (w.date?.gte && new Date(a.date) < new Date(w.date.gte)) return false;
+              return true;
+            })
             .sort((a, b) => b.checkIn.getTime() - a.checkIn.getTime())
             .map((a) => {
               const member = db.memberProfiles.find((m) => m.id === a.memberId) ?? null;
@@ -910,7 +1097,8 @@ export class InMemoryPrismaDatabase {
                 ...a,
                 member: member ? { ...member, user } : null,
               };
-            }),
+            });
+        },
         findFirst: async ({ where }: any) =>
           db.attendances.find((a) => a.memberId === where?.memberId && a.checkOut === null) ?? null,
         create: async ({ data }: any) => {
@@ -1153,6 +1341,9 @@ export class InMemoryPrismaDatabase {
             else if (Array.isArray(w.status?.in)) rows = rows.filter((p) => w.status.in.includes(p.status));
           }
           if (w.method) rows = rows.filter((p) => p.method === w.method);
+          if (w.paymentDate?.gte) rows = rows.filter((p) => p.paymentDate >= w.paymentDate.gte);
+          if (w.paymentDate?.lt) rows = rows.filter((p) => p.paymentDate < w.paymentDate.lt);
+          if (w.paymentDate?.lte) rows = rows.filter((p) => p.paymentDate <= w.paymentDate.lte);
           if (w.razorpayOrderId?.not === null) {
             rows = rows.filter((p) => p.razorpayOrderId !== null && p.razorpayOrderId !== undefined);
           }
@@ -1193,10 +1384,79 @@ export class InMemoryPrismaDatabase {
         },
       },
       expense: {
-        findMany: async (args: any = {}) =>
-          db.expenses.filter((e) => matchesBranchWhere(e.branchId, args?.where)),
-        findUnique: async ({ where }: any) => db.expenses.find((e) => e.id === where.id) ?? null,
-        aggregate: async () => ({ _sum: { amount: 0 } }),
+        findMany: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          let rows = db.expenses.filter((e) => matchesBranchWhere(e.branchId, w));
+          if (w.date?.gte) rows = rows.filter((e) => new Date(e.date) >= new Date(w.date.gte));
+          if (w.date?.lt) rows = rows.filter((e) => new Date(e.date) < new Date(w.date.lt));
+          if (w.date?.lte) rows = rows.filter((e) => new Date(e.date) <= new Date(w.date.lte));
+          if (typeof w.category === 'string') {
+            rows = rows.filter((e) => e.category === w.category);
+          } else if (Array.isArray(w.category?.in)) {
+            rows = rows.filter((e) => w.category.in.includes(e.category));
+          }
+          if (args?.orderBy?.date === 'desc') {
+            rows.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+          }
+          return rows.map((e) => ({ ...e }));
+        },
+        findUnique: async ({ where }: any) => {
+          const found = db.expenses.find((e) => e.id === where.id);
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const amountInPaise =
+            data.amountInPaise !== undefined && data.amountInPaise !== null
+              ? Math.trunc(data.amountInPaise)
+              : Math.round(Number(data.amount || 0) * 100);
+          const rec = {
+            id: data.id ?? `exp-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: data.branchId ?? 'branch-primary-001',
+            title: data.title,
+            category: data.category,
+            amount: Number(data.amount ?? amountInPaise / 100),
+            amountInPaise,
+            date: data.date ? new Date(data.date) : now,
+            paymentMethod: data.paymentMethod ?? 'CASH',
+            isRecurring: Boolean(data.isRecurring),
+            recordedBy: data.recordedBy ?? null,
+            notes: data.notes ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.expenses.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.expenses.find((e) => e.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('Expense not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        delete: async ({ where }: any) => {
+          const idx = db.expenses.findIndex((e) => e.id === where?.id);
+          if (idx === -1) {
+            const err: any = new Error('Expense not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          const [removed] = db.expenses.splice(idx, 1);
+          return { ...removed };
+        },
+        aggregate: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          let rows = db.expenses.filter((e) => matchesBranchWhere(e.branchId, w));
+          if (w.date?.gte) rows = rows.filter((e) => new Date(e.date) >= new Date(w.date.gte));
+          if (w.date?.lt) rows = rows.filter((e) => new Date(e.date) < new Date(w.date.lt));
+          if (w.date?.lte) rows = rows.filter((e) => new Date(e.date) <= new Date(w.date.lte));
+          const sum = rows.reduce((s, e) => s + Number(e.amount || 0), 0);
+          return { _sum: { amount: sum } };
+        },
         updateMany: async ({ where, data }: any) => {
           let count = 0;
           for (const e of db.expenses) {
@@ -1438,6 +1698,839 @@ export class InMemoryPrismaDatabase {
             count++;
           }
           return { count };
+        },
+      },
+
+      exercise: {
+        findMany: async (args: any = {}) => {
+          const matchesWhereClause = (ex: any, clause: any): boolean => {
+            if (!clause || typeof clause !== 'object') return true;
+            if (Array.isArray(clause.AND)) {
+              if (!clause.AND.every((c: any) => matchesWhereClause(ex, c))) return false;
+            }
+            if (Array.isArray(clause.OR)) {
+              const matched = clause.OR.some((c: any) => {
+                if ('isGlobal' in c && Boolean(ex.isGlobal) === Boolean(c.isGlobal)) return true;
+                if ('branchId' in c) {
+                  if (c.branchId === null) return ex.branchId === null || ex.branchId === undefined;
+                  return ex.branchId === c.branchId;
+                }
+                if (c.name?.contains) {
+                  return ex.name.toLowerCase().includes(String(c.name.contains).toLowerCase());
+                }
+                if (c.formCue?.contains) {
+                  return ex.formCue.toLowerCase().includes(String(c.formCue.contains).toLowerCase());
+                }
+                return matchesWhereClause(ex, c);
+              });
+              if (!matched) return false;
+            }
+            if (clause.id?.in && Array.isArray(clause.id.in)) {
+              if (!clause.id.in.includes(ex.id)) return false;
+            }
+            if (clause.muscleGroup && ex.muscleGroup !== clause.muscleGroup) return false;
+            if (clause.equipment && ex.equipment !== clause.equipment) return false;
+            if (clause.era && ex.era !== clause.era) return false;
+            if (typeof clause.isGlobal === 'boolean' && Boolean(ex.isGlobal) !== clause.isGlobal) return false;
+            return true;
+          };
+
+          const rows = db.exercises
+            .filter((ex) => matchesWhereClause(ex, args.where))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          return rows.map((ex) => (args.select || args.omit ? applySelectAndOmit(ex, args) : { ...ex }));
+        },
+        findUnique: async ({ where }: any) => db.exercises.find((ex) => ex.id === where?.id) ?? null,
+        findFirst: async ({ where }: any) => {
+          if (!where) return db.exercises[0] ?? null;
+          return (
+            db.exercises.find((ex) => {
+              if (where.name && ex.name !== where.name) return false;
+              if (typeof where.isGlobal === 'boolean' && Boolean(ex.isGlobal) !== where.isGlobal) return false;
+              if (where.branchId !== undefined && ex.branchId !== where.branchId) return false;
+              return true;
+            }) ?? null
+          );
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `ex-${crypto.randomUUID().slice(0, 8)}`,
+            name: data.name,
+            muscleGroup: data.muscleGroup,
+            equipment: data.equipment,
+            era: data.era,
+            difficulty: data.difficulty ?? 'Intermediate',
+            defaultSets: data.defaultSets ?? 3,
+            defaultReps: data.defaultReps ?? '10-12',
+            formCue: data.formCue,
+            isGlobal: data.isGlobal ?? false,
+            branchId: data.branchId ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.exercises.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.exercises.find((ex) => ex.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('Record not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        upsert: async ({ where, update, create }: any) => {
+          const existing = db.exercises.find((ex) => ex.id === where?.id);
+          if (existing) {
+            Object.assign(existing, update, { updatedAt: new Date() });
+            return { ...existing };
+          }
+          const now = new Date();
+          const rec = {
+            id: where?.id ?? create.id ?? `ex-${crypto.randomUUID().slice(0, 8)}`,
+            ...create,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.exercises.push(rec);
+          return { ...rec };
+        },
+      },
+
+      memberWorkout: {
+        findUnique: async ({ where }: any) => {
+          const found = db.memberWorkouts.find((w) =>
+            where?.memberId !== undefined ? w.memberId === where.memberId : w.id === where?.id
+          );
+          return found ? { ...found } : null;
+        },
+        upsert: async ({ where, update, create }: any) => {
+          const existing = db.memberWorkouts.find((w) => w.memberId === where?.memberId);
+          if (existing) {
+            Object.assign(existing, update, { updatedAt: new Date() });
+            return { ...existing };
+          }
+          const now = new Date();
+          const rec = {
+            id: `mw-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: create.branchId ?? 'branch-primary-001',
+            memberId: create.memberId,
+            planTitle: create.planTitle,
+            assignedDays: create.assignedDays,
+            updatedBy: create.updatedBy ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.memberWorkouts.push(rec);
+          return { ...rec };
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.memberWorkouts.length;
+          if (where?.memberId) {
+            db.memberWorkouts = db.memberWorkouts.filter((w) => w.memberId !== where.memberId);
+          }
+          return { count: before - db.memberWorkouts.length };
+        },
+      },
+
+      bodyProgress: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          const rows = db.bodyProgress
+            .filter((entry) => {
+              if (!matchesBranchWhere(entry.branchId, w)) return false;
+              if (w.memberId !== undefined && entry.memberId !== w.memberId) return false;
+              return true;
+            })
+            .sort((a, b) => {
+              const tDiff = new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime();
+              if (tDiff !== 0) return tDiff;
+              return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+            });
+          return rows.map((r) => ({ ...r }));
+        },
+        findUnique: async ({ where }: any) => {
+          const found = db.bodyProgress.find((r) => r.id === where?.id);
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `bp-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: data.branchId ?? 'branch-primary-001',
+            memberId: data.memberId,
+            recordedAt: data.recordedAt ? new Date(data.recordedAt) : now,
+            weightKg: Number(data.weightKg),
+            bodyFatPercent: data.bodyFatPercent ?? null,
+            chestCm: data.chestCm ?? null,
+            armCm: data.armCm ?? null,
+            waistCm: data.waistCm ?? null,
+            notes: data.notes ?? null,
+            recordedBy: data.recordedBy ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.bodyProgress.push(rec);
+          return { ...rec };
+        },
+        delete: async ({ where }: any) => {
+          const idx = db.bodyProgress.findIndex((r) => r.id === where?.id);
+          if (idx === -1) {
+            const err: any = new Error('Record not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          const [removed] = db.bodyProgress.splice(idx, 1);
+          return removed;
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.bodyProgress.length;
+          if (where?.memberId) {
+            db.bodyProgress = db.bodyProgress.filter((r) => r.memberId !== where.memberId);
+          }
+          return { count: before - db.bodyProgress.length };
+        },
+      },
+
+      foodItem: {
+        findMany: async (args: any = {}) => {
+          const matchesFoodClause = (food: any, clause: any): boolean => {
+            if (!clause || typeof clause !== 'object') return true;
+            if (Array.isArray(clause.AND)) {
+              if (!clause.AND.every((c: any) => matchesFoodClause(food, c))) return false;
+            }
+            if (Array.isArray(clause.OR)) {
+              const matched = clause.OR.some((c: any) => {
+                if ('isGlobal' in c && Boolean(food.isGlobal) === Boolean(c.isGlobal)) return true;
+                if ('branchId' in c) {
+                  if (c.branchId === null) return food.branchId === null || food.branchId === undefined;
+                  return food.branchId === c.branchId;
+                }
+                if (c.name?.contains) {
+                  return food.name.toLowerCase().includes(String(c.name.contains).toLowerCase());
+                }
+                if (c.category?.contains) {
+                  return food.category.toLowerCase().includes(String(c.category.contains).toLowerCase());
+                }
+                if (c.servingSize?.contains) {
+                  return food.servingSize.toLowerCase().includes(String(c.servingSize.contains).toLowerCase());
+                }
+                return matchesFoodClause(food, c);
+              });
+              if (!matched) return false;
+            }
+            if (clause.id?.in && Array.isArray(clause.id.in)) {
+              if (!clause.id.in.includes(food.id)) return false;
+            }
+            if (clause.category && typeof clause.category === 'string' && food.category !== clause.category) {
+              return false;
+            }
+            if (clause.dietType && typeof clause.dietType === 'string' && food.dietType !== clause.dietType) {
+              return false;
+            }
+            if (typeof clause.isGlobal === 'boolean' && Boolean(food.isGlobal) !== clause.isGlobal) {
+              return false;
+            }
+            return true;
+          };
+
+          const rows = db.foods
+            .filter((f) => matchesFoodClause(f, args.where))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          return rows.map((f) => (args.select || args.omit ? applySelectAndOmit(f, args) : { ...f }));
+        },
+        findUnique: async ({ where }: any) => db.foods.find((f) => f.id === where?.id) ?? null,
+        findFirst: async ({ where }: any) => {
+          if (!where) return db.foods[0] ?? null;
+          return (
+            db.foods.find((f) => {
+              if (where.name && f.name !== where.name) return false;
+              if (typeof where.isGlobal === 'boolean' && Boolean(f.isGlobal) !== where.isGlobal) return false;
+              if (where.branchId !== undefined && f.branchId !== where.branchId) return false;
+              return true;
+            }) ?? null
+          );
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `food-${crypto.randomUUID().slice(0, 8)}`,
+            name: data.name,
+            category: data.category,
+            servingSize: data.servingSize,
+            calories: Number(data.calories),
+            proteinG: Number(data.proteinG),
+            carbsG: Number(data.carbsG),
+            fatsG: Number(data.fatsG),
+            dietType: data.dietType,
+            isGlobal: data.isGlobal ?? false,
+            branchId: data.branchId ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.foods.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.foods.find((f) => f.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('Record not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        upsert: async ({ where, update, create }: any) => {
+          const existing = db.foods.find((f) => f.id === where?.id);
+          if (existing) {
+            Object.assign(existing, update, { updatedAt: new Date() });
+            return { ...existing };
+          }
+          const now = new Date();
+          const rec = {
+            id: where?.id ?? create.id ?? `food-${crypto.randomUUID().slice(0, 8)}`,
+            ...create,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.foods.push(rec);
+          return { ...rec };
+        },
+      },
+
+      memberDietPlan: {
+        findUnique: async ({ where }: any) => {
+          const found = db.memberDietPlans.find((d) =>
+            where?.memberId !== undefined ? d.memberId === where.memberId : d.id === where?.id
+          );
+          return found ? { ...found } : null;
+        },
+        upsert: async ({ where, update, create }: any) => {
+          const existing = db.memberDietPlans.find((d) => d.memberId === where?.memberId);
+          if (existing) {
+            Object.assign(existing, update, { updatedAt: new Date() });
+            return { ...existing };
+          }
+          const now = new Date();
+          const rec = {
+            id: `mdp-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: create.branchId ?? 'branch-primary-001',
+            memberId: create.memberId,
+            planTitle: create.planTitle,
+            goal: create.goal,
+            dietPreference: create.dietPreference,
+            targetCalories: Number(create.targetCalories),
+            targetProteinG: Number(create.targetProteinG),
+            targetCarbsG: Number(create.targetCarbsG),
+            targetFatsG: Number(create.targetFatsG),
+            waterTargetLiters: Number(create.waterTargetLiters ?? 3.5),
+            meals: create.meals,
+            supplementsNote: create.supplementsNote ?? null,
+            updatedBy: create.updatedBy ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.memberDietPlans.push(rec);
+          return { ...rec };
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.memberDietPlans.length;
+          if (where?.memberId) {
+            db.memberDietPlans = db.memberDietPlans.filter((d) => d.memberId !== where.memberId);
+          }
+          return { count: before - db.memberDietPlans.length };
+        },
+      },
+
+      trainer: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          const rows = db.trainers
+            .filter((t) => {
+              if (!matchesBranchWhere(t.branchId, w)) return false;
+              if (w.status !== undefined && t.status !== w.status) return false;
+              return true;
+            })
+            .sort((a, b) => {
+              if (a.status !== b.status) return a.status.localeCompare(b.status);
+              return a.name.localeCompare(b.name);
+            });
+          return rows.map((t) => (args.select ? applySelectAndOmit(t, args) : { ...t }));
+        },
+        findUnique: async ({ where }: any) => {
+          const found = db.trainers.find((t) =>
+            where?.id !== undefined ? t.id === where.id : t.userId === where?.userId
+          );
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `tr-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: data.branchId ?? 'branch-primary-001',
+            userId: data.userId ?? null,
+            name: data.name,
+            phone: data.phone ?? null,
+            email: data.email ?? null,
+            specializations: Array.isArray(data.specializations) ? [...data.specializations] : [],
+            certification: data.certification ?? null,
+            baseSalaryInPaise: Number(data.baseSalaryInPaise ?? 0),
+            commissionModel: data.commissionModel,
+            commissionRate: Number(data.commissionRate ?? 0),
+            sessionRateInPaise: Number(data.sessionRateInPaise ?? 0),
+            status: data.status ?? 'ACTIVE',
+            joinedAt: data.joinedAt ? new Date(data.joinedAt) : now,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.trainers.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.trainers.find((t) => t.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('Trainer not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+      },
+
+      pTAssignment: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          const rows = db.ptAssignments
+            .filter((a) => {
+              if (!matchesBranchWhere(a.branchId, w)) return false;
+              if (w.trainerId !== undefined && a.trainerId !== w.trainerId) return false;
+              if (w.memberId !== undefined && a.memberId !== w.memberId) return false;
+              if (w.status !== undefined && a.status !== w.status) return false;
+              if (w.startDate) {
+                const sd = new Date(a.startDate).getTime();
+                if (w.startDate.gte && sd < new Date(w.startDate.gte).getTime()) return false;
+                if (w.startDate.lt && sd >= new Date(w.startDate.lt).getTime()) return false;
+              }
+              return true;
+            })
+            .sort((a, b) => {
+              if (a.status !== b.status) return a.status.localeCompare(b.status);
+              return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            });
+
+          return rows.map((a) => {
+            const out: any = args.select ? applySelectAndOmit(a, args) : { ...a };
+            if (args.include?.member) {
+              const memberProfile = db.memberProfiles.find((m) => m.id === a.memberId) ?? null;
+              if (memberProfile) {
+                const mCopy: any = { ...memberProfile };
+                if (args.include.member.include?.user) {
+                  const u = db.users.find((usr) => usr.id === memberProfile.userId) ?? null;
+                  mCopy.user = u ? applySelectAndOmit(u, args.include.member.include.user) : null;
+                }
+                out.member = mCopy;
+              } else {
+                out.member = null;
+              }
+            }
+            if (args.include?.trainer) {
+              out.trainer = db.trainers.find((t) => t.id === a.trainerId) ?? null;
+            }
+            return out;
+          });
+        },
+        findUnique: async (args: any) => {
+          const found = db.ptAssignments.find((a) => a.id === args?.where?.id);
+          if (!found) return null;
+          const out: any = { ...found };
+          if (args?.include?.trainer) {
+            out.trainer = db.trainers.find((t) => t.id === found.trainerId) ?? null;
+          }
+          if (args?.include?.member) {
+            const memberProfile = db.memberProfiles.find((m) => m.id === found.memberId) ?? null;
+            if (memberProfile) {
+              const mCopy: any = { ...memberProfile };
+              if (args.include.member.include?.user) {
+                const u = db.users.find((usr) => usr.id === memberProfile.userId) ?? null;
+                mCopy.user = u ? applySelectAndOmit(u, args.include.member.include.user) : null;
+              }
+              out.member = mCopy;
+            } else {
+              out.member = null;
+            }
+          }
+          return out;
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `pta-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: data.branchId ?? 'branch-primary-001',
+            memberId: data.memberId,
+            trainerId: data.trainerId,
+            packageTitle: data.packageTitle,
+            totalSessions: Number(data.totalSessions),
+            completedSessions: Number(data.completedSessions ?? 0),
+            packageFeeInPaise: Number(data.packageFeeInPaise),
+            startDate: data.startDate ? new Date(data.startDate) : now,
+            expiryDate: new Date(data.expiryDate),
+            status: data.status ?? 'ACTIVE',
+            paymentId: data.paymentId ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.ptAssignments.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.ptAssignments.find((a) => a.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('PTAssignment not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        updateMany: async ({ where, data }: any) => {
+          let count = 0;
+          for (const a of db.ptAssignments) {
+            if (where?.id !== undefined && a.id !== where.id) continue;
+            if (
+              where?.completedSessions?.lt !== undefined &&
+              !(a.completedSessions < where.completedSessions.lt)
+            ) {
+              continue;
+            }
+            Object.assign(a, data, { updatedAt: new Date() });
+            count += 1;
+          }
+          return { count };
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.ptAssignments.length;
+          if (where?.memberId) {
+            db.ptAssignments = db.ptAssignments.filter((a) => a.memberId !== where.memberId);
+          }
+          return { count: before - db.ptAssignments.length };
+        },
+      },
+
+      pTSessionLog: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          let rows = db.ptSessionLogs
+            .filter((s) => {
+              if (!matchesBranchWhere(s.branchId, w)) return false;
+              if (w.trainerId !== undefined && s.trainerId !== w.trainerId) return false;
+              if (w.assignmentId !== undefined && s.assignmentId !== w.assignmentId) return false;
+              if (w.memberId !== undefined && s.memberId !== w.memberId) return false;
+              if (w.status !== undefined && s.status !== w.status) return false;
+              if (w.sessionDate) {
+                const sd = new Date(s.sessionDate).getTime();
+                if (w.sessionDate.gte && sd < new Date(w.sessionDate.gte).getTime()) return false;
+                if (w.sessionDate.lt && sd >= new Date(w.sessionDate.lt).getTime()) return false;
+              }
+              return true;
+            })
+            .sort((a, b) => {
+              const sDiff = new Date(b.sessionDate).getTime() - new Date(a.sessionDate).getTime();
+              if (sDiff !== 0) return sDiff;
+              return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            });
+
+          if (typeof args.take === 'number') {
+            rows = rows.slice(0, args.take);
+          }
+
+          return rows.map((s) => {
+            const out: any = args.select ? applySelectAndOmit(s, args) : { ...s };
+            if (args.include?.member) {
+              const memberProfile = db.memberProfiles.find((m) => m.id === s.memberId) ?? null;
+              if (memberProfile) {
+                const mCopy: any = { ...memberProfile };
+                if (args.include.member.include?.user) {
+                  const u = db.users.find((usr) => usr.id === memberProfile.userId) ?? null;
+                  mCopy.user = u ? applySelectAndOmit(u, args.include.member.include.user) : null;
+                }
+                out.member = mCopy;
+              } else {
+                out.member = null;
+              }
+            }
+            if (args.include?.assignment) {
+              const assign = db.ptAssignments.find((a) => a.id === s.assignmentId) ?? null;
+              out.assignment = assign ? applySelectAndOmit(assign, args.include.assignment) : null;
+            }
+            return out;
+          });
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `pts-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: data.branchId ?? 'branch-primary-001',
+            assignmentId: data.assignmentId,
+            trainerId: data.trainerId,
+            memberId: data.memberId,
+            sessionDate: data.sessionDate ? new Date(data.sessionDate) : now,
+            durationMinutes: Number(data.durationMinutes ?? 60),
+            status: data.status ?? 'COMPLETED',
+            notes: data.notes ?? null,
+            loggedBy: data.loggedBy ?? null,
+            createdAt: now,
+          };
+          db.ptSessionLogs.push(rec);
+          return { ...rec };
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.ptSessionLogs.length;
+          if (where?.memberId) {
+            db.ptSessionLogs = db.ptSessionLogs.filter((s) => s.memberId !== where.memberId);
+          }
+          return { count: before - db.ptSessionLogs.length };
+        },
+      },
+
+      trainerPayout: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          return db.trainerPayouts
+            .filter((p) => {
+              if (!matchesBranchWhere(p.branchId, w)) return false;
+              if (w.trainerId !== undefined && p.trainerId !== w.trainerId) return false;
+              if (w.month !== undefined && p.month !== w.month) return false;
+              if (w.status !== undefined && p.status !== w.status) return false;
+              return true;
+            })
+            .map((p) => ({ ...p }));
+        },
+        findFirst: async ({ where }: any) => {
+          const found = db.trainerPayouts.find((p) => {
+            if (where?.branchId !== undefined && p.branchId !== where.branchId) return false;
+            if (where?.trainerId !== undefined && p.trainerId !== where.trainerId) return false;
+            if (where?.month !== undefined && p.month !== where.month) return false;
+            return true;
+          });
+          return found ? { ...found } : null;
+        },
+        findUnique: async ({ where }: any) => {
+          const comp = where?.branchId_trainerId_month;
+          const found = comp
+            ? db.trainerPayouts.find(
+                (p) =>
+                  p.branchId === comp.branchId &&
+                  p.trainerId === comp.trainerId &&
+                  p.month === comp.month
+              )
+            : db.trainerPayouts.find((p) => p.id === where?.id);
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const dup = db.trainerPayouts.find(
+            (p) =>
+              p.branchId === (data.branchId ?? 'branch-primary-001') &&
+              p.trainerId === data.trainerId &&
+              p.month === data.month
+          );
+          if (dup) {
+            const err: any = new Error('Unique constraint failed on (branchId, trainerId, month)');
+            err.code = 'P2002';
+            throw err;
+          }
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `paytr-${crypto.randomUUID().slice(0, 8)}`,
+            branchId: data.branchId ?? 'branch-primary-001',
+            trainerId: data.trainerId,
+            month: data.month,
+            baseSalaryInPaise: Number(data.baseSalaryInPaise),
+            sessionsCompleted: Number(data.sessionsCompleted ?? 0),
+            commissionEarnedInPaise: Number(data.commissionEarnedInPaise),
+            totalPayableInPaise: Number(data.totalPayableInPaise),
+            status: data.status ?? 'PENDING',
+            paidAt: data.paidAt ? new Date(data.paidAt) : null,
+            paymentMethod: data.paymentMethod ?? null,
+            notes: data.notes ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.trainerPayouts.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.trainerPayouts.find((p) => p.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('TrainerPayout not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+      },
+
+      product: {
+        findMany: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          let rows = db.products.filter((p) => matchesBranchWhere(p.branchId, w));
+          if (Array.isArray(w.id?.in)) {
+            rows = rows.filter((p) => w.id.in.includes(p.id));
+          }
+          if (typeof w.category === 'string') {
+            rows = rows.filter((p) => p.category === w.category);
+          }
+          if (typeof w.isActive === 'boolean') {
+            rows = rows.filter((p) => Boolean(p.isActive) === w.isActive);
+          }
+          rows.sort((a, b) => {
+            const activeCmp = Number(Boolean(b.isActive)) - Number(Boolean(a.isActive));
+            if (activeCmp !== 0) return activeCmp;
+            return String(a.name).localeCompare(String(b.name));
+          });
+          return rows.map((p) => ({ ...p }));
+        },
+        findUnique: async ({ where }: any) => {
+          const found = db.products.find((p) => p.id === where?.id);
+          return found ? { ...found } : null;
+        },
+        findFirst: async ({ where }: any = {}) => {
+          const w = where ?? {};
+          const found = db.products.find(
+            (p) =>
+              matchesBranchWhere(p.branchId, w) &&
+              (w.sku === undefined || p.sku === w.sku)
+          );
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const branchId = data.branchId ?? 'branch-primary-001';
+          if (db.products.some((p) => (p.branchId ?? 'branch-primary-001') === branchId && p.sku === data.sku)) {
+            const err: any = new Error('Unique constraint failed on branchId_sku');
+            err.code = 'P2002';
+            throw err;
+          }
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `prod-${crypto.randomUUID().slice(0, 8)}`,
+            branchId,
+            name: data.name,
+            category: data.category,
+            sku: data.sku,
+            costPriceInPaise: Math.trunc(data.costPriceInPaise),
+            sellingPriceInPaise: Math.trunc(data.sellingPriceInPaise),
+            stockQty: Math.trunc(data.stockQty ?? 0),
+            lowStockThreshold: Math.trunc(data.lowStockThreshold ?? 5),
+            isActive: data.isActive ?? true,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.products.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.products.find((p) => p.id === where?.id);
+          if (!existing) {
+            const err: any = new Error('Product not found');
+            err.code = 'P2025';
+            throw err;
+          }
+          const next = { ...data };
+          if (typeof next.stockQty === 'object' && next.stockQty !== null) {
+            if (typeof next.stockQty.increment === 'number') {
+              next.stockQty = existing.stockQty + next.stockQty.increment;
+            } else if (typeof next.stockQty.decrement === 'number') {
+              next.stockQty = existing.stockQty - next.stockQty.decrement;
+            }
+          }
+          Object.assign(existing, next, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        updateMany: async ({ where, data }: any) => {
+          let count = 0;
+          for (const p of db.products) {
+            if (where?.id && p.id !== where.id) continue;
+            if (!matchesBranchWhere(p.branchId, where)) continue;
+            if (where?.stockQty?.gte !== undefined && p.stockQty < where.stockQty.gte) continue;
+            if (typeof data?.stockQty === 'object' && data.stockQty !== null) {
+              if (typeof data.stockQty.decrement === 'number') {
+                p.stockQty -= data.stockQty.decrement;
+              } else if (typeof data.stockQty.increment === 'number') {
+                p.stockQty += data.stockQty.increment;
+              }
+            } else if (data?.stockQty !== undefined) {
+              p.stockQty = data.stockQty;
+            }
+            p.updatedAt = new Date();
+            count += 1;
+          }
+          return { count };
+        },
+      },
+
+      pOSSale: {
+        findMany: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          let rows = db.posSales.filter((s) => matchesBranchWhere(s.branchId, w));
+          if (w.soldAt?.gte) rows = rows.filter((s) => new Date(s.soldAt) >= new Date(w.soldAt.gte));
+          if (w.soldAt?.lt) rows = rows.filter((s) => new Date(s.soldAt) < new Date(w.soldAt.lt));
+          if (w.paymentMethod) rows = rows.filter((s) => s.paymentMethod === w.paymentMethod);
+          if (w.invoiceNumber?.startsWith) {
+            rows = rows.filter((s) => String(s.invoiceNumber).startsWith(w.invoiceNumber.startsWith));
+          }
+          rows.sort((a, b) => new Date(b.soldAt).getTime() - new Date(a.soldAt).getTime());
+          const sliced = typeof args?.take === 'number' ? rows.slice(0, args.take) : rows;
+          return sliced.map((s) => {
+            const member = s.memberId ? db.memberProfiles.find((m) => m.id === s.memberId) ?? null : null;
+            const user = member ? db.users.find((u) => u.id === member.userId) ?? null : null;
+            return {
+              ...s,
+              member: member ? { ...member, user } : null,
+            };
+          });
+        },
+        create: async ({ data }: any) => {
+          const branchId = data.branchId ?? 'branch-primary-001';
+          if (
+            db.posSales.some(
+              (s) => (s.branchId ?? 'branch-primary-001') === branchId && s.invoiceNumber === data.invoiceNumber
+            )
+          ) {
+            const err: any = new Error('Unique constraint failed on branchId_invoiceNumber');
+            err.code = 'P2002';
+            throw err;
+          }
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `pos-${crypto.randomUUID().slice(0, 8)}`,
+            branchId,
+            invoiceNumber: data.invoiceNumber,
+            memberId: data.memberId ?? null,
+            customerName: data.customerName ?? null,
+            items: Array.isArray(data.items) ? data.items.map((it: any) => ({ ...it })) : [],
+            subtotalInPaise: Math.trunc(data.subtotalInPaise),
+            discountInPaise: Math.trunc(data.discountInPaise ?? 0),
+            totalInPaise: Math.trunc(data.totalInPaise),
+            totalCogsInPaise: Math.trunc(data.totalCogsInPaise),
+            paymentMethod: data.paymentMethod ?? 'UPI',
+            soldBy: data.soldBy ?? null,
+            soldAt: data.soldAt ? new Date(data.soldAt) : now,
+            createdAt: now,
+          };
+          db.posSales.push(rec);
+          const member = rec.memberId ? db.memberProfiles.find((m) => m.id === rec.memberId) ?? null : null;
+          const user = member ? db.users.find((u) => u.id === member.userId) ?? null : null;
+          return {
+            ...rec,
+            member: member ? { ...member, user } : null,
+          };
         },
       },
     };

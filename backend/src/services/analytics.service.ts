@@ -4,6 +4,369 @@ import { roleHasPermission } from '../middlewares/auth.middleware';
 import { CACHE_KEYS, memoryCache } from '../utils/cache';
 import { scopedCacheKey } from '../utils/tenant';
 import { computeCollectedAmount, computePendingBalance, roundCurrency } from './subscription-ledger.service';
+import { computeTrainerMonthlyCommission, normalizeMonthKey } from './trainer.service';
+import { getStudioDayBounds } from './attendance.service';
+
+const PNL_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+export function toUtcMonthKey(dateInput: Date | string): string {
+  const d = new Date(dateInput);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+export function normalizeExpenseCategoryLabel(category: string | null | undefined): string {
+  const raw = (category || 'Other').trim();
+  switch (raw) {
+    case 'RENT':
+    case 'Rent':
+      return 'Rent';
+    case 'ELECTRICITY':
+    case 'WATER':
+    case 'Electricity & Water':
+      return 'Electricity & Water';
+    case 'MAINTENANCE':
+    case 'Equipment Maintenance':
+      return 'Equipment Maintenance';
+    case 'CLEANING':
+    case 'Cleaning & Supplies':
+      return 'Cleaning & Supplies';
+    case 'SALARY':
+      return 'Staff & Operations';
+    case 'Marketing':
+      return 'Marketing';
+    case 'Software & Internet':
+      return 'Software & Internet';
+    case 'OTHER':
+    case 'Other':
+      return 'Other';
+    default:
+      return raw;
+  }
+}
+
+export function buildSixMonthWindow(
+  monthInput?: string | null,
+  referenceNow: Date = new Date()
+): {
+  selectedMonth: string;
+  previousMonth: string;
+  windowStart: Date;
+  windowEnd: Date;
+  buckets: Array<{ month: string; label: string; monthStart: Date; monthEnd: Date }>;
+} {
+  const { month: selectedMonth } = normalizeMonthKey(monthInput, referenceNow);
+  const [yStr, mStr] = selectedMonth.split('-');
+  const selYear = Number(yStr);
+  const selMonthIndex = Number(mStr) - 1;
+
+  const buckets: Array<{ month: string; label: string; monthStart: Date; monthEnd: Date }> = [];
+  for (let offset = -5; offset <= 0; offset += 1) {
+    const start = new Date(Date.UTC(selYear, selMonthIndex + offset, 1, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(selYear, selMonthIndex + offset + 1, 1, 0, 0, 0, 0));
+    const y = start.getUTCFullYear();
+    const mIdx = start.getUTCMonth();
+    const mKey = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
+    buckets.push({
+      month: mKey,
+      label: `${PNL_MONTH_NAMES[mIdx]} '${String(y).slice(-2)}`,
+      monthStart: start,
+      monthEnd: end,
+    });
+  }
+
+  return {
+    selectedMonth,
+    previousMonth: buckets[buckets.length - 2].month,
+    windowStart: buckets[0].monthStart,
+    windowEnd: buckets[buckets.length - 1].monthEnd,
+    buckets,
+  };
+}
+
+export interface ProfitLossMonthlyBucket {
+  month: string;
+  label: string;
+  incoming: {
+    membershipRevenueInPaise: number;
+    ptRevenueInPaise: number;
+    posSalesInPaise: number;
+    totalIncomingInPaise: number;
+  };
+  outgoing: {
+    operatingExpensesInPaise: number;
+    trainerPayoutsInPaise: number;
+    posCogsInPaise: number;
+    totalOutgoingInPaise: number;
+  };
+  netProfitInPaise: number;
+  profitMarginPercent: number;
+}
+
+export function computeMonthlyProfitLossReport(params: {
+  selectedMonth: string;
+  previousMonth: string;
+  buckets: Array<{ month: string; label: string; monthStart: Date; monthEnd: Date }>;
+  payments: Array<{
+    amount: number;
+    amountInPaise?: number | null;
+    paymentDate: Date | string;
+    invoice?: { subscriptionId?: string | null } | null;
+  }>;
+  subscriptions: Array<{
+    id: string;
+    startDate: Date | string;
+    paymentStatus: string;
+    balanceAmount: number;
+    plan?: { price: number; priceInPaise?: number | null } | null;
+  }>;
+  ptAssignments: Array<{
+    trainerId: string;
+    packageFeeInPaise: number;
+    startDate: Date | string;
+  }>;
+  posSales: Array<{
+    totalInPaise: number;
+    totalCogsInPaise: number;
+    soldAt: Date | string;
+  }>;
+  expenses: Array<{
+    category: string;
+    amount: number;
+    amountInPaise?: number | null;
+    date: Date | string;
+  }>;
+  trainers: Array<{
+    id: string;
+    branchId?: string | null;
+    name: string;
+    commissionModel: string;
+    commissionRate: number;
+    sessionRateInPaise?: number;
+    baseSalaryInPaise: number;
+    status: string;
+    joinedAt: Date | string;
+  }>;
+  completedPtSessions: Array<{
+    trainerId: string;
+    sessionDate: Date | string;
+  }>;
+  trainerPayouts: Array<{
+    id: string;
+    trainerId: string;
+    month: string;
+    baseSalaryInPaise: number;
+    sessionsCompleted: number;
+    commissionEarnedInPaise: number;
+    totalPayableInPaise: number;
+    status: string;
+    paidAt?: Date | null;
+    paymentMethod?: string | null;
+    notes?: string | null;
+  }>;
+}) {
+  const bucketMap = new Map<
+    string,
+    {
+      month: string;
+      label: string;
+      membershipRevenueInPaise: number;
+      ptRevenueInPaise: number;
+      posSalesInPaise: number;
+      operatingExpensesInPaise: number;
+      trainerPayoutsInPaise: number;
+      posCogsInPaise: number;
+    }
+  >();
+
+  for (const b of params.buckets) {
+    bucketMap.set(b.month, {
+      month: b.month,
+      label: b.label,
+      membershipRevenueInPaise: 0,
+      ptRevenueInPaise: 0,
+      posSalesInPaise: 0,
+      operatingExpensesInPaise: 0,
+      trainerPayoutsInPaise: 0,
+      posCogsInPaise: 0,
+    });
+  }
+
+  // 1. Membership Revenue: sum captured/completed Payment rows + non-duplicated Subscriptions
+  const paidSubIds = new Set<string>();
+  for (const p of params.payments) {
+    if (p.invoice?.subscriptionId) {
+      paidSubIds.add(p.invoice.subscriptionId);
+    }
+    const mKey = toUtcMonthKey(p.paymentDate);
+    const bucket = bucketMap.get(mKey);
+    if (!bucket) continue;
+    const paise =
+      typeof p.amountInPaise === 'number'
+        ? Math.trunc(p.amountInPaise)
+        : Math.round(Number(p.amount || 0) * 100);
+    bucket.membershipRevenueInPaise += Math.max(0, paise);
+  }
+
+  for (const sub of params.subscriptions) {
+    if (paidSubIds.has(sub.id)) continue;
+    const mKey = toUtcMonthKey(sub.startDate);
+    const bucket = bucketMap.get(mKey);
+    if (!bucket) continue;
+    const collectedRupees = computeCollectedAmount(sub);
+    bucket.membershipRevenueInPaise += Math.max(0, Math.round(collectedRupees * 100));
+  }
+
+  // 2. PT Package Revenue + aggregate per-trainer PT revenue in each month
+  const ptAssignByMonthTrainer = new Map<string, { revenue: number; count: number }>();
+  for (const assign of params.ptAssignments) {
+    const mKey = toUtcMonthKey(assign.startDate);
+    const bucket = bucketMap.get(mKey);
+    const fee = Math.max(0, Math.trunc(assign.packageFeeInPaise || 0));
+    if (bucket) {
+      bucket.ptRevenueInPaise += fee;
+    }
+    const key = `${mKey}:${assign.trainerId}`;
+    const curr = ptAssignByMonthTrainer.get(key) ?? { revenue: 0, count: 0 };
+    curr.revenue += fee;
+    curr.count += 1;
+    ptAssignByMonthTrainer.set(key, curr);
+  }
+
+  // 3. POS Sales Revenue & COGS
+  for (const sale of params.posSales) {
+    const mKey = toUtcMonthKey(sale.soldAt);
+    const bucket = bucketMap.get(mKey);
+    if (!bucket) continue;
+    bucket.posSalesInPaise += Math.max(0, Math.trunc(sale.totalInPaise || 0));
+    bucket.posCogsInPaise += Math.max(0, Math.trunc(sale.totalCogsInPaise || 0));
+  }
+
+  // 4. Operating Expenses + Selected Month Category Breakdown
+  const expenseCategoryTotals = new Map<string, number>();
+  for (const exp of params.expenses) {
+    const mKey = toUtcMonthKey(exp.date);
+    const bucket = bucketMap.get(mKey);
+    const paise =
+      typeof exp.amountInPaise === 'number'
+        ? Math.max(0, Math.trunc(exp.amountInPaise))
+        : Math.max(0, Math.round(Number(exp.amount || 0) * 100));
+    if (bucket) {
+      bucket.operatingExpensesInPaise += paise;
+    }
+    if (mKey === params.selectedMonth && paise > 0) {
+      const catLabel = normalizeExpenseCategoryLabel(exp.category);
+      expenseCategoryTotals.set(catLabel, (expenseCategoryTotals.get(catLabel) ?? 0) + paise);
+    }
+  }
+
+  // 5. Trainer Salaries & Commissions per month via unified FinOps commission engine
+  const ptSessionsByMonthTrainer = new Map<string, number>();
+  for (const sess of params.completedPtSessions) {
+    const key = `${toUtcMonthKey(sess.sessionDate)}:${sess.trainerId}`;
+    ptSessionsByMonthTrainer.set(key, (ptSessionsByMonthTrainer.get(key) ?? 0) + 1);
+  }
+
+  const payoutByMonthTrainer = new Map<string, (typeof params.trainerPayouts)[number]>();
+  for (const payout of params.trainerPayouts) {
+    payoutByMonthTrainer.set(`${payout.month}:${payout.trainerId}`, payout);
+  }
+
+  for (const b of params.buckets) {
+    const bucket = bucketMap.get(b.month)!;
+    for (const trainer of params.trainers) {
+      const key = `${b.month}:${trainer.id}`;
+      const existingPayout = payoutByMonthTrainer.get(key) ?? null;
+      const assignAgg = ptAssignByMonthTrainer.get(key) ?? { revenue: 0, count: 0 };
+      const sessionsCompleted = ptSessionsByMonthTrainer.get(key) ?? 0;
+
+      if (!existingPayout) {
+        const joinedMonth = toUtcMonthKey(trainer.joinedAt);
+        const hasActivity = assignAgg.count > 0 || sessionsCompleted > 0;
+        if (trainer.status !== 'ACTIVE' && !hasActivity) continue;
+        if (joinedMonth > b.month && !hasActivity) continue;
+      }
+
+      const commissionEntry = computeTrainerMonthlyCommission({
+        trainer,
+        month: b.month,
+        ptRevenueInPaise: assignAgg.revenue,
+        ptPackagesCount: assignAgg.count,
+        sessionsCompleted,
+        existingPayout,
+      });
+
+      bucket.trainerPayoutsInPaise += Math.max(0, Math.trunc(commissionEntry.totalPayableInPaise || 0));
+    }
+  }
+
+  const trend: ProfitLossMonthlyBucket[] = params.buckets.map((b) => {
+    const raw = bucketMap.get(b.month)!;
+    const totalIncomingInPaise =
+      raw.membershipRevenueInPaise + raw.ptRevenueInPaise + raw.posSalesInPaise;
+    const totalOutgoingInPaise =
+      raw.operatingExpensesInPaise + raw.trainerPayoutsInPaise + raw.posCogsInPaise;
+    const netProfitInPaise = totalIncomingInPaise - totalOutgoingInPaise;
+    const profitMarginPercent =
+      totalIncomingInPaise > 0
+        ? Math.round((netProfitInPaise / totalIncomingInPaise) * 1000) / 10
+        : 0;
+
+    return {
+      month: raw.month,
+      label: raw.label,
+      incoming: {
+        membershipRevenueInPaise: raw.membershipRevenueInPaise,
+        ptRevenueInPaise: raw.ptRevenueInPaise,
+        posSalesInPaise: raw.posSalesInPaise,
+        totalIncomingInPaise,
+      },
+      outgoing: {
+        operatingExpensesInPaise: raw.operatingExpensesInPaise,
+        trainerPayoutsInPaise: raw.trainerPayoutsInPaise,
+        posCogsInPaise: raw.posCogsInPaise,
+        totalOutgoingInPaise,
+      },
+      netProfitInPaise,
+      profitMarginPercent,
+    };
+  });
+
+  const current = trend[trend.length - 1];
+  const prev = trend[trend.length - 2];
+
+  const netProfitDeltaInPaise = current.netProfitInPaise - prev.netProfitInPaise;
+  const netProfitDeltaPercent =
+    prev.netProfitInPaise !== 0
+      ? Math.round((netProfitDeltaInPaise / Math.abs(prev.netProfitInPaise)) * 1000) / 10
+      : null;
+
+  const totalOpEx = current.outgoing.operatingExpensesInPaise;
+  const expenseBreakdown = Array.from(expenseCategoryTotals.entries())
+    .map(([category, amountInPaise]) => ({
+      category,
+      amountInPaise,
+      percentOfTotal: totalOpEx > 0 ? Math.round((amountInPaise / totalOpEx) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.amountInPaise - a.amountInPaise);
+
+  return {
+    month: params.selectedMonth,
+    previousMonth: params.previousMonth,
+    incoming: current.incoming,
+    outgoing: current.outgoing,
+    netProfitInPaise: current.netProfitInPaise,
+    profitMarginPercent: current.profitMarginPercent,
+    comparison: {
+      previousTotalIncomingInPaise: prev.incoming.totalIncomingInPaise,
+      previousTotalOutgoingInPaise: prev.outgoing.totalOutgoingInPaise,
+      previousNetProfitInPaise: prev.netProfitInPaise,
+      netProfitDeltaInPaise,
+      netProfitDeltaPercent,
+    },
+    expenseBreakdown,
+    trend,
+  };
+}
 
 const formatLocalDateKey = (date: Date) => {
   const y = date.getFullYear();
@@ -22,34 +385,39 @@ export class AnalyticsService {
       return { data: cached, cached: true };
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const { startOfDay: today } = getStudioDayBounds(new Date());
 
-    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    const sevenDaysFromNow = new Date(today);
-    sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
-    const fourteenDaysAgo = new Date(today);
-    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+    const firstDayOfMonth = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 0, 0, 0, 0)
+    );
+    const sevenDaysFromNow = new Date(today.getTime() + 7 * 86_400_000);
+    const fourteenDaysAgo = new Date(today.getTime() - 14 * 86_400_000);
     const revenueWindowStart = firstDayOfMonth < fourteenDaysAgo ? firstDayOfMonth : fourteenDaysAgo;
 
     const [
-      activeMembersData,
-      checkInsCount,
-      newMembersData,
-      windowSubscriptions,
-      recentCheckIns,
-      expiringSubs,
-      expiredSubs,
-      allMembersWithDob,
-      recentSubsList,
-      pendingSubs,
-    ] = await this.repo.fetchDashboardInputs({
-      branchId,
-      today,
-      firstDayOfMonth,
-      sevenDaysFromNow,
-      revenueWindowStart,
-    });
+      [
+        activeMembersData,
+        checkInsCount,
+        newMembersData,
+        windowSubscriptions,
+        recentCheckIns,
+        expiringSubs,
+        expiredSubs,
+        allMembersWithDob,
+        recentSubsList,
+        pendingSubs,
+      ],
+      operationalAnalytics,
+    ] = await Promise.all([
+      this.repo.fetchDashboardInputs({
+        branchId,
+        today,
+        firstDayOfMonth,
+        sevenDaysFromNow,
+        revenueWindowStart,
+      }),
+      this.getOperationalAnalytics(branchId).catch(() => null),
+    ]);
 
     const revenueMap: Record<string, number> = {};
     for (let i = 13; i >= 0; i--) {
@@ -189,7 +557,7 @@ export class AnalyticsService {
       expiringMembersList,
       expiredMembersList,
       branchId: branchId ?? 'all',
-      operationalAnalytics: await this.getOperationalAnalytics(branchId).catch(() => null),
+      operationalAnalytics,
     };
 
     memoryCache.set(cacheKey, dashboardData, 30);
@@ -204,19 +572,22 @@ export class AnalyticsService {
     }
 
     const now = new Date();
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
+    const { startOfDay: today } = getStudioDayBounds(now);
 
-    const thirtyDaysAgo = new Date(today);
-    thirtyDaysAgo.setDate(today.getDate() - 29);
+    const thirtyDaysAgo = new Date(today.getTime() - 29 * 86_400_000);
+    const sixDaysAgo = new Date(today.getTime() - 6 * 86_400_000);
+    const firstDayOfMonth = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)
+    );
 
-    const sixDaysAgo = new Date(today);
-    sixDaysAgo.setDate(today.getDate() - 6);
-
-    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-
-    const [allSubs, activeMembersProfiles, visits30d, last7DaysVisits] =
-      await this.repo.fetchReportsInputs({ branchId, now, thirtyDaysAgo, sixDaysAgo });
+    const [allSubs, activeMembersProfiles, visits30d, last7DaysVisits, thisMonthSubs] =
+      await this.repo.fetchReportsInputs({
+        branchId,
+        now,
+        firstDayOfMonth,
+        thirtyDaysAgo,
+        sixDaysAgo,
+      });
 
     const dailyRevenueMap: Record<string, number> = {};
     for (let i = 6; i >= 0; i--) {
@@ -282,7 +653,6 @@ export class AnalyticsService {
     let revenue30d = 0;
     let revenueThisMonth = 0;
     const paymentMap: Record<string, number> = {};
-    const thisMonthPaymentsDesc: any[] = [];
 
     for (let i = 0; i < allSubs.length; i++) {
       const sub = allSubs[i];
@@ -314,30 +684,32 @@ export class AnalyticsService {
 
       if (sub.createdAt >= firstDayOfMonth) {
         revenueThisMonth += paid;
-        const price = sub.plan?.price || 0;
-        thisMonthPaymentsDesc.push({
-          id: sub.id,
-          memberId: sub.member?.memberId || '',
-          memberName:
-            `${sub.member?.user?.firstName || ''} ${sub.member?.user?.lastName || ''}`.trim() ||
-            'Unknown Member',
-          email: sub.member?.user?.email || '',
-          phone: sub.member?.user?.phone || '',
-          planName: sub.plan?.name || 'Membership Plan',
-          planPrice: price,
-          amountPaid: paid,
-          balanceAmount: sub.balanceAmount || 0,
-          paymentStatus: sub.paymentStatus,
-          paymentMethod: sub.paymentMethod || 'CASH',
-          status: sub.status,
-          startDate: sub.startDate,
-          endDate: sub.endDate,
-          createdAt: sub.createdAt,
-        });
       }
     }
 
-    thisMonthPaymentsDesc.reverse();
+    const thisMonthPaymentsDesc: any[] = (thisMonthSubs ?? []).map((sub: any) => {
+      const paid = computeCollectedAmount(sub);
+      const price = sub.plan?.price || 0;
+      return {
+        id: sub.id,
+        memberId: sub.member?.memberId || '',
+        memberName:
+          `${sub.member?.user?.firstName || ''} ${sub.member?.user?.lastName || ''}`.trim() ||
+          'Unknown Member',
+        email: sub.member?.user?.email || '',
+        phone: sub.member?.user?.phone || '',
+        planName: sub.plan?.name || 'Membership Plan',
+        planPrice: price,
+        amountPaid: paid,
+        balanceAmount: sub.balanceAmount || 0,
+        paymentStatus: sub.paymentStatus,
+        paymentMethod: sub.paymentMethod || 'CASH',
+        status: sub.status,
+        startDate: sub.startDate,
+        endDate: sub.endDate,
+        createdAt: sub.createdAt,
+      };
+    });
 
     let male = 0;
     let female = 0;
@@ -703,6 +1075,38 @@ export class AnalyticsService {
 
     memoryCache.set(cacheKey, analyticsPayload, 30);
     return analyticsPayload;
+  }
+
+  async getMonthlyProfitLoss(monthParam?: string | null, branchId?: string | null) {
+    const window = buildSixMonthWindow(monthParam);
+    const [
+      payments,
+      subscriptions,
+      ptAssignments,
+      posSales,
+      expenses,
+      trainers,
+      completedPtSessions,
+      trainerPayouts,
+    ] = await this.repo.fetchProfitLossInputs({
+      branchId,
+      windowStart: window.windowStart,
+      windowEnd: window.windowEnd,
+    });
+
+    return computeMonthlyProfitLossReport({
+      selectedMonth: window.selectedMonth,
+      previousMonth: window.previousMonth,
+      buckets: window.buckets,
+      payments,
+      subscriptions,
+      ptAssignments,
+      posSales,
+      expenses,
+      trainers,
+      completedPtSessions,
+      trainerPayouts,
+    });
   }
 }
 

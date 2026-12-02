@@ -114,11 +114,12 @@ export default function LoginPage() {
             queryKey: ["dashboardStats", nextBranch],
             queryFn: fetchDashboardStats,
           });
+        } else {
+          void queryClient.prefetchQuery({
+            queryKey: ["members", nextBranch],
+            queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
+          });
         }
-        void queryClient.prefetchQuery({
-          queryKey: ["members", nextBranch],
-          queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
-        });
         router.push(data.data.user.role === "TRAINER" ? "/admin/members" : "/admin/dashboard");
       }
     },
@@ -140,7 +141,7 @@ export default function LoginPage() {
       ref={stageRef}
       onMouseMove={handleStageMouseMove}
       onMouseLeave={handleStageMouseLeave}
-      className="relative min-h-screen w-full overflow-hidden bg-[#0A0A0C] text-[#F5F5F7] grid grid-cols-1 lg:grid-cols-12"
+      className="relative min-h-screen w-full overflow-hidden bg-transparent text-[#F5F5F7] grid grid-cols-1 lg:grid-cols-12"
     >
       {/* Background Immersive Gym Stage (Full-bleed on mobile behind card, 7 cols asymmetric visual left on desktop) */}
       <div className="absolute inset-0 lg:relative lg:col-span-7 overflow-hidden">
@@ -150,7 +151,7 @@ export default function LoginPage() {
           className="absolute inset-[-32px] will-change-transform"
         >
           <Image
-            src="/gym-hero.jpg"
+            src="/gym-hero.webp"
             alt="Lakzee Fitness Obsidian strength floor and calibrated barbell rack"
             fill
             preload
@@ -299,7 +300,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Column: Floating Glassmorphic Auth Card */}
-      <div className="relative z-20 lg:col-span-5 flex flex-col justify-center items-center px-4 py-10 sm:px-8 lg:px-10 xl:px-14 bg-transparent lg:bg-[#0A0A0C]">
+      <div className="relative z-20 lg:col-span-5 flex flex-col justify-center items-center px-4 py-10 sm:px-8 lg:px-10 xl:px-14 bg-transparent lg:bg-[#0A0A0C]/60">
         {/* Subtle Golden Radial Ambient Glow on Auth Edge */}
         <div
           aria-hidden="true"

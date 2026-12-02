@@ -137,6 +137,9 @@ export const CACHE_KEYS = {
   GYM_SETTINGS: 'gym_settings',
   MEMBERS_LIST: 'members_list',
   BRANCHES_LIST: 'branches_list',
+  TRAINERS_LIST: 'trainers_list',
+  PRODUCTS_LIST: 'products_list',
+  ATTENDANCE_TODAY: 'attendance_today',
   SUBSCRIPTIONS_EXPIRY_SYNC: 'subscriptions_expiry_synced_at',
   AUTH_USER_PREFIX: 'auth_user:',
   OPERATIONAL_ANALYTICS: 'operational_analytics',
@@ -151,6 +154,9 @@ export type CacheScope =
   | 'settings'
   | 'members'
   | 'branches'
+  | 'trainers'
+  | 'products'
+  | 'attendance'
   | `auth:${string}`;
 
 function invalidateBaseAndBranch(baseKey: string, branchId?: string | null): void {
@@ -188,6 +194,20 @@ export function invalidateTenantCacheScopes(
         break;
       case 'branches':
         memoryCache.deletePrefix(CACHE_KEYS.BRANCHES_LIST);
+        break;
+      case 'trainers':
+        invalidateBaseAndBranch(CACHE_KEYS.TRAINERS_LIST, branchId);
+        break;
+      case 'products':
+        invalidateBaseAndBranch(CACHE_KEYS.PRODUCTS_LIST, branchId);
+        break;
+      case 'attendance':
+        if (branchId) {
+          memoryCache.deletePrefix(scopedCacheKey(CACHE_KEYS.ATTENDANCE_TODAY, branchId));
+          memoryCache.deletePrefix(scopedCacheKey(CACHE_KEYS.ATTENDANCE_TODAY, 'all'));
+        } else {
+          memoryCache.deletePrefix(CACHE_KEYS.ATTENDANCE_TODAY);
+        }
         break;
       case 'members':
         if (branchId) {

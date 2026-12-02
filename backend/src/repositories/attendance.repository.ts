@@ -91,6 +91,7 @@ export class AttendanceRepository {
           branchId: branchId ?? PRIMARY_BRANCH_ID,
           memberId: memberProfileId,
           date: now,
+          checkIn: now,
         },
       });
     });

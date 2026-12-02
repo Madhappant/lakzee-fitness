@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React, { useState, useMemo } from "react";
-import exercisesData from "@/data/exercises.json";
+import React, { useEffect, useMemo, useState } from "react";
 import { Search, X, Dumbbell, ChevronRight, Play, Check, Info } from "lucide-react";
+
+let cachedExercisesCatalog: ExerciseItem[] | null = null;
 
 interface ExerciseItem {
   id: string;
@@ -53,7 +54,20 @@ export default function ExerciseLibraryModal({
   const [repsValue, setRepsValue] = useState("10-12");
   const [dayToAssign, setDayToAssign] = useState(targetDay);
 
-  const exercises = exercisesData as ExerciseItem[];
+  const [exercises, setExercises] = useState<ExerciseItem[]>(() => cachedExercisesCatalog ?? []);
+
+  useEffect(() => {
+    if (!isOpen || cachedExercisesCatalog) return;
+    let active = true;
+    void import("@/data/exercises.json").then((mod) => {
+      const list = (mod.default ?? mod) as ExerciseItem[];
+      cachedExercisesCatalog = list;
+      if (active) setExercises(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   // Body parts list
   const bodyParts = useMemo(() => {

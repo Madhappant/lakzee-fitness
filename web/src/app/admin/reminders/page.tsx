@@ -333,16 +333,16 @@ export default function RemindersPage() {
                       <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
                           isSent
-                            ? "bg-[#DBA12C]/15 text-[#F2C14E] border-[#DBA12C]/35"
+                            ? "bg-[#22C55E]/[0.14] text-[#22C55E] border-[#22C55E]/30"
                             : isFailed
-                              ? "bg-secondary text-foreground border-foreground/40"
-                              : "bg-secondary/50 text-muted-foreground border-border"
+                              ? "bg-[#EF4444]/[0.14] text-[#EF4444] border-[#EF4444]/30"
+                              : "bg-[#FACC15]/[0.15] text-[#FACC15] border-[#FACC15]/[0.35]"
                         }`}
                       >
                         {isSent ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#DBA12C]" aria-hidden="true" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" aria-hidden="true" />
                         ) : isFailed ? (
-                          <ShieldAlert className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
+                          <ShieldAlert className="w-3.5 h-3.5 text-[#EF4444]" aria-hidden="true" />
                         ) : null}
                         {log.status}
                       </span>

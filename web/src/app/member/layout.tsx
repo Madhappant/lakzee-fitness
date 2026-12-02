@@ -123,7 +123,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
   if (!isClient || !user) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative transition-colors duration-300 theme-adaptive">
+    <div className="min-h-screen bg-transparent text-foreground relative transition-colors duration-300 theme-adaptive">
       {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
         <div 

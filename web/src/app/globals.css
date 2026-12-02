@@ -115,7 +115,7 @@
     max-width: 100%;
   }
   body {
-    @apply bg-background text-foreground transition-colors duration-200 overflow-x-hidden;
+    @apply bg-transparent text-foreground transition-colors duration-200 overflow-x-hidden;
     font-family: var(--font-body), sans-serif;
     width: 100%;
     max-width: 100%;
@@ -136,8 +136,8 @@
   .glass-panel,
   .dark .glass-panel {
     background: rgba(18, 18, 22, 0.56);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
     border: 1px solid rgba(245, 245, 247, 0.14);
     box-shadow:
       0 12px 40px rgba(0, 0, 0, 0.4),
@@ -154,8 +154,8 @@
       rgba(22, 22, 28, 0.74) 0%,
       rgba(10, 10, 14, 0.84) 100%
     );
-    -webkit-backdrop-filter: blur(26px) saturate(190%);
-    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
     border: 1px solid rgba(245, 245, 247, 0.18);
     box-shadow:
       0 20px 56px rgba(0, 0, 0, 0.55),
@@ -167,8 +167,8 @@
   html.light .theme-adaptive .glass-card,
   html.light .theme-adaptive .glass-panel {
     background: rgba(245, 245, 247, 0.78);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
     border: 1px solid rgba(10, 10, 12, 0.12);
     box-shadow:
       0 12px 36px rgba(10, 10, 12, 0.08),
@@ -222,7 +222,129 @@
   }
 }
 
+/* 60fps GPU-Composited Ambient Motion Graphics Layer */
+@keyframes ambientDriftOne {
+  0% {
+    transform: translate3d(-10%, -8%, 0) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(14%, 10%, 0) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-4%, 18%, 0) scale(0.95);
+    opacity: 0.88;
+  }
+}
+
+@keyframes ambientDriftTwo {
+  0% {
+    transform: translate3d(12%, 8%, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-16%, -6%, 0) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(6%, -14%, 0) scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+@keyframes ambientDriftThree {
+  0% {
+    transform: translate3d(0%, 10%, 0) scale(0.96);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(-12%, -12%, 0) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(14%, 4%, 0) scale(1.02);
+    opacity: 0.86;
+  }
+}
+
+.ambient-dot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(245, 245, 247, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+}
+
+html.light .ambient-dot-grid {
+  background-image: radial-gradient(rgba(10, 10, 12, 0.065) 1px, transparent 1px);
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.ambient-orb-gold-primary {
+  top: -18%;
+  left: -10%;
+  width: clamp(380px, 60vw, 820px);
+  height: clamp(380px, 60vw, 820px);
+  background: radial-gradient(
+    circle,
+    rgba(219, 161, 44, 0.115) 0%,
+    rgba(219, 161, 44, 0.045) 42%,
+    rgba(219, 161, 44, 0) 72%
+  );
+  animation: ambientDriftOne 26s ease-in-out infinite alternate;
+}
+
+.ambient-orb-chalk {
+  bottom: -22%;
+  right: -12%;
+  width: clamp(340px, 52vw, 720px);
+  height: clamp(340px, 52vw, 720px);
+  background: radial-gradient(
+    circle,
+    rgba(245, 245, 247, 0.055) 0%,
+    rgba(245, 245, 247, 0.02) 45%,
+    rgba(245, 245, 247, 0) 72%
+  );
+  animation: ambientDriftTwo 32s ease-in-out infinite alternate;
+}
+
+.ambient-orb-gold-secondary {
+  top: 28%;
+  right: 12%;
+  width: clamp(280px, 44vw, 620px);
+  height: clamp(280px, 44vw, 620px);
+  background: radial-gradient(
+    circle,
+    rgba(242, 193, 78, 0.085) 0%,
+    rgba(219, 161, 44, 0.03) 45%,
+    rgba(219, 161, 44, 0) 74%
+  );
+  animation: ambientDriftThree 22s ease-in-out infinite alternate;
+}
+
+html.light .ambient-orb-chalk {
+  background: radial-gradient(
+    circle,
+    rgba(10, 10, 12, 0.035) 0%,
+    rgba(10, 10, 12, 0.01) 45%,
+    rgba(10, 10, 12, 0) 72%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ambient-orb {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0.75 !important;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

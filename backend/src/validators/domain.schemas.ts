@@ -78,6 +78,8 @@ export const createMemberBodySchema = z.object({
   notificationsEnabled: booleanInputSchema.optional(),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
   dob: z.string().optional(),
+  heightCm: z
+    .preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().finite().min(50).max(280).optional()),
   bloodGroup: z.string().trim().optional(),
   address: z.string().trim().optional(),
   emergencyContact: z.string().trim().optional(),
@@ -107,6 +109,13 @@ export const updateMemberBodySchema = z.object({
   password: z.string().min(6).optional(),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
   dob: z.string().optional(),
+  heightCm: z
+    .union([
+      z.literal('').transform(() => null),
+      z.null(),
+      z.coerce.number().finite().min(50).max(280),
+    ])
+    .optional(),
   bloodGroup: z.string().trim().optional(),
   address: z.string().trim().optional(),
   emergencyContact: z.string().trim().optional(),
@@ -156,20 +165,83 @@ export const updateSubscriptionBodySchema = z.object({
   ),
 });
 
-export const createExpenseBodySchema = z.object({
+export const EXPENSE_CATEGORIES = [
+  'Rent',
+  'Electricity & Water',
+  'Equipment Maintenance',
+  'Marketing',
+  'Cleaning & Supplies',
+  'Software & Internet',
+  'Other',
+  // Legacy uppercase enum values preserved for backwards compatibility
+  'SALARY',
+  'MAINTENANCE',
+  'RENT',
+  'WATER',
+  'ELECTRICITY',
+  'CLEANING',
+  'OTHER',
+] as const;
+
+const expenseBaseFields = z.object({
   title: z.string().trim().min(1, 'Title is required').max(150),
-  category: z.enum(['SALARY', 'MAINTENANCE', 'RENT', 'WATER', 'ELECTRICITY', 'CLEANING', 'OTHER']).default('OTHER'),
-  amount: z.coerce.number().finite().min(0, 'Amount must be positive'),
+  category: z.enum(EXPENSE_CATEGORIES).default('Other'),
+  amount: z.coerce.number().finite().min(0, 'Amount must be non-negative').optional(),
+  amountInPaise: z.coerce.number().int().min(0, 'Amount must be non-negative').max(500_000_000).optional(),
   date: z.string().refine((s) => !s || !isNaN(Date.parse(s)), 'Invalid date').optional(),
-  paymentMethod: z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CREDIT_CARD']).default('CASH'),
+  expenseDate: z.string().refine((s) => !s || !isNaN(Date.parse(s)), 'Invalid expenseDate').optional(),
+  paymentMethod: z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CREDIT_CARD', 'CARD']).default('CASH'),
+  isRecurring: booleanInputSchema.default(false),
   notes: z.string().trim().max(1000).optional(),
 });
 
-export const updateExpenseBodySchema = createExpenseBodySchema.partial();
+export const createExpenseBodySchema = expenseBaseFields.refine(
+  (data) => data.amount !== undefined || data.amountInPaise !== undefined,
+  {
+    message: 'Amount or amountInPaise is required',
+    path: ['amount'],
+  }
+);
+
+export const updateExpenseBodySchema = expenseBaseFields.partial();
+
+export const expenseListQuerySchema = z.object({
+  month: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine(
+      (val) => !val || /^\d{4}-(0[1-9]|1[0-2])$/.test(val) || /^(0?[1-9]|1[0-2])$/.test(val),
+      { message: 'month must use YYYY-MM or 1-12 format' }
+    ),
+  year: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.coerce.number().int().min(2000).max(2100).optional()),
+  category: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(80).optional()),
+});
 
 // --- Attendance ---
-export const attendanceScanBodySchema = z.object({
-  lakzeeId: z.string().trim().min(1, 'Member ID or QR code is required'),
+export const attendanceScanBodySchema = z
+  .object({
+    lakzeeId: z.string().trim().min(1).max(300).optional(),
+    qrToken: z.string().trim().min(1).max(300).optional(),
+    memberId: z.string().trim().min(1).max(300).optional(),
+    identifier: z.string().trim().min(1).max(300).optional(),
+  })
+  .refine(
+    (data) => Boolean(data.lakzeeId || data.qrToken || data.memberId || data.identifier),
+    {
+      message: 'Member ID or QR code is required',
+      path: ['lakzeeId'],
+    }
+  );
+
+export const attendanceListQuerySchema = z.object({
+  start: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), { message: 'Invalid start date' }),
+  end: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), { message: 'Invalid end date' }),
+  tzOffset: z.coerce.number().int().min(-840).max(840).optional(),
 });
 
 // --- Diet & Workout Routines ---
@@ -292,4 +364,382 @@ export const clientTelemetryBodySchema = z.object({
   message: z.string().trim().max(500).optional(),
   stack: z.string().max(4000).optional(),
   componentStack: z.string().max(2000).optional(),
+});
+
+// --- Exercises & Member Workout Assignments ---
+export const exerciseMuscleGroupEnum = z.enum([
+  'Chest',
+  'Back',
+  'Legs',
+  'Shoulders',
+  'Biceps',
+  'Triceps',
+  'Core',
+  'Full Body',
+]);
+
+export const exerciseEquipmentEnum = z.enum([
+  'Barbell',
+  'Dumbbell',
+  'Cable',
+  'Machine',
+  'Bodyweight',
+  'Kettlebell',
+]);
+
+export const exerciseEraEnum = z.enum([
+  'Classic Foundational',
+  'Golden Era',
+  'Modern Biomechanical',
+  'Modern Functional',
+]);
+
+export const exerciseDifficultyEnum = z.enum([
+  'Beginner',
+  'Intermediate',
+  'Advanced',
+]);
+
+export const exerciseQuerySchema = z.object({
+  muscleGroup: exerciseMuscleGroupEnum.optional(),
+  equipment: exerciseEquipmentEnum.optional(),
+  era: exerciseEraEnum.optional(),
+  search: z.string().trim().max(120).optional(),
+});
+
+export const createExerciseBodySchema = z.object({
+  name: z.string().trim().min(2, 'Exercise name is required').max(120),
+  muscleGroup: exerciseMuscleGroupEnum,
+  equipment: exerciseEquipmentEnum,
+  era: exerciseEraEnum,
+  difficulty: exerciseDifficultyEnum.default('Intermediate'),
+  defaultSets: z.coerce.number().int().min(1).max(20).default(3),
+  defaultReps: z.string().trim().min(1, 'Default reps required').max(40),
+  formCue: z.string().trim().min(4, 'Form cue is required').max(500),
+});
+
+export const memberWorkoutDayExerciseSchema = z.object({
+  exerciseId: z.string().trim().min(1, 'Exercise ID is required'),
+  sets: z.coerce.number().int().min(1).max(20),
+  reps: z.string().trim().min(1, 'Reps required').max(40),
+  restSeconds: z.coerce.number().int().min(0).max(900).optional(),
+  notes: z.string().trim().max(300).optional(),
+});
+
+export const memberWorkoutDaySchema = z.object({
+  dayName: z.string().trim().min(1, 'Day name is required').max(60),
+  exercises: z.array(memberWorkoutDayExerciseSchema).max(30),
+});
+
+export const putMemberWorkoutBodySchema = z.object({
+  planTitle: z.string().trim().min(2, 'Plan title is required').max(120),
+  assignedDays: z.array(memberWorkoutDaySchema).min(1, 'At least one workout day is required').max(14),
+});
+
+// --- Body Progress Tracker & Measurement Analytics ---
+const optionalFiniteMetric = (min: number, max: number, label: string) =>
+  z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : v),
+    z.coerce
+      .number()
+      .finite()
+      .min(min, `${label} must be at least ${min}`)
+      .max(max, `${label} must be at most ${max}`)
+      .optional()
+  );
+
+export const logBodyProgressBodySchema = z.object({
+  recordedAt: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'recordedAt must be a valid date',
+    }),
+  weightKg: z.coerce
+    .number()
+    .finite()
+    .min(20, 'Weight must be at least 20 kg')
+    .max(350, 'Weight must be at most 350 kg'),
+  bodyFatPercent: optionalFiniteMetric(3, 60, 'Body fat %'),
+  chestCm: optionalFiniteMetric(30, 250, 'Chest (cm)'),
+  armCm: optionalFiniteMetric(12, 100, 'Arm (cm)'),
+  waistCm: optionalFiniteMetric(35, 250, 'Waist (cm)'),
+  heightCm: optionalFiniteMetric(50, 280, 'Height (cm)'),
+  notes: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(500).optional()),
+});
+
+// --- Nutrition Food Library & Member Diet Charts ---
+export const foodCategoryEnum = z.enum([
+  'Protein',
+  'Carbs',
+  'Healthy Fats',
+  'Vegetables',
+  'Supplements',
+  'Beverages',
+]);
+
+export const foodDietTypeEnum = z.enum([
+  'Veg',
+  'Eggetarian',
+  'Non-Veg',
+  'Vegan',
+]);
+
+export const dietGoalEnum = z.enum([
+  'Bulking',
+  'Cutting',
+  'Maintenance',
+  'Body Recomp',
+]);
+
+export const foodQuerySchema = z.object({
+  category: foodCategoryEnum.optional(),
+  dietType: foodDietTypeEnum.optional(),
+  search: z.string().trim().max(120).optional(),
+});
+
+export const createFoodBodySchema = z.object({
+  name: z.string().trim().min(2, 'Food name is required').max(120),
+  category: foodCategoryEnum,
+  servingSize: z.string().trim().min(1, 'Serving size is required').max(60),
+  calories: z.coerce.number().finite().min(0, 'Calories cannot be negative').max(3000),
+  proteinG: z.coerce.number().finite().min(0, 'Protein cannot be negative').max(300),
+  carbsG: z.coerce.number().finite().min(0, 'Carbs cannot be negative').max(400),
+  fatsG: z.coerce.number().finite().min(0, 'Fats cannot be negative').max(300),
+  dietType: foodDietTypeEnum,
+});
+
+export const dietMealItemInputSchema = z.object({
+  foodId: z.string().trim().min(1, 'Food ID is required'),
+  servings: z.coerce
+    .number()
+    .finite()
+    .min(0.1, 'Servings must be at least 0.1')
+    .max(50, 'Servings cannot exceed 50'),
+  foodName: z.string().trim().max(140).optional(),
+  servingSize: z.string().trim().max(80).optional(),
+  calories: z.coerce.number().finite().min(0).optional(),
+  proteinG: z.coerce.number().finite().min(0).optional(),
+  carbsG: z.coerce.number().finite().min(0).optional(),
+  fatsG: z.coerce.number().finite().min(0).optional(),
+});
+
+export const dietMealSlotInputSchema = z.object({
+  slotName: z.string().trim().min(1, 'Meal slot name is required').max(60),
+  time: z.string().trim().min(1, 'Meal time is required').max(30),
+  items: z.array(dietMealItemInputSchema).max(40),
+  notes: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(400).optional()),
+});
+
+export const putMemberDietBodySchema = z.object({
+  planTitle: z.string().trim().min(2, 'Diet plan title is required').max(140),
+  goal: dietGoalEnum,
+  dietPreference: foodDietTypeEnum,
+  targetCalories: z.coerce.number().int().min(500, 'Target calories must be >= 500').max(10000),
+  targetProteinG: z.coerce.number().finite().min(10, 'Target protein must be >= 10g').max(600),
+  targetCarbsG: z.coerce.number().finite().min(0).max(1200),
+  targetFatsG: z.coerce.number().finite().min(5, 'Target fats must be >= 5g').max(400),
+  waterTargetLiters: z.coerce.number().finite().min(0.5).max(15).default(3.5),
+  meals: z.array(dietMealSlotInputSchema).min(1, 'At least one meal slot is required').max(12),
+  supplementsNote: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(800).optional()),
+});
+
+// --- Trainer Management, PT Sessions & Monthly Commission Engine ---
+export const trainerCommissionModelEnum = z.enum([
+  'PERCENTAGE_OF_PT',
+  'FLAT_PER_SESSION',
+  'HYBRID',
+]);
+
+export const trainerStatusEnum = z.enum(['ACTIVE', 'INACTIVE']);
+
+export const ptSessionStatusEnum = z.enum(['COMPLETED', 'NO_SHOW', 'CANCELLED']);
+
+export const payoutMethodEnum = z.enum(['UPI', 'BANK_TRANSFER', 'CASH']);
+
+const monthParamRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const trainerFieldsObject = z.object({
+  name: z.string().trim().min(2, 'Trainer name is required').max(120),
+  phone: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(30).optional()),
+  email: z
+    .preprocess(
+      (v) => (typeof v === 'string' && !v.trim() ? undefined : v),
+      z.string().trim().email('Valid email address is required').optional()
+    ),
+  userId: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(120).optional()),
+  specializations: z
+    .array(z.string().trim().min(1).max(60))
+    .max(12)
+    .default([]),
+  certification: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(120).optional()),
+  baseSalaryInPaise: z.coerce.number().int().min(0, 'Base salary cannot be negative').max(500_000_000).default(0),
+  commissionModel: trainerCommissionModelEnum,
+  commissionRate: z.coerce.number().int().min(0, 'Commission rate cannot be negative').max(50_000_000).default(0),
+  sessionRateInPaise: z.coerce.number().int().min(0).max(50_000_000).default(0),
+  status: trainerStatusEnum.default('ACTIVE'),
+  joinedAt: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'joinedAt must be a valid date',
+    }),
+});
+
+export const createTrainerBodySchema = trainerFieldsObject.refine(
+  (data) => {
+    if (data.commissionModel === 'PERCENTAGE_OF_PT' || data.commissionModel === 'HYBRID') {
+      return data.commissionRate >= 0 && data.commissionRate <= 100;
+    }
+    return true;
+  },
+  {
+    message: 'Percentage commissionRate must be between 0 and 100',
+    path: ['commissionRate'],
+  }
+);
+
+export const updateTrainerBodySchema = trainerFieldsObject.partial().refine(
+  (data) => {
+    if (
+      (data.commissionModel === 'PERCENTAGE_OF_PT' || data.commissionModel === 'HYBRID') &&
+      data.commissionRate !== undefined
+    ) {
+      return data.commissionRate >= 0 && data.commissionRate <= 100;
+    }
+    return true;
+  },
+  {
+    message: 'Percentage commissionRate must be between 0 and 100',
+    path: ['commissionRate'],
+  }
+);
+
+export const updateTrainerStatusBodySchema = z.object({
+  status: trainerStatusEnum,
+});
+
+export const assignPtMemberBodySchema = z.object({
+  memberId: z.string().trim().min(1, 'Member is required'),
+  packageTitle: z.string().trim().min(2, 'PT package title is required').max(120),
+  totalSessions: z.coerce.number().int().min(1, 'Total sessions must be >= 1').max(500),
+  packageFeeInPaise: z.coerce.number().int().min(0, 'Package fee cannot be negative').max(500_000_000),
+  startDate: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'startDate must be a valid date',
+    }),
+  expiryDate: z
+    .string()
+    .trim()
+    .refine((val) => !Number.isNaN(Date.parse(val)), {
+      message: 'expiryDate must be a valid date',
+    }),
+  paymentId: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional()),
+});
+
+export const logPtSessionBodySchema = z.object({
+  assignmentId: z.string().trim().min(1, 'PT assignment ID is required'),
+  sessionDate: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'sessionDate must be a valid date',
+    }),
+  durationMinutes: z.coerce.number().int().min(10).max(300).default(60),
+  status: ptSessionStatusEnum.default('COMPLETED'),
+  countNoShowAsUsed: z.boolean().default(false),
+  notes: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(500).optional()),
+});
+
+export const trainerCommissionQuerySchema = z.object({
+  month: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || monthParamRegex.test(val), {
+      message: 'month must use YYYY-MM format',
+    }),
+});
+
+export const markTrainerPayoutPaidBodySchema = z.object({
+  month: z.string().trim().regex(monthParamRegex, 'month must use YYYY-MM format'),
+  paymentMethod: payoutMethodEnum,
+  notes: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(400).optional()),
+});
+
+// --- Supplement & Merchandise Store / POS & Net Profit Reports ---
+export const PRODUCT_CATEGORIES = ['Supplement', 'Apparel', 'Accessory', 'Beverage'] as const;
+export const POS_PAYMENT_METHODS = ['UPI', 'CASH', 'CARD'] as const;
+
+export const productCategoryEnum = z.enum(PRODUCT_CATEGORIES);
+export const posPaymentMethodEnum = z.enum(POS_PAYMENT_METHODS);
+
+export const productListQuerySchema = z.object({
+  category: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.enum(['Supplement', 'Apparel', 'Accessory', 'Beverage', 'ALL']).optional()),
+  search: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(100).optional()),
+  activeOnly: booleanInputSchema.optional(),
+  lowStockOnly: booleanInputSchema.optional(),
+});
+
+export const createProductBodySchema = z.object({
+  name: z.string().trim().min(1, 'Product name is required').max(140),
+  category: productCategoryEnum,
+  sku: z.string().trim().min(2, 'SKU must be at least 2 characters').max(64),
+  costPriceInPaise: z.coerce.number().int().min(0, 'Cost price cannot be negative').max(500_000_000),
+  sellingPriceInPaise: z.coerce.number().int().min(0, 'Selling price cannot be negative').max(500_000_000),
+  stockQty: z.coerce.number().int().min(0, 'Stock quantity cannot be negative').max(1_000_000).default(0),
+  lowStockThreshold: z.coerce.number().int().min(0, 'Low stock threshold cannot be negative').max(10_000).default(5),
+  isActive: booleanInputSchema.default(true),
+});
+
+export const updateProductBodySchema = createProductBodySchema.partial();
+
+export const restockProductBodySchema = z.object({
+  qty: z.coerce.number().int().min(1, 'Restock quantity must be at least 1').max(100_000),
+});
+
+export const createPosSaleBodySchema = z.object({
+  memberId: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional()),
+  customerName: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(120).optional()),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().trim().min(1, 'Product ID is required'),
+        qty: z.coerce.number().int().min(1, 'Item quantity must be at least 1').max(10_000),
+      })
+    )
+    .min(1, 'Cart must contain at least one product')
+    .max(100),
+  discountInPaise: z.coerce.number().int().min(0, 'Discount cannot be negative').max(500_000_000).default(0),
+  paymentMethod: posPaymentMethodEnum.default('UPI'),
+});
+
+export const posSalesListQuerySchema = z.object({
+  month: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || monthParamRegex.test(val), {
+      message: 'month must use YYYY-MM format',
+    }),
+  paymentMethod: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.enum(['UPI', 'CASH', 'CARD', 'ALL']).optional()),
+  search: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().max(100).optional()),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+
+export const profitLossQuerySchema = z.object({
+  month: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || monthParamRegex.test(val), {
+      message: 'month must use YYYY-MM format',
+    }),
 });

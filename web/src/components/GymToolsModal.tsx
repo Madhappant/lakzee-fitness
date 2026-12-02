@@ -184,7 +184,7 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
                 )}
 
                 {plateCalcResult.remainder > 0 && (
-                  <div className="text-[11px] text-amber-500 font-medium">
+                  <div className="text-[11px] text-[#F2C14E] font-medium">
                     Note: Remaining {plateCalcResult.remainder} kg cannot be evenly divided with standard plates.
                   </div>
                 )}

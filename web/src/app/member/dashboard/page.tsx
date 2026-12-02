@@ -4,11 +4,15 @@
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyProfile, fetchMyAttendance } from "@/lib/api/portal";
+import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 import { Loader2, CalendarCheck, Clock, ShieldCheck, Dumbbell, ArrowRight, UserCircle } from "lucide-react";
 import Link from "next/link";
-import { QRCodeSVG } from "qrcode.react";
 import dynamic from "next/dynamic";
 
+const QRCodeSVG = dynamic(() => import("qrcode.react").then((m) => m.QRCodeSVG), {
+  ssr: false,
+  loading: () => <div className="w-[200px] h-[200px] animate-pulse rounded bg-muted/40" />,
+});
 const ActivityHeatmap = dynamic(() => import("@/components/ActivityHeatmap"), {
   ssr: false,
 });
@@ -120,17 +124,35 @@ export default function MemberDashboard() {
                     <p className="text-muted-foreground mb-4 text-sm max-w-md">
                       Valid from {new Date(activeSubscription.startDate).toLocaleDateString()} to {new Date(activeSubscription.endDate).toLocaleDateString()}
                     </p>
-                    <div className="flex items-center gap-3">
-                      <div className="bg-card/50 border border-border rounded-lg px-4 py-2">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wider">Days Remaining</p>
-                        <p className={`text-2xl font-bold ${daysRemaining < 7 ? 'text-foreground' : 'text-[#F2C14E]'}`}>
-                          {daysRemaining}
-                        </p>
-                      </div>
-                      <div className="bg-card/50 border border-border rounded-lg px-4 py-2">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wider">Status</p>
-                        <p className="text-2xl font-bold text-brand-gold">ACTIVE</p>
-                      </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      {(() => {
+                        const subSem = getMembershipSemantic(activeSubscription);
+                        const subTone = SEMANTIC_STYLES[subSem.tone];
+                        return (
+                          <>
+                            <div className="bg-card/50 border border-border rounded-lg px-4 py-2">
+                              <p className="text-xs text-muted-foreground uppercase tracking-wider">Days Remaining</p>
+                              <p
+                                className={`text-2xl font-bold ${
+                                  subSem.tone === "warning"
+                                    ? "text-[#FACC15]"
+                                    : subSem.tone === "danger"
+                                    ? "text-[#EF4444]"
+                                    : "text-[#22C55E]"
+                                }`}
+                              >
+                                {daysRemaining}
+                              </p>
+                            </div>
+                            <div className="bg-card/50 border border-border rounded-lg px-4 py-2">
+                              <p className="text-xs text-muted-foreground uppercase tracking-wider">Status</p>
+                              <p className={`text-2xl font-bold ${subTone.text}`}>
+                                {subSem.label.toUpperCase()}
+                              </p>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </>
                 ) : (

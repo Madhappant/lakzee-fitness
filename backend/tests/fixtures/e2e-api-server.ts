@@ -21,6 +21,8 @@ process.env.RAZORPAY_MOCK_MODE = 'true';
 
 import crypto from 'crypto';
 import http from 'http';
+import { CURATED_EXERCISES } from '../../prisma/exercises-catalog';
+import { CURATED_FOODS } from '../../prisma/foods-catalog';
 import { InMemoryPrismaDatabase } from '../factories/in-memory-db.factory';
 import {
   buildMemberPair,
@@ -140,6 +142,16 @@ async function bootstrapE2EApiServer() {
       memberProfiles: [...roster.map((r) => r.profile), branch2Member.profile],
       plans: [plan],
       subscriptions: [sub001, sub002],
+      exercises: CURATED_EXERCISES.map((ex) => ({
+        ...ex,
+        isGlobal: true,
+        branchId: null,
+      })),
+      foods: CURATED_FOODS.map((food) => ({
+        ...food,
+        isGlobal: true,
+        branchId: null,
+      })),
       attendances: [
         {
           id: 'att-e2e-1',

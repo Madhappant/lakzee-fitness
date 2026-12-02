@@ -14,6 +14,13 @@ const ReportsCharts = dynamic(() => import("@/components/charts/ReportsCharts"),
   ssr: false,
   loading: () => <div className="h-96 flex items-center justify-center text-muted-foreground mt-8">Loading charts...</div>
 });
+const ProfitLossSection = dynamic(
+  () => import("@/components/reports/ProfitLossSection").then((m) => m.ProfitLossSection),
+  {
+    ssr: false,
+    loading: () => <div className="h-72 flex items-center justify-center text-muted-foreground">Loading Profit &amp; Loss analytics...</div>,
+  }
+);
 
 export default function ReportsPage() {
   const { activeBranchId } = useBranchScope();
@@ -44,8 +51,10 @@ export default function ReportsPage() {
     <div className="space-y-8 pb-12">
       <div>
         <h1 className="text-3xl font-bold mb-2">Reports & Analytics</h1>
-        <p className="text-muted-foreground">Last 30 days overview.</p>
+        <p className="text-muted-foreground">Financial Profit &amp; Loss statement and 30-day performance overview.</p>
       </div>
+
+      <ProfitLossSection />
 
       {isLoading ? (
         <div className="flex items-center justify-center min-h-[50vh]">
@@ -67,23 +76,23 @@ export default function ReportsPage() {
                   setIsRevenue30dModalOpen(true);
                 }
               }}
-              className="apple-glass p-6 relative overflow-hidden cursor-pointer hover:border-[#DBA12C]/60 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#DBA12C]/15 transition-all duration-300 group focus-gold rounded-2xl"
+              className="apple-glass p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group focus-gold rounded-2xl"
               title="Click to view 30-day revenue graph"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase group-hover:text-brand-gold transition-colors">
+                  <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase group-hover:text-[#22C55E] transition-colors">
                     REVENUE (30D)
                   </h3>
-                  <span className="text-[10px] text-muted-foreground group-hover:text-brand-gold/80 transition-colors font-medium">
+                  <span className="text-[10px] text-muted-foreground group-hover:text-[#22C55E]/80 transition-colors font-medium">
                     Click to view graph ↗
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-brand-gold/10 group-hover:bg-brand-gold/20 transition-colors">
-                  <TrendingUp className="w-5 h-5 text-brand-gold" aria-hidden="true" />
+                <div className="p-2.5 rounded-xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 transition-colors">
+                  <TrendingUp className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-brand-gold">₹{stats.revenue30d.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-[#22C55E]">₹{stats.revenue30d.toLocaleString()}</p>
             </div>
             
             {/* 2. This Month - Clickable for Members & Payments */}
@@ -98,23 +107,23 @@ export default function ReportsPage() {
                   setIsThisMonthModalOpen(true);
                 }
               }}
-              className="apple-glass p-6 relative overflow-hidden cursor-pointer hover:border-[#DBA12C]/60 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#DBA12C]/15 transition-all duration-300 group focus-gold rounded-2xl"
+              className="apple-glass p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group focus-gold rounded-2xl"
               title="Click to view members and payments"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase group-hover:text-brand-gold transition-colors">
+                  <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase group-hover:text-[#22C55E] transition-colors">
                     THIS MONTH
                   </h3>
-                  <span className="text-[10px] text-muted-foreground group-hover:text-brand-gold/80 transition-colors font-medium">
-                    Click to view members & payments ↗
+                  <span className="text-[10px] text-muted-foreground group-hover:text-[#22C55E]/80 transition-colors font-medium">
+                    Click to view members &amp; payments ↗
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-brand-gold/10 group-hover:bg-brand-gold/20 transition-colors">
-                  <Wallet className="w-5 h-5 text-brand-gold" aria-hidden="true" />
+                <div className="p-2.5 rounded-xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 transition-colors">
+                  <Wallet className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-brand-gold">₹{stats.revenueThisMonth.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-[#22C55E]">₹{stats.revenueThisMonth.toLocaleString()}</p>
             </div>
 
             {/* 3. Active Members - Clickable for Active Members Details */}
@@ -129,23 +138,23 @@ export default function ReportsPage() {
                   setIsActiveMembersModalOpen(true);
                 }
               }}
-              className="apple-glass p-6 relative overflow-hidden cursor-pointer hover:border-[#DBA12C]/60 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#DBA12C]/15 transition-all duration-300 group focus-gold rounded-2xl"
+              className="apple-glass p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group focus-gold rounded-2xl"
               title="Click to view active members details"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase group-hover:text-brand-gold transition-colors">
+                  <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase group-hover:text-[#22C55E] transition-colors">
                     ACTIVE MEMBERS
                   </h3>
-                  <span className="text-[10px] text-muted-foreground group-hover:text-brand-gold/80 transition-colors font-medium">
+                  <span className="text-[10px] text-muted-foreground group-hover:text-[#22C55E]/80 transition-colors font-medium">
                     Click to view details ↗
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 group-hover:bg-brand-gold/15 transition-colors">
-                  <Users className="w-5 h-5 text-foreground group-hover:text-brand-gold transition-colors" aria-hidden="true" />
+                <div className="p-2.5 rounded-xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 transition-colors">
+                  <Users className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-foreground">{stats.activeMembers.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-[#22C55E]">{stats.activeMembers.toLocaleString()}</p>
             </div>
 
             {/* 4. Visits (30D) */}

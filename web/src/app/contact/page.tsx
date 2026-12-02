@@ -37,7 +37,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors">
+    <div className="min-h-screen flex flex-col bg-transparent text-foreground transition-colors">
       <PublicNavbar />
 
       <main className="flex-1 py-16 px-4 sm:px-6 lg:px-8">

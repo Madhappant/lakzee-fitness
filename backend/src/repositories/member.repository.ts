@@ -53,6 +53,7 @@ export class MemberRepository {
     notificationsEnabled?: boolean;
     gender?: 'MALE' | 'FEMALE' | 'OTHER';
     dob?: Date;
+    heightCm?: number;
     bloodGroup?: string;
     address?: string;
     emergencyContact?: string;
@@ -65,6 +66,7 @@ export class MemberRepository {
       notificationsEnabled,
       gender,
       dob,
+      heightCm,
       bloodGroup,
       address,
       emergencyContact,
@@ -85,6 +87,7 @@ export class MemberRepository {
             notificationsEnabled: notificationsEnabled ?? true,
             gender,
             dob,
+            ...(heightCm !== undefined ? { heightCm, height: heightCm } : {}),
             bloodGroup,
             address,
             emergencyContact,
@@ -140,6 +143,8 @@ export class MemberRepository {
             notificationsEnabled: true,
             photoUrl: true,
             gender: true,
+            height: true,
+            heightCm: true,
             bloodGroup: true,
             joiningDate: true,
             qrCode: true,
@@ -150,6 +155,27 @@ export class MemberRepository {
                 status: true,
                 endDate: true,
                 plan: { select: { id: true, name: true, price: true } },
+              },
+            },
+            ptAssignments: {
+              take: 1,
+              orderBy: { createdAt: 'desc' },
+              select: {
+                id: true,
+                packageTitle: true,
+                totalSessions: true,
+                completedSessions: true,
+                startDate: true,
+                expiryDate: true,
+                status: true,
+                trainer: {
+                  select: {
+                    id: true,
+                    name: true,
+                    specializations: true,
+                    status: true,
+                  },
+                },
               },
             },
           },
@@ -219,6 +245,11 @@ export class MemberRepository {
         await tx.attendance.deleteMany({ where: { memberId: profileId } });
         await tx.dietPlan.deleteMany({ where: { memberId: profileId } });
         await tx.workoutRoutine.deleteMany({ where: { memberId: profileId } });
+        await (tx as any).memberWorkout?.deleteMany?.({ where: { memberId: profileId } });
+        await (tx as any).memberDietPlan?.deleteMany?.({ where: { memberId: profileId } });
+        await (tx as any).pTSessionLog?.deleteMany?.({ where: { memberId: profileId } });
+        await (tx as any).pTAssignment?.deleteMany?.({ where: { memberId: profileId } });
+        await (tx as any).bodyProgress?.deleteMany?.({ where: { memberId: profileId } });
         await (tx as any).notificationLog?.deleteMany?.({ where: { memberId: profileId } });
         await tx.memberProfile.delete({ where: { id: profileId } });
       }

@@ -40,6 +40,12 @@ import metricsRoutes from './routes/metrics.routes';
 import telemetryRoutes from './routes/telemetry.routes';
 import cronRoutes from './routes/cron.routes';
 import paymentRoutes from './routes/payment.routes';
+import exerciseRoutes from './routes/exercise.routes';
+import foodRoutes from './routes/food.routes';
+import trainerRoutes from './routes/trainer.routes';
+import productRoutes from './routes/product.routes';
+import posRoutes from './routes/pos.routes';
+import ptSessionRoutes from './routes/pt-session.routes';
 
 const app: Application = express();
 export { prisma };
@@ -86,7 +92,7 @@ app.use(
     },
   })
 );
-app.use(compression());
+app.use(compression({ level: 6, threshold: 512 }));
 app.use(apmMiddleware);
 if (securityEnv.isProduction) {
   app.use((req, res, next) => {
@@ -312,6 +318,12 @@ app.use('/api/metrics', metricsRoutes);
 app.use('/api/telemetry', telemetryRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/exercises', exerciseRoutes);
+app.use('/api/foods', foodRoutes);
+app.use('/api/trainers', trainerRoutes);
+app.use('/api/pt-sessions', ptSessionRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/pos', posRoutes);
 
 // Standardized 404 JSON envelope for unmatched routes
 app.use((_req: Request, _res: Response, next) => {

@@ -268,42 +268,117 @@ export class BillingService {
   }
 
   // --- Studio Expenses ---
-  createExpense(input: {
+  private resolveExpenseAmounts(amount?: number, amountInPaise?: number) {
+    if (amountInPaise !== undefined && Number.isFinite(amountInPaise)) {
+      const paise = Math.max(0, Math.trunc(amountInPaise));
+      return { amountInPaise: paise, amount: roundCurrency(paise / 100) };
+    }
+    const paise = Math.max(0, Math.round(Number(amount ?? 0) * 100));
+    return { amountInPaise: paise, amount: roundCurrency(paise / 100) };
+  }
+
+  private enrichExpenseRecord(exp: any) {
+    const amountInPaise =
+      typeof exp.amountInPaise === 'number'
+        ? Math.trunc(exp.amountInPaise)
+        : Math.round(Number(exp.amount || 0) * 100);
+    return {
+      ...exp,
+      amountInPaise,
+      amount: roundCurrency(amountInPaise / 100),
+      isRecurring: Boolean(exp.isRecurring),
+    };
+  }
+
+  private resolveCategoryFilterValues(categoryInput: string): string[] {
+    const trimmed = categoryInput.trim();
+    const aliasGroups: string[][] = [
+      ['Rent', 'RENT'],
+      ['Electricity & Water', 'ELECTRICITY', 'WATER'],
+      ['Equipment Maintenance', 'MAINTENANCE'],
+      ['Cleaning & Supplies', 'CLEANING'],
+      ['Marketing'],
+      ['Software & Internet'],
+      ['Other', 'OTHER'],
+      ['SALARY'],
+    ];
+    for (const group of aliasGroups) {
+      if (group.includes(trimmed)) {
+        return group;
+      }
+    }
+    return [trimmed];
+  }
+
+  async createExpense(input: {
     branchId?: string;
     title: string;
     category: string;
-    amount: number;
+    amount?: number;
+    amountInPaise?: number;
     date?: string;
+    expenseDate?: string;
     paymentMethod: string;
+    isRecurring?: boolean;
+    recordedBy?: string;
     notes?: string;
   }) {
-    return this.repo.createExpense({
-      branchId: input.branchId ?? PRIMARY_BRANCH_ID,
+    const { amountInPaise, amount } = this.resolveExpenseAmounts(input.amount, input.amountInPaise);
+    const effectiveDateRaw = input.expenseDate ?? input.date;
+    const branchId = input.branchId ?? PRIMARY_BRANCH_ID;
+    const created = await this.repo.createExpense({
+      branchId,
       title: input.title,
       category: input.category,
-      amount: roundCurrency(input.amount),
-      date: input.date ? new Date(input.date) : new Date(),
+      amount,
+      amountInPaise,
+      date: effectiveDateRaw ? new Date(effectiveDateRaw) : new Date(),
       paymentMethod: input.paymentMethod,
+      isRecurring: Boolean(input.isRecurring),
+      recordedBy: input.recordedBy,
       notes: input.notes,
     });
+    invalidateTenantCacheScopes(branchId, 'reports', 'dashboard');
+    return this.enrichExpenseRecord(created);
   }
 
-  listExpenses(monthParam?: unknown, yearParam?: unknown, branchId?: string | null) {
+  async listExpenses(
+    monthParam?: unknown,
+    yearParam?: unknown,
+    branchId?: string | null,
+    categoryParam?: unknown
+  ) {
     const whereClause: Record<string, any> = {
       ...buildBranchWhere(branchId),
     };
-    if (monthParam && yearParam) {
+
+    if (typeof monthParam === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam.trim())) {
+      const [yStr, mStr] = monthParam.trim().split('-');
+      const y = Number(yStr);
+      const m = Number(mStr);
+      whereClause.date = {
+        gte: new Date(Date.UTC(y, m - 1, 1, 0, 0, 0, 0)),
+        lt: new Date(Date.UTC(y, m, 1, 0, 0, 0, 0)),
+      };
+    } else if (monthParam && yearParam) {
       const m = Number(monthParam);
       const y = Number(yearParam);
       if (isNaN(m) || isNaN(y) || m < 1 || m > 12 || y < 2000 || y > 2100) {
         throw new BadRequestError('Invalid month or year parameter');
       }
       whereClause.date = {
-        gte: new Date(y, m - 1, 1),
-        lte: new Date(y, m, 0, 23, 59, 59, 999),
+        gte: new Date(Date.UTC(y, m - 1, 1, 0, 0, 0, 0)),
+        lt: new Date(Date.UTC(y, m, 1, 0, 0, 0, 0)),
       };
     }
-    return this.repo.listExpenses(whereClause);
+
+    if (typeof categoryParam === 'string' && categoryParam.trim() && categoryParam.trim() !== 'ALL') {
+      const values = this.resolveCategoryFilterValues(categoryParam);
+      whereClause.category = values.length === 1 ? values[0] : { in: values };
+    }
+
+    const expenses = await this.repo.listExpenses(whereClause);
+    return expenses.map((e: any) => this.enrichExpenseRecord(e));
   }
 
   async updateExpense(
@@ -312,8 +387,11 @@ export class BillingService {
       title?: string;
       category?: string;
       amount?: number;
+      amountInPaise?: number;
       date?: string;
+      expenseDate?: string;
       paymentMethod?: string;
+      isRecurring?: boolean;
       notes?: string;
     },
     tenant?: TenantScope
@@ -322,14 +400,28 @@ export class BillingService {
     if (!existing) throw new NotFoundError('Expense not found');
     assertBranchOwnership((existing as { branchId?: string | null }).branchId, tenant);
 
-    return this.repo.updateExpense(id, {
+    const hasAmountUpdate = input.amount !== undefined || input.amountInPaise !== undefined;
+    const resolvedAmounts = hasAmountUpdate
+      ? this.resolveExpenseAmounts(input.amount, input.amountInPaise)
+      : null;
+    const effectiveDateRaw = input.expenseDate ?? input.date;
+
+    const updated = await this.repo.updateExpense(id, {
       ...(input.title !== undefined && { title: input.title }),
       ...(input.category !== undefined && { category: input.category }),
-      ...(input.amount !== undefined && { amount: roundCurrency(input.amount) }),
-      ...(input.date !== undefined && { date: input.date ? new Date(input.date) : new Date() }),
+      ...(resolvedAmounts && {
+        amount: resolvedAmounts.amount,
+        amountInPaise: resolvedAmounts.amountInPaise,
+      }),
+      ...(effectiveDateRaw !== undefined && {
+        date: effectiveDateRaw ? new Date(effectiveDateRaw) : new Date(),
+      }),
       ...(input.paymentMethod !== undefined && { paymentMethod: input.paymentMethod }),
+      ...(input.isRecurring !== undefined && { isRecurring: Boolean(input.isRecurring) }),
       ...(input.notes !== undefined && { notes: input.notes }),
     });
+    invalidateTenantCacheScopes((existing as { branchId?: string | null }).branchId, 'reports', 'dashboard');
+    return this.enrichExpenseRecord(updated);
   }
 
   async deleteExpense(id: string, tenant?: TenantScope) {
@@ -337,7 +429,9 @@ export class BillingService {
     if (!existing) throw new NotFoundError('Expense not found');
     assertBranchOwnership((existing as { branchId?: string | null }).branchId, tenant);
 
-    return this.repo.deleteExpense(id);
+    const deleted = await this.repo.deleteExpense(id);
+    invalidateTenantCacheScopes((existing as { branchId?: string | null }).branchId, 'reports', 'dashboard');
+    return deleted;
   }
 }
 

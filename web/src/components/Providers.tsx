@@ -10,7 +10,7 @@ import {
   subscribeQueryCachePersistence,
 } from "@/lib/query-persistence";
 
-const SWR_STALE_TIME_MS = 15 * 1000;
+const SWR_STALE_TIME_MS = 45 * 1000;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function makeQueryClient() {

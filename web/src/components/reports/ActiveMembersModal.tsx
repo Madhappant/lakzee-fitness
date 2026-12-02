@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Search, Users, Phone, Mail, Calendar, CheckCircle2, ShieldCheck } from "lucide-react";
+import { SEMANTIC_STYLES, isExpiringWithinDays } from "@/lib/semantic-colors";
 
 export interface ActiveMemberItem {
   id: string;
@@ -65,8 +66,8 @@ export function ActiveMembersModal({
             {/* Header */}
             <div className="flex justify-between items-center mb-6 shrink-0 gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2.5 rounded-xl bg-[#DBA12C]/15 border border-[#DBA12C]/30 shrink-0">
-                  <Users className="w-6 h-6 text-[#DBA12C]" />
+                <div className="p-2.5 rounded-xl bg-[#22C55E]/[0.14] border border-[#22C55E]/30 shrink-0">
+                  <Users className="w-6 h-6 text-[#22C55E]" />
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground truncate">
@@ -93,7 +94,7 @@ export function ActiveMembersModal({
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Total Active:
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-gold/15 text-brand-gold font-bold text-sm border border-brand-gold/20">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#22C55E]/[0.14] text-[#22C55E] font-bold text-sm border border-[#22C55E]/30">
                   {members.length}
                 </span>
               </div>
@@ -142,6 +143,8 @@ export function ActiveMembersModal({
                       })
                     : null;
 
+                  const isExpiringSoon = isExpiringWithinDays(item.endDate, item.status || "ACTIVE", 7);
+
                   return (
                     <div
                       key={item.id}
@@ -156,9 +159,13 @@ export function ActiveMembersModal({
                           <span className="text-xs px-2 py-0.5 rounded-md bg-brand-gold/10 text-brand-gold font-mono font-semibold border border-brand-gold/20">
                             {item.memberId || "MEMBER"}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-[#DBA12C]/15 text-[#DBA12C] border border-[#DBA12C]/30">
+                          <span
+                            className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md border ${
+                              isExpiringSoon ? SEMANTIC_STYLES.warning.badge : SEMANTIC_STYLES.success.badge
+                            }`}
+                          >
                             <CheckCircle2 className="w-2.5 h-2.5" />
-                            Active
+                            {isExpiringSoon ? "Expiring Soon" : "Active"}
                           </span>
                         </div>
 
@@ -184,7 +191,7 @@ export function ActiveMembersModal({
                       {/* Right: Plan & Dates */}
                       <div className="flex flex-col md:items-end gap-1 shrink-0">
                         <div className="flex items-center gap-2">
-                          <ShieldCheck className="w-3.5 h-3.5 text-brand-gold" />
+                          <ShieldCheck className={`w-3.5 h-3.5 ${isExpiringSoon ? "text-[#FACC15]" : "text-[#22C55E]"}`} />
                           <span className="font-semibold text-foreground text-sm">
                             {item.planName}
                           </span>
@@ -193,7 +200,9 @@ export function ActiveMembersModal({
                           <Calendar className="w-3 h-3 text-muted-foreground" />
                           <span>
                             {startStr ? `${startStr} → ` : ""}
-                            <span className="text-brand-gold font-medium">Valid until {endStr}</span>
+                            <span className={`font-medium ${isExpiringSoon ? "text-[#FACC15]" : "text-[#22C55E]"}`}>
+                              Valid until {endStr}
+                            </span>
                           </span>
                         </div>
                       </div>
