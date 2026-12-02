@@ -227,16 +227,32 @@ function MembersContent() {
     onMutate: (memberId) => setRemindingMemberId(memberId),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
+      const waUrl = res.data.whatsappUrl;
+      if (waUrl && !res.data.dryRun && typeof window !== "undefined") {
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      }
+
       const sentCount = res.data.results.filter((r) => r.status === "SENT").length;
       const skippedCount = res.data.results.filter((r) => r.status === "SKIPPED").length;
+      const waAction = waUrl && typeof window !== "undefined"
+        ? {
+            label: "Open WhatsApp",
+            onClick: () => window.open(waUrl, "_blank", "noopener,noreferrer"),
+          }
+        : undefined;
+
       if (sentCount > 0) {
         toast.success(
-          `Reminder sent to ${res.data.memberName} (${sentCount} channel${sentCount === 1 ? "" : "s"}${res.data.dryRun ? ", dry-run" : ""})`
+          `Reminder sent to ${res.data.memberName}${waUrl ? " · WhatsApp ready" : " (Email)"}`,
+          waAction ? { action: waAction, duration: 7000 } : undefined
         );
       } else if (skippedCount > 0) {
-        toast.info(`Reminder already sent or skipped for ${res.data.memberName} in this cycle`);
+        toast.info(
+          `Reminder already sent or skipped for ${res.data.memberName} in this cycle`,
+          waAction ? { action: waAction, duration: 7000 } : undefined
+        );
       } else {
-        toast.error(`Failed to deliver reminder to ${res.data.memberName}. Check Reminders log to retry.`);
+        toast.error(`Failed to deliver reminder to ${res.data.memberName}. Check Reminders log.`);
       }
     },
     onError: (err: any) => {
@@ -1173,6 +1189,19 @@ function MembersContent() {
                   {selectedMember.memberProfile?.notificationsEnabled === false
                     ? "Reminders Opted Out"
                     : "Send Reminder (WhatsApp / Email)"}
+                </button>
+                <button
+                  type="button"
+                  disabled={sharingWhatsappMemberId === (selectedMember.memberProfile?.id || selectedMember.id)}
+                  onClick={() => shareWhatsappPaymentMutation.mutate(selectedMember)}
+                  className="w-full touch-target gap-2 border border-[#22C55E]/35 bg-[#22C55E]/[0.12] hover:bg-[#22C55E]/20 text-[#22C55E] font-bold text-sm rounded-xl transition-colors focus-gold disabled:opacity-45"
+                >
+                  {sharingWhatsappMemberId === (selectedMember.memberProfile?.id || selectedMember.id) ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  Send UPI Payment Link on WhatsApp
                 </button>
                 <button
                   type="button"

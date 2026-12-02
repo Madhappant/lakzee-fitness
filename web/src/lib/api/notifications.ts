@@ -53,6 +53,8 @@ export const sendManualReminder = (payload: {
       memberName: string;
       branchId: string;
       dryRun: boolean;
+      whatsappNumber?: string | null;
+      whatsappUrl?: string | null;
       results: Array<{
         channel: string;
         milestone: string;

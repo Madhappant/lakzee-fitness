@@ -88,6 +88,41 @@ export function buildWhatsAppTemplatePayload(
 }
 
 /**
+ * Builds an official Click-to-Chat (`https://wa.me/...`) URL pre-filled with the studio's
+ * expiry reminder template so any logged-in Admin can send directly from their own WhatsApp.
+ */
+export function buildManualWhatsAppReminderUrl(params: {
+  memberName: string;
+  memberCode?: string | null;
+  branchName: string;
+  planName: string;
+  expiryDateFormatted: string;
+  daysLeft: number;
+  milestone: string;
+  whatsappNumber?: string | null;
+  renewalUrl?: string | null;
+}): string {
+  const isExpired = params.milestone === 'EXPIRED' || params.daysLeft <= 0;
+  const lines = [
+    `Hi ${params.memberName},`,
+    isExpired
+      ? `Your membership at *${params.branchName}* (${params.planName}) expired on *${params.expiryDateFormatted}*.`
+      : `Friendly reminder: your membership at *${params.branchName}* (${params.planName}) expires on *${params.expiryDateFormatted}* (${Math.max(1, params.daysLeft)} day${Math.max(1, params.daysLeft) === 1 ? '' : 's'} left).`,
+  ];
+
+  if (params.memberCode) {
+    lines.push(`Member ID: #${params.memberCode}`);
+  }
+  if (params.renewalUrl) {
+    lines.push('', `Tap here to renew via GPay / PhonePe / UPI QR (₹0 fee):`, params.renewalUrl);
+  }
+
+  const digits = (params.whatsappNumber || '').replace(/\D/g, '');
+  const encoded = encodeURIComponent(lines.join('\n'));
+  return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+/**
  * Renders responsive dark-luxury HTML & plain-text email strictly matching
  * Lakzee Fitness Studio's 3-color palette:
  * - Obsidian Black (#0A0A0C)

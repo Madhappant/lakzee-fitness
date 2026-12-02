@@ -388,4 +388,51 @@ describe('Automated Expiry Reminders: Idempotency, Opt-Out, Retries, Multi-Branc
     expect(legacyUpdated?.status).toBe('SKIPPED');
     expect(realFailureUntouched?.status).toBe('FAILED');
   });
+
+  it('sendManualReminder returns wa.me template URL for logged-in Admin, logs SENT cleanly without Meta Cloud API, and overwrites dry-run rows on live run', async () => {
+    const customService = new NotificationService(new NotificationRepository(prisma));
+    const unconfiguredWa = {
+      providerName: 'meta-cloud-api',
+      isConfigured: () => false,
+      sendTemplateReminder: vi.fn(),
+    };
+    const healthyEmail = {
+      providerName: 'mock-ok-email',
+      isConfigured: () => true,
+      sendReminderEmail: vi.fn().mockResolvedValue({
+        status: 'SENT' as const,
+        provider: 'mock-ok-email',
+        providerMessageId: 'msg-email-live-1',
+      }),
+    };
+
+    // Seed a prior dry-run sweep log — live send must NOT be blocked by it
+    await customService.runExpiryReminderBatch({
+      branchId: 'branch-a',
+      batchDelayMs: 0,
+      dryRun: true,
+    });
+    expect(db.notificationLogs.some((l) => String(l.providerMessageId).startsWith('dry-'))).toBe(true);
+
+    // Manual send from Admin Members page -> logs WA SENT (wa-me-manual), sends Email quietly, returns wa.me URL
+    const manualRes = await customService.sendManualReminder({
+      memberId: 'mp-m3d',
+      dryRun: false,
+      whatsappAdapter: unconfiguredWa,
+      emailAdapter: healthyEmail,
+    });
+
+    expect(manualRes.whatsappUrl).toContain('https://wa.me/919876543211?text=');
+    expect(decodeURIComponent(manualRes.whatsappUrl!)).toContain('Quarterly Shred');
+    expect(manualRes.results.find((r) => r.channel === 'WHATSAPP')?.status).toBe('SENT');
+    expect(manualRes.results.find((r) => r.channel === 'EMAIL')?.status).toBe('SENT');
+    expect(healthyEmail.sendReminderEmail).toHaveBeenCalledTimes(1);
+    expect(unconfiguredWa.sendTemplateReminder).not.toHaveBeenCalled();
+
+    const updatedWaRow = db.notificationLogs.find(
+      (l) => l.memberId === 'mp-m3d' && l.channel === 'WHATSAPP'
+    );
+    expect(updatedWaRow?.status).toBe('SENT');
+    expect(updatedWaRow?.providerMessageId).toBe('wa-me-manual');
+  });
 });

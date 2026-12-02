@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isValidE164Phone, normalizeE164Phone } from '../../src/services/notifications/e164';
 import {
+  buildManualWhatsAppReminderUrl,
   buildWhatsAppTemplatePayload,
   renderExpiryReminderEmail,
 } from '../../src/services/notifications/templates';
@@ -134,5 +135,28 @@ describe('Messaging Helpers: E.164, Templates, Retries & IST Milestones', () => 
       pass: '',
     });
     expect(emptyHostAdapter.isConfigured()).toBe(false);
+  });
+
+  it('builds wa.me URL pre-filled with exact expiry template targeting member phone for Admin WhatsApp send', () => {
+    const waUrl = buildManualWhatsAppReminderUrl({
+      memberName: 'Dhanush Dharman',
+      memberCode: 'LZ-2344',
+      branchName: 'Lakzee Fitness Studio',
+      planName: 'Monthly Plan',
+      expiryDateFormatted: '03 Dec 2026',
+      daysLeft: 1,
+      milestone: '1_DAY',
+      whatsappNumber: '+918072360246',
+      renewalUrl: 'https://lakzee-fitness.vercel.app/renew?token=abc',
+    });
+
+    expect(waUrl.startsWith('https://wa.me/918072360246?text=')).toBe(true);
+    const decoded = decodeURIComponent(waUrl.split('text=')[1]);
+    expect(decoded).toContain('Dhanush Dharman');
+    expect(decoded).toContain('Lakzee Fitness Studio');
+    expect(decoded).toContain('Monthly Plan');
+    expect(decoded).toContain('03 Dec 2026');
+    expect(decoded).toContain('#LZ-2344');
+    expect(decoded).toContain('https://lakzee-fitness.vercel.app/renew?token=abc');
   });
 });

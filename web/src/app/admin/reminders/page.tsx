@@ -212,22 +212,16 @@ export default function RemindersPage() {
                 <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                 {channelStatus.emailAutoConfigured ? "Automated Email Active" : "Email Provider Unset"}
               </span>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
-                  channelStatus.whatsappAutoConfigured
-                    ? "bg-[#22C55E]/[0.12] text-[#22C55E] border-[#22C55E]/30"
-                    : "bg-[#DBA12C]/[0.14] text-[#F2C14E] border-[#DBA12C]/35"
-                }`}
-              >
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold bg-[#22C55E]/[0.12] text-[#22C55E] border-[#22C55E]/30">
                 <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 {channelStatus.whatsappAutoConfigured
                   ? "Meta WhatsApp API Active"
-                  : "WhatsApp Web (wa.me) Manual Mode · Meta Cloud API Off"}
+                  : "Admin WhatsApp (wa.me) Active"}
               </span>
             </div>
             {!channelStatus.whatsappAutoConfigured && (
               <p className="text-xs text-muted-foreground">
-                Meta Cloud API tokens are not set on the server, so click the green <strong className="text-foreground">WhatsApp</strong> button on any row below to send reminders directly from your WhatsApp (<span className="font-mono">+91 80723 60246</span>).
+                Emails send automatically in the background. Clicking <strong className="text-foreground">WhatsApp</strong> opens your currently logged-in WhatsApp with the expiry reminder template pre-filled for the member&apos;s phone number.
               </p>
             )}
           </div>
@@ -389,6 +383,8 @@ export default function RemindersPage() {
                 const memberNo = log.member?.memberId ? `#${log.member.memberId}` : "";
                 const isSent = log.status === "SENT";
                 const isFailed = log.status === "FAILED";
+                const isDryRun = Boolean(log.providerMessageId?.startsWith("dry-"));
+                const isManualWaSent = isSent && log.providerMessageId === "wa-me-manual";
 
                 return (
                   <tr key={log.id} className="hover:bg-[#F5F5F7]/[0.03] transition-colors">
@@ -447,6 +443,11 @@ export default function RemindersPage() {
                         ) : null}
                         {log.status}
                       </span>
+                      {isDryRun && (
+                        <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full font-mono-metric text-[10px] font-bold border border-border bg-secondary text-muted-foreground">
+                          DRY RUN
+                        </span>
+                      )}
                       {log.errorMessage && (
                         <p className="text-[11px] text-muted-foreground mt-1 max-w-xs truncate" title={log.errorMessage}>
                           {log.errorMessage}
@@ -460,12 +461,16 @@ export default function RemindersPage() {
 
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-2">
-                        {log.channel === "WHATSAPP" && (isFailed || log.status === "SKIPPED") && (
+                        {log.channel === "WHATSAPP" && (
                           <button
                             type="button"
                             disabled={openingWaId === log.id}
                             onClick={() => manualWhatsappMutation.mutate(log.id)}
-                            className="touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.12] text-[#22C55E] hover:bg-[#22C55E]/22 font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50"
+                            className={`touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50 ${
+                              isManualWaSent
+                                ? "border-[#22C55E]/25 bg-secondary text-[#22C55E] hover:bg-[#22C55E]/15"
+                                : "border-[#22C55E]/40 bg-[#22C55E]/[0.12] text-[#22C55E] hover:bg-[#22C55E]/22"
+                            }`}
                             aria-label={`Send WhatsApp reminder via wa.me to ${fullName}`}
                           >
                             {openingWaId === log.id ? (
@@ -473,7 +478,7 @@ export default function RemindersPage() {
                             ) : (
                               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                             )}
-                            WhatsApp
+                            {isManualWaSent ? "Resend WA" : "WhatsApp"}
                           </button>
                         )}
                         {isFailed &&

@@ -19,6 +19,7 @@ import {
   type WhatsAppProviderAdapter,
   MILESTONE_DAYS_MAP,
 } from './notifications/messaging.types';
+import { buildManualWhatsAppReminderUrl } from './notifications/templates';
 import { createWhatsAppAdapter } from './notifications/whatsapp.adapter';
 import { buildRenewalUrl, createRenewalLinkToken } from './payments/renewal-token';
 
@@ -169,17 +170,27 @@ export class NotificationService {
     cycleExpiryDate: Date;
     whatsappAdapter: WhatsAppProviderAdapter;
     emailAdapter: EmailProviderAdapter;
+    dryRun?: boolean;
+    manualWhatsappReady?: boolean;
   }): Promise<{ status: 'SENT' | 'FAILED' | 'SKIPPED'; providerMessageId?: string | null; reason?: string }> {
-    const { ctx, channel, cycleExpiryDate, whatsappAdapter, emailAdapter } = params;
+    const { ctx, channel, cycleExpiryDate, whatsappAdapter, emailAdapter, dryRun, manualWhatsappReady } = params;
 
-    // 1. Pre-flight idempotency check
+    // 1. Pre-flight idempotency check (live runs cleanly overwrite prior dry-run simulations)
     const existing = await this.repo.findExistingDelivery({
       memberId: ctx.memberProfileId,
       channel,
       milestone: ctx.milestone,
       cycleExpiryDate,
     });
-    if (existing && (existing.status === 'SENT' || existing.status === 'SKIPPED')) {
+    const isDryRunPlaceholder =
+      existing?.status === 'SENT' &&
+      typeof existing.providerMessageId === 'string' &&
+      existing.providerMessageId.startsWith('dry-');
+    if (
+      existing &&
+      (existing.status === 'SKIPPED' ||
+        (existing.status === 'SENT' && (dryRun || !isDryRunPlaceholder)))
+    ) {
       return { status: 'SKIPPED', reason: 'already_sent_for_cycle', providerMessageId: existing.providerMessageId };
     }
 
@@ -191,7 +202,7 @@ export class NotificationService {
         cycleExpiryDate,
         existingId: existing?.id,
         status: 'SKIPPED',
-        errorMessage: 'No valid E.164 WhatsApp number on member profile',
+        errorMessage: 'No valid WhatsApp/phone number on member profile',
       });
     }
     if (channel === 'EMAIL' && !ctx.email) {
@@ -205,13 +216,23 @@ export class NotificationService {
       });
     }
     if (channel === 'WHATSAPP' && !whatsappAdapter.isConfigured()) {
+      if (manualWhatsappReady) {
+        return this.persistSafely({
+          ctx,
+          channel,
+          cycleExpiryDate,
+          existingId: existing?.id,
+          status: 'SENT',
+          providerMessageId: 'wa-me-manual',
+        });
+      }
       return this.persistSafely({
         ctx,
         channel,
         cycleExpiryDate,
         existingId: existing?.id,
         status: 'SKIPPED',
-        errorMessage: 'Automated WhatsApp API off — use Send WhatsApp (wa.me) action instead',
+        errorMessage: 'Ready to send via Admin WhatsApp (wa.me)',
       });
     }
     if (channel === 'EMAIL' && !emailAdapter.isConfigured()) {
@@ -406,6 +427,7 @@ export class NotificationService {
             cycleExpiryDate,
             whatsappAdapter,
             emailAdapter,
+            dryRun,
           });
 
           if (outcome.status === 'SENT') summary.sent += 1;
@@ -506,9 +528,25 @@ export class NotificationService {
         cycleExpiryDate,
         whatsappAdapter,
         emailAdapter,
+        dryRun,
+        manualWhatsappReady: true,
       });
       results.push({ channel, milestone: resolvedMilestone, ...outcome });
     }
+
+    const whatsappUrl = ctx.whatsappNumber
+      ? buildManualWhatsAppReminderUrl({
+          memberName: ctx.memberName,
+          memberCode: ctx.memberCode,
+          branchName: ctx.branchName,
+          planName: ctx.planName,
+          expiryDateFormatted: ctx.expiryDateFormatted,
+          daysLeft: ctx.daysLeft,
+          milestone: ctx.milestone,
+          whatsappNumber: ctx.whatsappNumber,
+          renewalUrl: ctx.renewalUrl,
+        })
+      : null;
 
     return {
       memberId: profile.id,
@@ -516,6 +554,8 @@ export class NotificationService {
       memberName: ctx.memberName,
       branchId,
       dryRun,
+      whatsappNumber: ctx.whatsappNumber,
+      whatsappUrl,
       results,
     };
   }
@@ -573,6 +613,7 @@ export class NotificationService {
       cycleExpiryDate: cycleDate,
       whatsappAdapter,
       emailAdapter,
+      dryRun,
     });
 
     return {
@@ -621,8 +662,10 @@ export class NotificationService {
     const timeZone = process.env.REMINDER_TIMEZONE || 'Asia/Kolkata';
     const cycleDate = new Date(existingLog.cycleExpiryDate);
     const { daysLeft, expiryFormatted } = computeDaysUntilExpiry(cycleDate, new Date(), timeZone);
-    const isExpired = existingLog.milestone === 'EXPIRED' || daysLeft <= 0;
 
+    const phone = normalizeE164Phone(
+      existingLog.member.whatsappNumber ?? existingLog.member.whatsapp ?? existingLog.member.user.phone
+    );
     const renewalUrl = buildRenewalUrl(
       createRenewalLinkToken({
         memberProfileId: existingLog.memberId,
@@ -630,24 +673,21 @@ export class NotificationService {
       })
     );
 
-    const lines = [
-      `Hi ${memberName},`,
-      isExpired
-        ? `Your membership at *${branchName}* (${planName}) expired on *${expiryFormatted}*.`
-        : `Friendly reminder: your membership at *${branchName}* (${planName}) expires on *${expiryFormatted}* (${Math.max(1, daysLeft)} day${Math.max(1, daysLeft) === 1 ? '' : 's'} left).`,
-      ``,
-      `Tap here to renew via GPay / PhonePe / UPI QR (₹0 fee):`,
+    const waUrl = buildManualWhatsAppReminderUrl({
+      memberName,
+      memberCode: existingLog.member.memberId,
+      branchName,
+      planName,
+      expiryDateFormatted: expiryFormatted,
+      daysLeft: Math.max(0, daysLeft),
+      milestone: existingLog.milestone,
+      whatsappNumber: phone,
       renewalUrl,
-    ];
+    });
 
-    const phone = normalizeE164Phone(
-      existingLog.member.whatsappNumber ?? existingLog.member.whatsapp ?? existingLog.member.user.phone
-    );
-    const digits = phone ? phone.replace(/\D/g, '') : '';
-    const encoded = encodeURIComponent(lines.join('\n'));
-    const waUrl = digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
-
-    if (existingLog.status !== 'SENT') {
+    const isDryRunRow =
+      typeof existingLog.providerMessageId === 'string' && existingLog.providerMessageId.startsWith('dry-');
+    if (existingLog.status !== 'SENT' || isDryRunRow) {
       await this.repo.updateNotificationLog(existingLog.id, {
         status: 'SENT',
         providerMessageId: 'wa-me-manual',
