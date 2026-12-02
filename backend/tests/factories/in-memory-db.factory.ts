@@ -1723,10 +1723,19 @@ export class InMemoryPrismaDatabase {
           }
           return { count: before - db.notificationLogs.length };
         },
-        updateMany: async ({ where, data }: any) => {
+        updateMany: async ({ where, data }: any = {}) => {
           let count = 0;
           for (const n of db.notificationLogs) {
             if (where?.branchId === null && n.branchId != null) continue;
+            if (where?.branchId !== undefined && where?.branchId !== null && !matchesBranchWhere(n.branchId, where)) continue;
+            if (where?.status && n.status !== where.status) continue;
+            if (Array.isArray(where?.OR)) {
+              const matchedOr = where.OR.some((clause: any) => {
+                const sub = clause?.errorMessage?.contains;
+                return sub ? String(n.errorMessage || '').includes(sub) : false;
+              });
+              if (!matchedOr) continue;
+            }
             Object.assign(n, data);
             count++;
           }

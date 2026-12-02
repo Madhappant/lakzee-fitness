@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import {
+  getManualWhatsAppReminderLink,
   getNotificationLogs,
   getNotifications,
+  resolveUnconfiguredNotificationFailures,
   retryNotificationLog,
   runRemindersNow,
   sendManualNotification,
@@ -35,6 +37,16 @@ router.post(
   '/logs/:id/retry',
   requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN']),
   retryNotificationLog
+);
+router.post(
+  '/logs/:id/whatsapp-link',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN']),
+  getManualWhatsAppReminderLink
+);
+router.post(
+  '/logs/resolve-unconfigured',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN']),
+  resolveUnconfiguredNotificationFailures
 );
 router.post(
   '/run',

@@ -1,6 +1,8 @@
 import { apiRequest, getAuthToken } from "./config";
 import type {
   ApiResponse,
+  ApiResponseMeta,
+  NotificationChannelStatus,
   NotificationItem,
   NotificationLogRecord,
   ReminderBatchSummary,
@@ -29,7 +31,9 @@ export const fetchNotificationLogs = (options: {
   if (options.channel && options.channel !== "ALL") params.set("channel", options.channel);
   if (options.limit) params.set("limit", String(options.limit));
   const qs = params.toString();
-  return apiRequest<ApiResponse<NotificationLogRecord[]>>(
+  return apiRequest<
+    ApiResponse<NotificationLogRecord[], ApiResponseMeta & { channels?: NotificationChannelStatus }>
+  >(
     `/notifications/logs${qs ? `?${qs}` : ""}`,
     {},
     "Failed to fetch notification logs"
@@ -75,6 +79,29 @@ export const retryNotificationLog = (id: string, dryRun?: boolean) =>
     `/notifications/logs/${id}/retry`,
     { method: "POST", body: dryRun !== undefined ? { dryRun } : {} },
     "Failed to retry reminder"
+  );
+
+export const openManualWhatsAppReminderLink = (id: string) =>
+  apiRequest<
+    ApiResponse<{
+      logId: string;
+      branchId: string;
+      memberName: string;
+      phone?: string | null;
+      waUrl: string;
+      status: string;
+    }>
+  >(
+    `/notifications/logs/${encodeURIComponent(id)}/whatsapp-link`,
+    { method: "POST" },
+    "Failed to build WhatsApp reminder link"
+  );
+
+export const resolveUnconfiguredReminderFailures = () =>
+  apiRequest<ApiResponse<{ resolvedCount: number }>>(
+    "/notifications/logs/resolve-unconfigured",
+    { method: "POST" },
+    "Failed to clear unconfigured reminder errors"
   );
 
 export const runRemindersBatch = (payload: { dryRun?: boolean } = {}) =>

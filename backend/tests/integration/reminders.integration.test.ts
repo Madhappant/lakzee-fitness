@@ -306,4 +306,86 @@ describe('Automated Expiry Reminders: Idempotency, Opt-Out, Retries, Multi-Branc
     expect(superRun.body.data.sent).toBe(1);
     expect(superRun.body.data.skippedChannelDisabled).toBe(1);
   });
+
+  it('skips unconfigured WhatsApp Cloud API cleanly without FAILED logs and supports manual wa.me reminder link & config cleanup', async () => {
+    const customService = new NotificationService(new NotificationRepository(prisma));
+    const unconfiguredWa = {
+      providerName: 'meta-cloud-api',
+      isConfigured: () => false,
+      sendTemplateReminder: vi.fn(),
+    };
+    const healthyEmail = {
+      providerName: 'mock-ok-email',
+      isConfigured: () => true,
+      sendReminderEmail: vi.fn().mockResolvedValue({
+        status: 'SENT' as const,
+        provider: 'mock-ok-email',
+        providerMessageId: 'msg-email-only-1',
+      }),
+    };
+
+    const batch = await customService.runExpiryReminderBatch({
+      branchId: 'branch-a',
+      batchDelayMs: 0,
+      whatsappAdapter: unconfiguredWa,
+      emailAdapter: healthyEmail,
+    });
+    expect(batch.sent).toBe(1);
+    expect(batch.failed).toBe(0);
+    expect(unconfiguredWa.sendTemplateReminder).not.toHaveBeenCalled();
+
+    const logsRes = await request(app)
+      .get('/api/notifications/logs')
+      .set('Authorization', `Bearer ${adminTokenA}`);
+    expect(logsRes.status).toBe(200);
+    expect(logsRes.body.meta.channels.whatsappAutoConfigured).toBe(false);
+
+    const waLog = logsRes.body.data.find((l: any) => l.channel === 'WHATSAPP');
+    expect(waLog.status).toBe('SKIPPED');
+
+    // Manual wa.me link marks the log SENT and generates personalized renewal URL
+    const waLinkRes = await request(app)
+      .post(`/api/notifications/logs/${waLog.id}/whatsapp-link`)
+      .set('Authorization', `Bearer ${adminTokenA}`);
+    expect(waLinkRes.status).toBe(200);
+    expect(waLinkRes.body.data.waUrl).toContain('https://wa.me/919876543211?text=');
+    expect(waLinkRes.body.data.status).toBe('SENT');
+
+    // Legacy FAILED unconfigured logs can be resolved to SKIPPED without touching genuine failures
+    db.notificationLogs.push(
+      {
+        id: 'nlog-legacy-unconfigured',
+        branchId: 'branch-a',
+        memberId: 'mp-m3d',
+        channel: 'WHATSAPP',
+        milestone: '1_DAY',
+        cycleExpiryDate: new Date(),
+        status: 'FAILED',
+        errorMessage: 'WhatsApp Cloud API credentials (WHATSAPP_PHONE_NUMBER_ID / WHATSAPP_ACCESS_TOKEN) are not configured.',
+        sentAt: new Date(),
+      },
+      {
+        id: 'nlog-real-failure',
+        branchId: 'branch-a',
+        memberId: 'mp-optout',
+        channel: 'EMAIL',
+        milestone: '7_DAYS',
+        cycleExpiryDate: new Date(),
+        status: 'FAILED',
+        errorMessage: 'Recipient mailbox bounced (550)',
+        sentAt: new Date(),
+      }
+    );
+
+    const resolveRes = await request(app)
+      .post('/api/notifications/logs/resolve-unconfigured')
+      .set('Authorization', `Bearer ${adminTokenA}`);
+    expect(resolveRes.status).toBe(200);
+    expect(resolveRes.body.data.resolvedCount).toBe(1);
+
+    const legacyUpdated = db.notificationLogs.find((l) => l.id === 'nlog-legacy-unconfigured');
+    const realFailureUntouched = db.notificationLogs.find((l) => l.id === 'nlog-real-failure');
+    expect(legacyUpdated?.status).toBe('SKIPPED');
+    expect(realFailureUntouched?.status).toBe('FAILED');
+  });
 });

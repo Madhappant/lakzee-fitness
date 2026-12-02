@@ -174,6 +174,13 @@ export interface SettingsRecord {
   reminderMilestones?: string;
 }
 
+export interface NotificationChannelStatus {
+  whatsappAutoConfigured: boolean;
+  emailAutoConfigured: boolean;
+  whatsappProvider: string;
+  emailProvider: string;
+}
+
 export interface NotificationLogRecord {
   id: string;
   branchId?: string | null;

@@ -183,7 +183,7 @@ export class NotificationService {
       return { status: 'SKIPPED', reason: 'already_sent_for_cycle', providerMessageId: existing.providerMessageId };
     }
 
-    // 2. Validate channel destination presence before calling external API
+    // 2. Validate channel destination presence and server provider readiness before calling external API
     if (channel === 'WHATSAPP' && !ctx.whatsappNumber) {
       return this.persistSafely({
         ctx,
@@ -202,6 +202,26 @@ export class NotificationService {
         existingId: existing?.id,
         status: 'SKIPPED',
         errorMessage: 'No valid email address on member account',
+      });
+    }
+    if (channel === 'WHATSAPP' && !whatsappAdapter.isConfigured()) {
+      return this.persistSafely({
+        ctx,
+        channel,
+        cycleExpiryDate,
+        existingId: existing?.id,
+        status: 'SKIPPED',
+        errorMessage: 'Automated WhatsApp API off — use Send WhatsApp (wa.me) action instead',
+      });
+    }
+    if (channel === 'EMAIL' && !emailAdapter.isConfigured()) {
+      return this.persistSafely({
+        ctx,
+        channel,
+        cycleExpiryDate,
+        existingId: existing?.id,
+        status: 'SKIPPED',
+        errorMessage: 'Automated Email provider not configured on server',
       });
     }
 
@@ -562,6 +582,87 @@ export class NotificationService {
       branchId,
       dryRun,
       ...outcome,
+    };
+  }
+
+  getChannelStatus() {
+    const whatsappAdapter = createWhatsAppAdapter({ dryRun: false });
+    const emailAdapter = createEmailAdapter({ dryRun: false });
+    return {
+      whatsappAutoConfigured: whatsappAdapter.isConfigured(),
+      emailAutoConfigured: emailAdapter.isConfigured(),
+      whatsappProvider: whatsappAdapter.isConfigured() ? whatsappAdapter.providerName : 'manual-wa-me',
+      emailProvider: emailAdapter.isConfigured() ? emailAdapter.providerName : 'unconfigured',
+    };
+  }
+
+  async resolveUnconfiguredFailures(branchId?: string | null) {
+    return this.repo.resolveUnconfiguredFailures(branchId);
+  }
+
+  async generateManualWhatsAppReminderLink(params: {
+    logId: string;
+    tenant?: TenantScope;
+  }) {
+    const existingLog = await this.repo.findNotificationLogById(params.logId);
+    if (!existingLog || !existingLog.member?.user) {
+      throw new NotFoundError('Notification log entry not found');
+    }
+
+    const branchId = existingLog.branchId ?? existingLog.member.branchId ?? PRIMARY_BRANCH_ID;
+    assertBranchOwnership(branchId, params.tenant);
+
+    const settings = await this.repo.findBranchSettings(branchId);
+    const branchName =
+      settings?.gymName || existingLog.branch?.name || settings?.branch || PRIMARY_BRANCH_NAME;
+    const memberName =
+      `${existingLog.member.user.firstName || ''} ${existingLog.member.user.lastName || ''}`.trim() || 'Member';
+    const planName = existingLog.member.subscriptions?.[0]?.plan?.name || 'Membership Plan';
+    const timeZone = process.env.REMINDER_TIMEZONE || 'Asia/Kolkata';
+    const cycleDate = new Date(existingLog.cycleExpiryDate);
+    const { daysLeft, expiryFormatted } = computeDaysUntilExpiry(cycleDate, new Date(), timeZone);
+    const isExpired = existingLog.milestone === 'EXPIRED' || daysLeft <= 0;
+
+    const renewalUrl = buildRenewalUrl(
+      createRenewalLinkToken({
+        memberProfileId: existingLog.memberId,
+        branchId,
+      })
+    );
+
+    const lines = [
+      `Hi ${memberName},`,
+      isExpired
+        ? `Your membership at *${branchName}* (${planName}) expired on *${expiryFormatted}*.`
+        : `Friendly reminder: your membership at *${branchName}* (${planName}) expires on *${expiryFormatted}* (${Math.max(1, daysLeft)} day${Math.max(1, daysLeft) === 1 ? '' : 's'} left).`,
+      ``,
+      `Tap here to renew via GPay / PhonePe / UPI QR (₹0 fee):`,
+      renewalUrl,
+    ];
+
+    const phone = normalizeE164Phone(
+      existingLog.member.whatsappNumber ?? existingLog.member.whatsapp ?? existingLog.member.user.phone
+    );
+    const digits = phone ? phone.replace(/\D/g, '') : '';
+    const encoded = encodeURIComponent(lines.join('\n'));
+    const waUrl = digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+
+    if (existingLog.status !== 'SENT') {
+      await this.repo.updateNotificationLog(existingLog.id, {
+        status: 'SENT',
+        providerMessageId: 'wa-me-manual',
+        errorMessage: null,
+        sentAt: new Date(),
+      });
+    }
+
+    return {
+      logId: existingLog.id,
+      branchId,
+      memberName,
+      phone,
+      waUrl,
+      status: 'SENT' as const,
     };
   }
 

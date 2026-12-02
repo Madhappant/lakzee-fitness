@@ -8,16 +8,20 @@ import {
   CheckCircle2,
   Loader2,
   Mail,
+  MessageCircle,
   MessageSquare,
   Play,
   RefreshCw,
   RotateCcw,
   Settings,
   ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   fetchNotificationLogs,
+  openManualWhatsAppReminderLink,
+  resolveUnconfiguredReminderFailures,
   retryNotificationLog,
   runRemindersBatch,
 } from "@/lib/api/notifications";
@@ -40,6 +44,7 @@ export default function RemindersPage() {
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("ALL");
   const [channelFilter, setChannelFilter] = useState<(typeof CHANNEL_FILTERS)[number]>("ALL");
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [openingWaId, setOpeningWaId] = useState<string | null>(null);
 
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["notificationLogs", activeBranchId],
@@ -47,6 +52,7 @@ export default function RemindersPage() {
   });
 
   const logs: NotificationLogRecord[] = useMemo(() => data?.data ?? [], [data?.data]);
+  const channelStatus = data?.meta?.channels;
 
   const filteredLogs = useMemo(() => {
     return logs.filter((entry) => {
@@ -60,12 +66,21 @@ export default function RemindersPage() {
     let sent = 0;
     let failed = 0;
     let skipped = 0;
+    let unconfiguredFailed = 0;
     for (const item of logs) {
       if (item.status === "SENT") sent += 1;
-      else if (item.status === "FAILED") failed += 1;
-      else skipped += 1;
+      else if (item.status === "FAILED") {
+        failed += 1;
+        if (
+          item.errorMessage &&
+          (item.errorMessage.includes("not configured") ||
+            item.errorMessage.includes("WHATSAPP_PHONE_NUMBER_ID"))
+        ) {
+          unconfiguredFailed += 1;
+        }
+      } else skipped += 1;
     }
-    return { total: logs.length, sent, failed, skipped };
+    return { total: logs.length, sent, failed, skipped, unconfiguredFailed };
   }, [logs]);
 
   const runBatchMutation = useMutation({
@@ -89,6 +104,8 @@ export default function RemindersPage() {
       queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
       if (res.data.status === "SENT") {
         toast.success(`Retried ${res.data.channel} reminder successfully`);
+      } else if (res.data.status === "SKIPPED") {
+        toast.info(res.data.reason || "Skipped automated retry — use WhatsApp button to send via wa.me");
       } else {
         toast.error(res.data.reason || "Retry attempt failed again");
       }
@@ -97,6 +114,33 @@ export default function RemindersPage() {
       toast.error(err.message || "Retry failed");
     },
     onSettled: () => setRetryingId(null),
+  });
+
+  const manualWhatsappMutation = useMutation({
+    mutationFn: (id: string) => openManualWhatsAppReminderLink(id),
+    onMutate: (id) => setOpeningWaId(id),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
+      if (typeof window !== "undefined" && res.data.waUrl) {
+        window.open(res.data.waUrl, "_blank", "noopener,noreferrer");
+      }
+      toast.success(`Opened WhatsApp reminder for ${res.data.memberName}`);
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to generate WhatsApp reminder link");
+    },
+    onSettled: () => setOpeningWaId(null),
+  });
+
+  const resolveFailuresMutation = useMutation({
+    mutationFn: resolveUnconfiguredReminderFailures,
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
+      toast.success(`Cleared ${res.data.resolvedCount} unconfigured channel failure(s) cleanly`);
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to resolve failure logs");
+    },
   });
 
   return (
@@ -153,6 +197,59 @@ export default function RemindersPage() {
         </div>
       </div>
 
+      {/* Channel Automation Readiness & Stale Config Resolution Banner */}
+      {channelStatus && (!channelStatus.whatsappAutoConfigured || !channelStatus.emailAutoConfigured || counts.unconfiguredFailed > 0) && (
+        <div className="glass-panel p-4 sm:p-5 border border-[#DBA12C]/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
+                  channelStatus.emailAutoConfigured
+                    ? "bg-[#22C55E]/[0.12] text-[#22C55E] border-[#22C55E]/30"
+                    : "bg-[#FACC15]/[0.14] text-[#FACC15] border-[#FACC15]/30"
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                {channelStatus.emailAutoConfigured ? "Automated Email Active" : "Email Provider Unset"}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
+                  channelStatus.whatsappAutoConfigured
+                    ? "bg-[#22C55E]/[0.12] text-[#22C55E] border-[#22C55E]/30"
+                    : "bg-[#DBA12C]/[0.14] text-[#F2C14E] border-[#DBA12C]/35"
+                }`}
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                {channelStatus.whatsappAutoConfigured
+                  ? "Meta WhatsApp API Active"
+                  : "WhatsApp Web (wa.me) Manual Mode · Meta Cloud API Off"}
+              </span>
+            </div>
+            {!channelStatus.whatsappAutoConfigured && (
+              <p className="text-xs text-muted-foreground">
+                Meta Cloud API tokens are not set on the server, so click the green <strong className="text-foreground">WhatsApp</strong> button on any row below to send reminders directly from your WhatsApp (<span className="font-mono">+91 80723 60246</span>).
+              </p>
+            )}
+          </div>
+
+          {counts.unconfiguredFailed > 0 && (
+            <button
+              type="button"
+              disabled={resolveFailuresMutation.isPending}
+              onClick={() => resolveFailuresMutation.mutate()}
+              className="touch-target shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#FACC15]/40 bg-[#FACC15]/[0.12] text-[#FACC15] hover:bg-[#FACC15]/20 text-xs font-bold transition-colors focus-gold disabled:opacity-50"
+            >
+              {resolveFailuresMutation.isPending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              Clear Config Errors ({counts.unconfiguredFailed})
+            </button>
+          )}
+        </div>
+      )}
+
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="glass-panel p-5 space-y-1">
@@ -165,19 +262,23 @@ export default function RemindersPage() {
           <p className="font-mono-metric text-[11px] uppercase tracking-wider text-muted-foreground">
             Delivered (Sent)
           </p>
-          <p className="font-display text-3xl font-extrabold text-[#F2C14E]">{counts.sent}</p>
+          <p className="font-display text-3xl font-extrabold text-[#22C55E]">{counts.sent}</p>
         </div>
         <div className="glass-panel p-5 space-y-1">
           <p className="font-mono-metric text-[11px] uppercase tracking-wider text-muted-foreground">
             Failed (Retryable)
           </p>
-          <p className="font-display text-3xl font-extrabold text-foreground">{counts.failed}</p>
+          <p className={`font-display text-3xl font-extrabold ${counts.failed > 0 ? "text-[#EF4444]" : "text-foreground"}`}>
+            {counts.failed}
+          </p>
         </div>
         <div className="glass-panel p-5 space-y-1">
           <p className="font-mono-metric text-[11px] uppercase tracking-wider text-muted-foreground">
-            Skipped (Idempotent / Unset)
+            Skipped (Manual / Unset)
           </p>
-          <p className="font-display text-3xl font-extrabold text-muted-foreground">{counts.skipped}</p>
+          <p className={`font-display text-3xl font-extrabold ${counts.skipped > 0 ? "text-[#FACC15]" : "text-muted-foreground"}`}>
+            {counts.skipped}
+          </p>
         </div>
       </div>
 
@@ -358,26 +459,47 @@ export default function RemindersPage() {
                     </td>
 
                     <td className="px-6 py-4 text-right whitespace-nowrap">
-                      {isFailed ? (
-                        <button
-                          type="button"
-                          disabled={retryingId === log.id}
-                          onClick={() => retryMutation.mutate(log.id)}
-                          className="touch-target inline-flex items-center gap-1.5 px-3.5 rounded-xl border border-[#DBA12C]/50 bg-[#DBA12C]/12 text-[#F2C14E] hover:bg-[#DBA12C]/22 font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50"
-                          aria-label={`Retry ${log.channel} reminder`}
-                        >
-                          {retryingId === log.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          Retry
-                        </button>
-                      ) : (
-                        <span className="font-mono-metric text-[11px] text-muted-foreground/70">
-                          {log.providerMessageId ? `id:${log.providerMessageId.slice(0, 12)}` : "—"}
-                        </span>
-                      )}
+                      <div className="inline-flex items-center justify-end gap-2">
+                        {log.channel === "WHATSAPP" && (isFailed || log.status === "SKIPPED") && (
+                          <button
+                            type="button"
+                            disabled={openingWaId === log.id}
+                            onClick={() => manualWhatsappMutation.mutate(log.id)}
+                            className="touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.12] text-[#22C55E] hover:bg-[#22C55E]/22 font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50"
+                            aria-label={`Send WhatsApp reminder via wa.me to ${fullName}`}
+                          >
+                            {openingWaId === log.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            WhatsApp
+                          </button>
+                        )}
+                        {isFailed &&
+                        (log.channel === "EMAIL" ||
+                          channelStatus?.whatsappAutoConfigured !== false ||
+                          !log.errorMessage?.includes("not configured")) ? (
+                          <button
+                            type="button"
+                            disabled={retryingId === log.id}
+                            onClick={() => retryMutation.mutate(log.id)}
+                            className="touch-target inline-flex items-center gap-1.5 px-3.5 rounded-xl border border-[#DBA12C]/50 bg-[#DBA12C]/12 text-[#F2C14E] hover:bg-[#DBA12C]/22 font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50"
+                            aria-label={`Retry ${log.channel} reminder`}
+                          >
+                            {retryingId === log.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            Retry
+                          </button>
+                        ) : !isFailed && (log.status === "SENT" || log.channel !== "WHATSAPP") ? (
+                          <span className="font-mono-metric text-[11px] text-muted-foreground/70">
+                            {log.providerMessageId ? `id:${log.providerMessageId.slice(0, 12)}` : "—"}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 );

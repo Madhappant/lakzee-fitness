@@ -182,8 +182,31 @@ export class NotificationRepository {
                 phone: true,
               },
             },
+            subscriptions: {
+              orderBy: { endDate: 'desc' },
+              take: 1,
+              include: { plan: { select: { id: true, name: true } } },
+            },
           },
         },
+      },
+    });
+  }
+
+  resolveUnconfiguredFailures(branchId?: string | null) {
+    return this.db.notificationLog.updateMany({
+      where: {
+        ...(branchId ? buildBranchWhere(branchId) : {}),
+        status: 'FAILED',
+        OR: [
+          { errorMessage: { contains: 'not configured' } },
+          { errorMessage: { contains: 'WHATSAPP_PHONE_NUMBER_ID' } },
+          { errorMessage: { contains: 'EMAIL_' } },
+        ],
+      },
+      data: {
+        status: 'SKIPPED',
+        errorMessage: 'Automated API off — use Send WhatsApp (wa.me) action instead',
       },
     });
   }

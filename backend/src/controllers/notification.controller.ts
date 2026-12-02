@@ -50,8 +50,39 @@ export const getNotificationLogs = asyncHandler(async (req: AuthRequest, res: Re
 
   return sendSuccess(res, {
     data: logs,
-    meta: { total: logs.length, branchId: branchId ?? 'all' },
+    meta: {
+      total: logs.length,
+      branchId: branchId ?? 'all',
+      channels: notificationService.getChannelStatus(),
+    },
   });
+});
+
+export const resolveUnconfiguredNotificationFailures = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const branchId = req.tenant?.branchId ?? null;
+  const result = await notificationService.resolveUnconfiguredFailures(branchId);
+  return sendSuccess(res, {
+    data: { resolvedCount: result.count },
+  });
+});
+
+export const getManualWhatsAppReminderLink = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const result = await notificationService.generateManualWhatsAppReminderLink({
+    logId: String(req.params.id),
+    tenant: req.tenant,
+  });
+
+  auditService.record({
+    branchId: result.branchId,
+    actorId: req.user?.id,
+    actorRole: req.user?.role,
+    action: 'REMINDER_SENT',
+    targetId: result.logId,
+    ipAddress: req.ip,
+    description: `Opened manual WhatsApp (wa.me) reminder for ${result.memberName}`,
+  });
+
+  return sendSuccess(res, { data: result });
 });
 
 export const sendManualNotification = asyncHandler(async (req: AuthRequest, res: Response) => {
