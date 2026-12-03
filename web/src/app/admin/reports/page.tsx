@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchReports } from "@/lib/api/reports";
 import { useBranchScope } from "@/lib/branch-context";
 import { TrendingUp, Wallet, Users, CalendarCheck, Loader2 } from "lucide-react";
@@ -27,6 +27,7 @@ export default function ReportsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["reports", activeBranchId],
     queryFn: fetchReports,
+    placeholderData: keepPreviousData,
   });
   const [isRevenue30dModalOpen, setIsRevenue30dModalOpen] = useState(false);
   const [isThisMonthModalOpen, setIsThisMonthModalOpen] = useState(false);
@@ -76,7 +77,7 @@ export default function ReportsPage() {
                   setIsRevenue30dModalOpen(true);
                 }
               }}
-              className="apple-glass p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group focus-gold rounded-2xl"
+              className="apple-glass glass-card-interactive p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:shadow-xl group focus-gold rounded-2xl"
               title="Click to view 30-day revenue graph"
             >
               <div className="flex justify-between items-start mb-4">
@@ -92,7 +93,7 @@ export default function ReportsPage() {
                   <TrendingUp className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-[#22C55E]">₹{stats.revenue30d.toLocaleString()}</p>
+              <p className="font-mono-metric text-3xl font-bold text-[#22C55E]">₹{stats.revenue30d.toLocaleString()}</p>
             </div>
             
             {/* 2. This Month - Clickable for Members & Payments */}
@@ -107,7 +108,7 @@ export default function ReportsPage() {
                   setIsThisMonthModalOpen(true);
                 }
               }}
-              className="apple-glass p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group focus-gold rounded-2xl"
+              className="apple-glass glass-card-interactive p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:shadow-xl group focus-gold rounded-2xl"
               title="Click to view members and payments"
             >
               <div className="flex justify-between items-start mb-4">
@@ -123,7 +124,7 @@ export default function ReportsPage() {
                   <Wallet className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-[#22C55E]">₹{stats.revenueThisMonth.toLocaleString()}</p>
+              <p className="font-mono-metric text-3xl font-bold text-[#22C55E]">₹{stats.revenueThisMonth.toLocaleString()}</p>
             </div>
 
             {/* 3. Active Members - Clickable for Active Members Details */}
@@ -138,7 +139,7 @@ export default function ReportsPage() {
                   setIsActiveMembersModalOpen(true);
                 }
               }}
-              className="apple-glass p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group focus-gold rounded-2xl"
+              className="apple-glass glass-card-interactive p-6 relative overflow-hidden cursor-pointer border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:shadow-xl group focus-gold rounded-2xl"
               title="Click to view active members details"
             >
               <div className="flex justify-between items-start mb-4">
@@ -154,7 +155,7 @@ export default function ReportsPage() {
                   <Users className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-[#22C55E]">{stats.activeMembers.toLocaleString()}</p>
+              <p className="font-mono-metric text-3xl font-bold text-[#22C55E]">{stats.activeMembers.toLocaleString()}</p>
             </div>
 
             {/* 4. Visits (30D) */}
@@ -167,7 +168,7 @@ export default function ReportsPage() {
                   <CalendarCheck className="w-5 h-5 text-[#DBA12C]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-bold text-[#F2C14E]">{stats.visits30d.toLocaleString()}</p>
+              <p className="font-mono-metric text-3xl font-bold text-[#F2C14E]">{stats.visits30d.toLocaleString()}</p>
             </div>
           </div>
 

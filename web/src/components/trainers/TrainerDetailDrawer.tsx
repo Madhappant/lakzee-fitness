@@ -201,7 +201,7 @@ export function TrainerDetailDrawer({
               role="tab"
               aria-selected={activeTab === "MEMBERS"}
               onClick={() => setActiveTab("MEMBERS")}
-              className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+              className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
                 activeTab === "MEMBERS"
                   ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -215,7 +215,7 @@ export function TrainerDetailDrawer({
               role="tab"
               aria-selected={activeTab === "SESSIONS"}
               onClick={() => setActiveTab("SESSIONS")}
-              className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+              className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
                 activeTab === "SESSIONS"
                   ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -229,7 +229,7 @@ export function TrainerDetailDrawer({
               role="tab"
               aria-selected={activeTab === "COMMISSIONS"}
               onClick={() => setActiveTab("COMMISSIONS")}
-              className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+              className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
                 activeTab === "COMMISSIONS"
                   ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -347,7 +347,7 @@ export function TrainerDetailDrawer({
                           </div>
                           <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all ${tone.dot}`}
+                              className={`h-full rounded-full transition-surface ${tone.dot}`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>

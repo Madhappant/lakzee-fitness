@@ -5,6 +5,7 @@ import {
   setSecureRefreshToken,
 } from "../native/secure-storage";
 import { isNativeRuntime } from "@/utils/platform";
+import type { ApiResponse, UserSummary } from "./types";
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -75,14 +76,21 @@ export const redirectOnMissingToken = () => {
   return token;
 };
 
+export interface RefreshedSessionPayload {
+  user: UserSummary;
+  token: string;
+  accessToken: string;
+  refreshToken?: string;
+}
+
 const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
-let activeRefreshPromise: Promise<string | null> | null = null;
+let activeRefreshPromise: Promise<RefreshedSessionPayload | null> | null = null;
 
 /**
  * Single-flight refresh call using the HttpOnly refresh cookie (web) or OS secure storage
  * + `X-Client-Type: native` (Android/iOS/Windows) so concurrent expired requests recover once.
  */
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshSessionSingleFlight(): Promise<RefreshedSessionPayload | null> {
   if (typeof window === "undefined") return null;
   if (activeRefreshPromise) return activeRefreshPromise;
 
@@ -108,7 +116,9 @@ async function refreshAccessToken(): Promise<string | null> {
       });
       if (!res.ok) return null;
 
-      const json = await res.json().catch(() => null);
+      const json = (await res.json().catch(() => null)) as {
+        data?: Partial<RefreshedSessionPayload>;
+      } | null;
       const nextToken = json?.data?.accessToken || json?.data?.token;
       if (!nextToken || typeof nextToken !== "string") return null;
 
@@ -119,7 +129,13 @@ async function refreshAccessToken(): Promise<string | null> {
       if (nativeMode && typeof json?.data?.refreshToken === "string") {
         await setSecureRefreshToken(json.data.refreshToken);
       }
-      return nextToken;
+
+      return {
+        user: json?.data?.user as UserSummary,
+        token: json?.data?.token || nextToken,
+        accessToken: nextToken,
+        refreshToken: json?.data?.refreshToken,
+      };
     } catch {
       return null;
     } finally {
@@ -130,28 +146,40 @@ async function refreshAccessToken(): Promise<string | null> {
   return activeRefreshPromise;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function handleApiResponse<T = any>(
+async function refreshAccessToken(): Promise<string | null> {
+  const session = await refreshSessionSingleFlight();
+  return session?.accessToken ?? null;
+}
+
+async function reportFailedResponse(
+  res: Response,
+  fallbackMessage: string,
+  redirectOnUnauthorized: boolean
+): Promise<never> {
+  addTelemetryBreadcrumb("api", `${res.status} ${res.url.split("?")[0]}`);
+  if (res.status >= 500 && typeof window !== "undefined") {
+    reportClientError(new Error(`API ${res.status}: ${fallbackMessage}`), {
+      route: window.location.pathname,
+    });
+  }
+  if (redirectOnUnauthorized && res.status === 401 && typeof window !== "undefined") {
+    clearClientSessionStorage();
+    window.location.href = "/login?session_expired=1";
+  }
+  const err = (await res.json().catch(() => ({}))) as { message?: string };
+  throw new Error(err.message || fallbackMessage);
+}
+
+export async function handleApiResponse<T = unknown>(
   res: Response,
   fallbackMessage: string,
   options: { redirectOnUnauthorized?: boolean } = {}
 ): Promise<T> {
   const { redirectOnUnauthorized = true } = options;
   if (!res.ok) {
-    addTelemetryBreadcrumb("api", `${res.status} ${res.url.split("?")[0]}`);
-    if (res.status >= 500 && typeof window !== "undefined") {
-      reportClientError(new Error(`API ${res.status}: ${fallbackMessage}`), {
-        route: window.location.pathname,
-      });
-    }
-    if (redirectOnUnauthorized && res.status === 401 && typeof window !== "undefined") {
-      clearClientSessionStorage();
-      window.location.href = "/login?session_expired=1";
-    }
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || fallbackMessage);
+    return reportFailedResponse(res, fallbackMessage, redirectOnUnauthorized);
   }
-  return res.json();
+  return res.json() as Promise<T>;
 }
 
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
@@ -161,12 +189,10 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   redirectOnUnauthorized?: boolean;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function apiRequest<T = any>(
+async function fetchWithAutoRefresh(
   path: string,
-  options: ApiRequestOptions = {},
-  fallbackMessage = "Request failed"
-): Promise<T> {
+  options: ApiRequestOptions = {}
+): Promise<{ res: Response; redirectOnUnauthorized: boolean }> {
   const {
     body,
     headers,
@@ -253,5 +279,57 @@ export async function apiRequest<T = any>(
     }
   }
 
+  return { res, redirectOnUnauthorized };
+}
+
+export async function apiRequest<T = ApiResponse<unknown>>(
+  path: string,
+  options: ApiRequestOptions = {},
+  fallbackMessage = "Request failed"
+): Promise<T> {
+  const { res, redirectOnUnauthorized } = await fetchWithAutoRefresh(path, options);
   return handleApiResponse<T>(res, fallbackMessage, { redirectOnUnauthorized });
+}
+
+function resolveDownloadFilename(
+  res: Response,
+  explicitFilename?: string,
+  fallbackFilename = "download.bin"
+): string {
+  if (explicitFilename?.trim()) return explicitFilename.trim();
+  const disposition = res.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";\r\n"]+)/i);
+  if (match?.[1]) {
+    try {
+      return decodeURIComponent(match[1].trim());
+    } catch {
+      return match[1].trim();
+    }
+  }
+  return fallbackFilename;
+}
+
+export async function apiDownloadBlob(
+  path: string,
+  options: ApiRequestOptions & {
+    filename?: string;
+    fallbackFilename?: string;
+    fallbackMessage?: string;
+  } = {}
+): Promise<void> {
+  const { filename, fallbackFilename, fallbackMessage = "Failed to download file", ...requestOptions } =
+    options;
+  const { res, redirectOnUnauthorized } = await fetchWithAutoRefresh(path, {
+    method: "GET",
+    ...requestOptions,
+  });
+
+  if (!res.ok) {
+    await reportFailedResponse(res, fallbackMessage, redirectOnUnauthorized);
+  }
+
+  const blob = await res.blob();
+  const resolvedName = resolveDownloadFilename(res, filename, fallbackFilename);
+  const { saveOrShareBlob } = await import("../native/bridge");
+  await saveOrShareBlob(blob, resolvedName);
 }

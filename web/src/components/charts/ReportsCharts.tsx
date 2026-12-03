@@ -39,7 +39,7 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
         {/* Daily Revenue Chart */}
         <div 
           onClick={() => setIsEntireRevenueModalOpen(true)}
-          className="apple-glass rounded-2xl p-5 sm:p-6 min-h-[340px] flex flex-col cursor-pointer hover:border-[#DBA12C]/50 transition-all group"
+          className="apple-glass rounded-2xl p-5 sm:p-6 min-h-[340px] flex flex-col cursor-pointer hover:border-[#DBA12C]/50 transition-surface group"
         >
           <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
             <div className="flex items-center gap-2 min-w-0">
@@ -54,7 +54,7 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
                 e.stopPropagation();
                 setIsEntireRevenueModalOpen(true);
               }} 
-              className="flex items-center gap-1.5 text-xs text-[#F2C14E] bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 px-3 py-1.5 rounded-xl border border-[#DBA12C]/30 transition-all cursor-pointer shrink-0 focus-gold"
+              className="flex items-center gap-1.5 text-xs text-[#F2C14E] bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 px-3 py-1.5 rounded-xl border border-[#DBA12C]/30 transition-surface cursor-pointer shrink-0 focus-gold"
               title="View entire revenue earliest to latest"
             >
               <Maximize2 className="w-3.5 h-3.5" />

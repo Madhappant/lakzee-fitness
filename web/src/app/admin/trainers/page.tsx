@@ -294,7 +294,7 @@ export default function TrainersPage() {
             return (
               <div
                 key={trainer.id}
-                className="apple-glass rounded-2xl p-4 sm:p-5 border border-border hover:border-[#DBA12C]/45 transition-all flex flex-col justify-between gap-4"
+                className="apple-glass rounded-2xl p-4 sm:p-5 border border-border hover:border-[#DBA12C]/45 transition-surface flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   {/* Card Top */}

@@ -12,7 +12,7 @@ import {
   scopedCacheKey,
   type TenantScope,
 } from '../utils/tenant';
-import { createMemberRecord, deleteMemberCascade } from './member.service';
+import { memberService } from './member.service';
 import { createSubscriptionWithRepository } from './subscription-ledger.service';
 
 const SETTINGS_CACHE_TTL_SECONDS = 300;
@@ -264,7 +264,7 @@ export class StudioService {
 
         if (call.function.name === 'add_member') {
           try {
-            const newMember = await createMemberRecord(undefined, {
+            const newMember = await memberService.createMember({
               email: String(args.email),
               firstName: args.firstName,
               lastName: args.lastName,
@@ -293,19 +293,17 @@ export class StudioService {
             results.push({ tool_call_id: call.id, role: 'tool', name: 'update_member', content: 'Error: Member not found.' });
             continue;
           }
-          assertBranchOwnership(user.branchId ?? user.memberProfile.branchId, tenant);
 
-          await this.memberRepo.updateMemberUser(user.id, {
-            firstName: args.firstName || user.firstName,
-            lastName: args.lastName || user.lastName,
-            phone: args.phone || user.phone,
-            memberProfile: {
-              update: {
-                address: args.address || user.memberProfile.address,
-              },
+          await memberService.updateMember(
+            user.id,
+            {
+              firstName: args.firstName || user.firstName,
+              lastName: args.lastName || user.lastName,
+              phone: args.phone || user.phone,
+              address: args.address || user.memberProfile.address,
             },
-          });
-          invalidateTenantCacheScopes(user.branchId ?? branchId, 'dashboard', 'reports', 'members');
+            tenant
+          );
           results.push({
             tool_call_id: call.id,
             role: 'tool',
@@ -318,9 +316,8 @@ export class StudioService {
             results.push({ tool_call_id: call.id, role: 'tool', name: 'delete_member', content: 'Error: Member not found.' });
             continue;
           }
-          assertBranchOwnership(user.branchId ?? user.memberProfile?.branchId, tenant);
 
-          await deleteMemberCascade(undefined, user.id);
+          await memberService.deleteMember(user.id, tenant);
           results.push({
             tool_call_id: call.id,
             role: 'tool',

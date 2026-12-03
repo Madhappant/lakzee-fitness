@@ -142,7 +142,7 @@ export default function ContactPage() {
                         setForm({ name: "", phone: "", email: "", goal: "WEIGHT_LOSS", message: "" });
                         setSubmitted(false);
                       }}
-                      className="mt-2 px-6 py-2.5 rounded-lg border border-border text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all focus-gold touch-target"
+                      className="mt-2 px-6 py-2.5 rounded-lg border border-border text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-surface focus-gold touch-target"
                     >
                       Book another walkthrough
                     </button>
@@ -172,7 +172,7 @@ export default function ContactPage() {
                           value={form.name}
                           onChange={(e) => setForm({ ...form, name: e.target.value })}
                           placeholder="Your name"
-                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-all"
+                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-surface"
                         />
                       </div>
                       <div>
@@ -186,7 +186,7 @@ export default function ContactPage() {
                           value={form.phone}
                           onChange={(e) => setForm({ ...form, phone: e.target.value })}
                           placeholder="+91 80723 60246"
-                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-all"
+                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-surface"
                         />
                       </div>
                     </div>
@@ -202,7 +202,7 @@ export default function ContactPage() {
                           value={form.email}
                           onChange={(e) => setForm({ ...form, email: e.target.value })}
                           placeholder="you@example.com"
-                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-all"
+                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-surface"
                         />
                       </div>
                       <div>
@@ -213,7 +213,7 @@ export default function ContactPage() {
                           id="contact-goal"
                           value={form.goal}
                           onChange={(e) => setForm({ ...form, goal: e.target.value })}
-                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-all"
+                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-surface"
                         >
                           <option value="WEIGHT_LOSS">Fat loss and conditioning</option>
                           <option value="MUSCLE_BUILDING">Hypertrophy and muscle gain</option>
@@ -234,14 +234,14 @@ export default function ContactPage() {
                         value={form.message}
                         onChange={(e) => setForm({ ...form, message: e.target.value })}
                         placeholder="Mention preferred workout times or training experience..."
-                        className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-all resize-none"
+                        className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-surface resize-none"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 focus-gold touch-target gold-glow-sm disabled:opacity-50"
+                      className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-surface flex items-center justify-center gap-2 focus-gold touch-target gold-glow-sm disabled:opacity-50"
                     >
                       {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                       {isSubmitting ? "Booking walkthrough..." : "Book walkthrough"}

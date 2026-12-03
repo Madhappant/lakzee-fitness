@@ -51,7 +51,7 @@ export function ErrorFallbackCard({
           <button
             type="button"
             onClick={onReset}
-            className="touch-target inline-flex items-center justify-center gap-2 px-5 h-11 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-all cursor-pointer focus-gold gold-glow-sm"
+            className="touch-target inline-flex items-center justify-center gap-2 px-5 h-11 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-surface cursor-pointer focus-gold gold-glow-sm"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             Try Again

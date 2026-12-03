@@ -120,7 +120,7 @@ export default function PricingPage() {
             {plans.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex flex-col justify-between rounded-2xl p-7 apple-glass transition-all ${
+                className={`flex flex-col justify-between rounded-2xl p-7 apple-glass transition-surface ${
                   plan.popular
                     ? "border-2 border-[#DBA12C] gold-glow"
                     : "hover:border-[#DBA12C]/45"
@@ -169,7 +169,7 @@ export default function PricingPage() {
                 <div className="pt-8 mt-4">
                   <Link
                     href="/contact"
-                    className={`w-full block text-center py-3 px-5 rounded-xl font-bold text-sm transition-all focus-gold touch-target ${
+                    className={`w-full block text-center py-3 px-5 rounded-xl font-bold text-sm transition-surface focus-gold touch-target ${
                       plan.popular
                         ? "bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] gold-glow-sm active:scale-[0.98]"
                         : "bg-secondary text-foreground hover:bg-[#DBA12C] hover:text-[#0A0A0C] active:scale-[0.98]"
@@ -198,7 +198,7 @@ export default function PricingPage() {
             </div>
             <Link
               href="/contact"
-              className="shrink-0 px-7 py-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-all focus-gold touch-target gold-glow-sm"
+              className="shrink-0 px-7 py-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-surface focus-gold touch-target gold-glow-sm"
             >
               Book a free trial
             </Link>

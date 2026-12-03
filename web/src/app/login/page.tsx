@@ -396,7 +396,7 @@ export default function LoginPage() {
               className="relative"
             >
               <div
-                className={`relative flex items-center rounded-xl bg-[#0A0A0C]/65 border transition-all duration-200 ${
+                className={`relative flex items-center rounded-xl bg-[#0A0A0C]/65 border transition-surface ${
                   focusedField === "email"
                     ? "border-[#DBA12C] shadow-[0_0_0_3px_rgba(219,161,44,0.2)]"
                     : "border-[#F5F5F7]/14 hover:border-[#F5F5F7]/28"
@@ -411,7 +411,7 @@ export default function LoginPage() {
                 <div className="relative flex-1 h-14">
                   <label
                     htmlFor="login-email"
-                    className={`pointer-events-none absolute left-3 transition-all duration-200 font-medium ${
+                    className={`pointer-events-none absolute left-3 transition-surface font-medium ${
                       isEmailFloating
                         ? "top-2 text-[11px] tracking-wide"
                         : "top-1/2 -translate-y-1/2 text-sm"
@@ -446,7 +446,7 @@ export default function LoginPage() {
               className="space-y-2"
             >
               <div
-                className={`relative flex items-center rounded-xl bg-[#0A0A0C]/65 border transition-all duration-200 ${
+                className={`relative flex items-center rounded-xl bg-[#0A0A0C]/65 border transition-surface ${
                   focusedField === "password"
                     ? "border-[#DBA12C] shadow-[0_0_0_3px_rgba(219,161,44,0.2)]"
                     : "border-[#F5F5F7]/14 hover:border-[#F5F5F7]/28"
@@ -461,7 +461,7 @@ export default function LoginPage() {
                 <div className="relative flex-1 h-14">
                   <label
                     htmlFor="login-password"
-                    className={`pointer-events-none absolute left-3 transition-all duration-200 font-medium ${
+                    className={`pointer-events-none absolute left-3 transition-surface font-medium ${
                       isPasswordFloating
                         ? "top-2 text-[11px] tracking-wide"
                         : "top-1/2 -translate-y-1/2 text-sm"
@@ -524,7 +524,7 @@ export default function LoginPage() {
                 onMouseLeave={handleCtaMouseLeave}
                 style={shouldReduceMotion ? undefined : { x: smoothMagX, y: smoothMagY }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-                className="group relative overflow-hidden h-14 w-full rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm tracking-wide transition-all duration-300 hover:shadow-[0_0_32px_rgba(219,161,44,0.4)] focus-gold touch-target disabled:opacity-70"
+                className="group relative overflow-hidden h-14 w-full rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm tracking-wide transition-surface hover:shadow-[0_0_32px_rgba(219,161,44,0.4)] focus-gold touch-target disabled:opacity-70"
               >
                 {/* Smooth Chalk White wipe fill overlay on hover */}
                 <span

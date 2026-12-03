@@ -441,7 +441,7 @@ function DietPlanBuilderContent({
                       key={g}
                       type="button"
                       onClick={() => handleApplyGoalPreset(g)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border focus-gold ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-surface border focus-gold ${
                         goal === g
                           ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C] shadow-sm"
                           : "bg-secondary/70 text-muted-foreground hover:text-foreground border-border"
@@ -464,7 +464,7 @@ function DietPlanBuilderContent({
                       key={dt}
                       type="button"
                       onClick={() => setDietPreference(dt)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border focus-gold ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-surface border focus-gold ${
                         dietPreference === dt
                           ? "bg-[#F5F5F7] text-[#0A0A0C] border-[#F5F5F7]"
                           : "bg-secondary/70 text-muted-foreground hover:text-foreground border-border"
@@ -624,7 +624,7 @@ function DietPlanBuilderContent({
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#DBA12C] transition-all duration-200"
+                      className="h-full rounded-full bg-[#DBA12C] transition-surface"
                       style={{ width: `${stat.pct}%` }}
                     />
                   </div>
@@ -675,7 +675,7 @@ function DietPlanBuilderContent({
                     key={`${slot.slotName}-${idx}`}
                     type="button"
                     onClick={() => setActiveSlotIdx(idx)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border inline-flex items-center gap-1.5 focus-gold ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-surface border inline-flex items-center gap-1.5 focus-gold ${
                       activeSlotIdx === idx
                         ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                         : "bg-background/60 text-muted-foreground hover:text-foreground border-border"

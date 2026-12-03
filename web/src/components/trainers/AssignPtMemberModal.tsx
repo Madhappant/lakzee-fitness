@@ -7,6 +7,7 @@ import { Loader2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { fetchMembers } from "@/lib/api/members";
 import { assignMemberToTrainer } from "@/lib/api/trainers";
+import type { MemberRecord } from "@/lib/api/types";
 import { useBranchScope } from "@/lib/branch-context";
 
 const PACKAGE_PRESETS = [
@@ -156,7 +157,7 @@ function AssignPtMemberContent({
                 onChange={(e) => setSelectedMemberId(e.target.value)}
                 className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
               >
-                {membersList.map((m: { id: string; firstName: string; lastName: string; memberProfile?: { memberId?: string } }) => (
+                {membersList.map((m: MemberRecord) => (
                   <option key={m.id} value={m.id}>
                     #{m.memberProfile?.memberId || "---"} — {m.firstName} {m.lastName}
                   </option>

@@ -560,6 +560,36 @@ export class NotificationService {
     };
   }
 
+  private async resolveLogReminderContext(logId: string, tenant?: TenantScope) {
+    const existingLog = await this.repo.findNotificationLogById(logId);
+    if (!existingLog || !existingLog.member?.user) {
+      throw new NotFoundError('Notification log entry not found');
+    }
+
+    const branchId = existingLog.branchId ?? existingLog.member.branchId ?? PRIMARY_BRANCH_ID;
+    assertBranchOwnership(branchId, tenant);
+
+    const settings = await this.repo.findBranchSettings(branchId);
+    const timeZone = process.env.REMINDER_TIMEZONE || 'Asia/Kolkata';
+    const cycleDate = new Date(existingLog.cycleExpiryDate);
+    const { daysLeft, expiryFormatted } = computeDaysUntilExpiry(cycleDate, new Date(), timeZone);
+    const planName = existingLog.member.subscriptions?.[0]?.plan?.name || 'Membership Plan';
+
+    const ctx = this.buildTemplateContext({
+      profile: existingLog.member,
+      user: existingLog.member.user,
+      branch: existingLog.branch,
+      settings,
+      planName,
+      expiryDate: cycleDate,
+      daysLeft: Math.max(0, daysLeft),
+      milestone: existingLog.milestone as ReminderMilestone,
+      expiryFormatted,
+    });
+
+    return { existingLog, branchId, cycleDate, ctx };
+  }
+
   /**
    * One-click retry for a single FAILED notification log entry (strict branch ownership verified).
    */
@@ -570,13 +600,10 @@ export class NotificationService {
     whatsappAdapter?: WhatsAppProviderAdapter;
     emailAdapter?: EmailProviderAdapter;
   }) {
-    const existingLog = await this.repo.findNotificationLogById(params.logId);
-    if (!existingLog || !existingLog.member?.user) {
-      throw new NotFoundError('Notification log entry not found');
-    }
-
-    const branchId = existingLog.branchId ?? existingLog.member.branchId ?? PRIMARY_BRANCH_ID;
-    assertBranchOwnership(branchId, params.tenant);
+    const { existingLog, branchId, cycleDate, ctx } = await this.resolveLogReminderContext(
+      params.logId,
+      params.tenant
+    );
 
     if (existingLog.status === 'SENT') {
       throw new BadRequestError('Notification already delivered successfully', 'ALREADY_SENT');
@@ -585,27 +612,9 @@ export class NotificationService {
       throw new BadRequestError('Member has opted out of reminder notifications', 'MEMBER_OPTED_OUT');
     }
 
-    const settings = await this.repo.findBranchSettings(branchId);
     const dryRun = isDryRunEnvEnabled(params.dryRun);
     const whatsappAdapter = params.whatsappAdapter ?? createWhatsAppAdapter({ dryRun });
     const emailAdapter = params.emailAdapter ?? createEmailAdapter({ dryRun });
-
-    const now = new Date();
-    const timeZone = process.env.REMINDER_TIMEZONE || 'Asia/Kolkata';
-    const cycleDate = new Date(existingLog.cycleExpiryDate);
-    const { daysLeft, expiryFormatted } = computeDaysUntilExpiry(cycleDate, now, timeZone);
-
-    const ctx = this.buildTemplateContext({
-      profile: existingLog.member,
-      user: existingLog.member.user,
-      branch: existingLog.branch,
-      settings,
-      planName: 'Membership Plan',
-      expiryDate: cycleDate,
-      daysLeft: Math.max(0, daysLeft),
-      milestone: existingLog.milestone as ReminderMilestone,
-      expiryFormatted,
-    });
 
     const outcome = await this.dispatchAndPersistSingleChannel({
       ctx,
@@ -645,44 +654,21 @@ export class NotificationService {
     logId: string;
     tenant?: TenantScope;
   }) {
-    const existingLog = await this.repo.findNotificationLogById(params.logId);
-    if (!existingLog || !existingLog.member?.user) {
-      throw new NotFoundError('Notification log entry not found');
-    }
-
-    const branchId = existingLog.branchId ?? existingLog.member.branchId ?? PRIMARY_BRANCH_ID;
-    assertBranchOwnership(branchId, params.tenant);
-
-    const settings = await this.repo.findBranchSettings(branchId);
-    const branchName =
-      settings?.gymName || existingLog.branch?.name || settings?.branch || PRIMARY_BRANCH_NAME;
-    const memberName =
-      `${existingLog.member.user.firstName || ''} ${existingLog.member.user.lastName || ''}`.trim() || 'Member';
-    const planName = existingLog.member.subscriptions?.[0]?.plan?.name || 'Membership Plan';
-    const timeZone = process.env.REMINDER_TIMEZONE || 'Asia/Kolkata';
-    const cycleDate = new Date(existingLog.cycleExpiryDate);
-    const { daysLeft, expiryFormatted } = computeDaysUntilExpiry(cycleDate, new Date(), timeZone);
-
-    const phone = normalizeE164Phone(
-      existingLog.member.whatsappNumber ?? existingLog.member.whatsapp ?? existingLog.member.user.phone
-    );
-    const renewalUrl = buildRenewalUrl(
-      createRenewalLinkToken({
-        memberProfileId: existingLog.memberId,
-        branchId,
-      })
+    const { existingLog, branchId, ctx } = await this.resolveLogReminderContext(
+      params.logId,
+      params.tenant
     );
 
     const waUrl = buildManualWhatsAppReminderUrl({
-      memberName,
-      memberCode: existingLog.member.memberId,
-      branchName,
-      planName,
-      expiryDateFormatted: expiryFormatted,
-      daysLeft: Math.max(0, daysLeft),
-      milestone: existingLog.milestone,
-      whatsappNumber: phone,
-      renewalUrl,
+      memberName: ctx.memberName,
+      memberCode: ctx.memberCode,
+      branchName: ctx.branchName,
+      planName: ctx.planName,
+      expiryDateFormatted: ctx.expiryDateFormatted,
+      daysLeft: ctx.daysLeft,
+      milestone: ctx.milestone,
+      whatsappNumber: ctx.whatsappNumber,
+      renewalUrl: ctx.renewalUrl,
     });
 
     const isDryRunRow =
@@ -699,8 +685,8 @@ export class NotificationService {
     return {
       logId: existingLog.id,
       branchId,
-      memberName,
-      phone,
+      memberName: ctx.memberName,
+      phone: ctx.whatsappNumber,
       waUrl,
       status: 'SENT' as const,
     };

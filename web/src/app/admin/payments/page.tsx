@@ -3,7 +3,7 @@
 
 import { Suspense, useState, useMemo, useDeferredValue } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchSubscriptions, createSubscription, fetchPaymentStats, updateSubscription, deleteSubscription } from "@/lib/api/subscriptions";
 import { approveUpiPayment, downloadPaymentReceipt, fetchOnlinePayments, rejectUpiPayment } from "@/lib/api/payments";
 import { fetchMembers } from "@/lib/api/members";
@@ -57,13 +57,19 @@ function PaymentsPageContent() {
   // Fetching Data
   const { data: subsData, isLoading: loadingSubs, isError: subsError } = useQuery({ 
     queryKey: ["subscriptions", activeBranchId], 
-    queryFn: () => fetchSubscriptions() 
+    queryFn: () => fetchSubscriptions(),
+    placeholderData: keepPreviousData,
   });
   const { data: onlinePaymentsData, isLoading: loadingOnline } = useQuery({
     queryKey: ["onlinePayments", activeBranchId],
     queryFn: () => fetchOnlinePayments({ limit: 150 }),
+    placeholderData: keepPreviousData,
   });
-  const { data: statsData } = useQuery({ queryKey: ["paymentStats", activeBranchId], queryFn: fetchPaymentStats });
+  const { data: statsData } = useQuery({
+    queryKey: ["paymentStats", activeBranchId],
+    queryFn: fetchPaymentStats,
+    placeholderData: keepPreviousData,
+  });
   const { data: membersData } = useQuery({ queryKey: ["members", activeBranchId], queryFn: fetchMembers });
   const { data: plansData } = useQuery({ queryKey: ["plans", activeBranchId], queryFn: fetchPlans });
 
@@ -305,13 +311,13 @@ function PaymentsPageContent() {
               setActiveDetailsModal("TODAY");
             }
           }}
-          className="apple-glass p-6 relative overflow-hidden group border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="apple-glass glass-card-interactive p-6 relative overflow-hidden group border-[#22C55E]/30 hover:border-[#22C55E]/55 hover:shadow-xl cursor-pointer focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">Today&apos;s Collection</h3>
             <Wallet className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-[#22C55E]">₹{stats.todaysCollection.toLocaleString()}</p>
+          <p className="font-mono-metric text-3xl font-bold text-[#22C55E]">₹{stats.todaysCollection.toLocaleString()}</p>
           <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#22C55E] transition-colors font-medium">Click to view members &amp; payments →</p>
         </div>
         
@@ -326,13 +332,13 @@ function PaymentsPageContent() {
               setActiveDetailsModal("THIS_MONTH");
             }
           }}
-          className="glass-panel p-6 border border-[#22C55E]/30 relative overflow-hidden group hover:border-[#22C55E]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="glass-panel glass-card-interactive p-6 border border-[#22C55E]/30 relative overflow-hidden group hover:border-[#22C55E]/55 hover:shadow-xl cursor-pointer focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">This Month</h3>
             <CalendarRange className="w-5 h-5 text-[#22C55E]" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-[#22C55E]">₹{stats.thisMonth.toLocaleString()}</p>
+          <p className="font-mono-metric text-3xl font-bold text-[#22C55E]">₹{stats.thisMonth.toLocaleString()}</p>
           <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#22C55E] transition-colors font-medium">Click to view members &amp; payments →</p>
         </div>
 
@@ -347,13 +353,13 @@ function PaymentsPageContent() {
               setActiveDetailsModal("PENDING");
             }
           }}
-          className="apple-glass p-6 relative overflow-hidden group border-[#EF4444]/30 hover:border-[#EF4444]/55 hover:-translate-y-1 hover:shadow-xl cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="apple-glass glass-card-interactive p-6 relative overflow-hidden group border-[#EF4444]/30 hover:border-[#EF4444]/55 hover:shadow-xl cursor-pointer focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">Pending Amount</h3>
             <Wallet className="w-5 h-5 text-[#EF4444]" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-[#EF4444]">₹{(stats.totalPending || 0).toLocaleString()}</p>
+          <p className="font-mono-metric text-3xl font-bold text-[#EF4444]">₹{(stats.totalPending || 0).toLocaleString()}</p>
           <p className="text-xs text-muted-foreground mt-2 group-hover:text-[#EF4444] transition-colors font-medium">Click to view pending members →</p>
         </div>
 
@@ -368,13 +374,13 @@ function PaymentsPageContent() {
               setActiveDetailsModal("TOTAL");
             }
           }}
-          className="glass-panel p-6 border border-border relative overflow-hidden group hover:border-brand-gold/60 hover:bg-brand-gold/5 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-gold/10 cursor-pointer transition-all duration-300 focus-gold rounded-2xl"
+          className="glass-panel glass-card-interactive p-6 border border-border relative overflow-hidden group hover:border-brand-gold/60 hover:bg-brand-gold/5 hover:shadow-xl hover:shadow-brand-gold/10 cursor-pointer focus-gold rounded-2xl"
         >
           <div className="flex justify-between items-start mb-4 relative z-10">
             <h3 className="text-muted-foreground text-xs font-bold tracking-wider mb-1 uppercase">Total Records</h3>
             <ListTree className="w-5 h-5 text-white/50 group-hover:text-brand-gold transition-colors" aria-hidden="true" />
           </div>
-          <p className="text-3xl font-bold text-foreground">{stats.totalRecords.toLocaleString()}</p>
+          <p className="font-mono-metric text-3xl font-bold text-foreground">{stats.totalRecords.toLocaleString()}</p>
           <p className="text-xs text-muted-foreground mt-2 group-hover:text-brand-gold transition-colors font-medium">Click to view all record details →</p>
         </div>
       </div>
@@ -392,7 +398,7 @@ function PaymentsPageContent() {
             setFormData({ memberId: "", planId: "", startDate: new Date().toISOString().split('T')[0], status: "ACTIVE", paymentStatus: "PAID", paymentMethod: "CASH", balanceAmount: "" });
             setIsModalOpen(true);
           }}
-          className="touch-target gap-2 px-6 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm focus-gold w-full sm:w-auto"
+          className="touch-target gap-2 px-6 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm focus-gold w-full sm:w-auto"
         >
           <Plus className="w-5 h-5" aria-hidden="true" /> Assign Plan
         </button>
@@ -984,7 +990,7 @@ function PaymentsPageContent() {
                   <button type="button" onClick={() => setIsModalOpen(false)} className="w-full sm:w-auto px-5 py-3 rounded-xl font-medium text-foreground hover:bg-white/5 transition-colors order-2 sm:order-1 border border-border sm:border-transparent">
                     Cancel
                   </button>
-                  <button type="submit" disabled={mutation.isPending || updateMut.isPending} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm disabled:opacity-50 order-1 sm:order-2 focus-gold">
+                  <button type="submit" disabled={mutation.isPending || updateMut.isPending} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm disabled:opacity-50 order-1 sm:order-2 focus-gold">
                     {(mutation.isPending || updateMut.isPending) ? <Loader2 className="w-4 h-4 animate-spin" /> : (modalMode === "ASSIGN" ? <Plus className="w-4 h-4" /> : <Save className="w-4 h-4" />)}
                     {modalMode === "ASSIGN" ? "Assign Plan" : "Save Changes"}
                   </button>

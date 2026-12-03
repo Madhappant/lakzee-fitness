@@ -358,7 +358,7 @@ function TrainerFormContent({
                   key={m.value}
                   type="button"
                   onClick={() => handleSwitchModel(m.value)}
-                  className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition-all focus-gold ${
+                  className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition-surface focus-gold ${
                     commissionModel === m.value
                       ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                       : "bg-background/60 text-muted-foreground border-border hover:text-foreground"

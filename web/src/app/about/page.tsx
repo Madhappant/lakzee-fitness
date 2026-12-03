@@ -156,13 +156,13 @@ export default function AboutPage() {
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Link
                 href="/contact"
-                className="px-7 py-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-all text-center focus-gold touch-target gold-glow-sm"
+                className="px-7 py-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-surface text-center focus-gold touch-target gold-glow-sm"
               >
                 Book a walkthrough
               </Link>
               <Link
                 href="/pricing"
-                className="px-7 py-3.5 rounded-lg border border-border bg-secondary text-foreground font-semibold text-sm hover:bg-muted active:scale-[0.98] transition-all text-center focus-gold touch-target"
+                className="px-7 py-3.5 rounded-lg border border-border bg-secondary text-foreground font-semibold text-sm hover:bg-muted active:scale-[0.98] transition-surface text-center focus-gold touch-target"
               >
                 View plans
               </Link>

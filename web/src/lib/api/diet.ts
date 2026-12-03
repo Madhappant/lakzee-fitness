@@ -1,5 +1,8 @@
-import { API_URL, apiRequest, getAuthToken, getStoredActiveBranch } from "./config";
-import { saveOrShareBlob } from "../native/bridge";
+import { apiDownloadBlob, apiRequest } from "./config";
+import {
+  buildWhatsAppChatUrl,
+  normalizeWhatsAppDigits as normalizeWhatsAppE164Digits,
+} from "../whatsapp";
 import type {
   ApiResponse,
   CreateCustomFoodPayload,
@@ -137,38 +140,11 @@ export const saveMemberDiet = (memberId: string, payload: SaveMemberDietPayload)
   );
 
 export async function downloadMemberDietPdf(memberId: string, filename?: string): Promise<void> {
-  const token = getAuthToken();
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  if (typeof window !== "undefined") {
-    try {
-      const rawUser = localStorage.getItem("lakzee_user");
-      if (rawUser) {
-        const parsed = JSON.parse(rawUser) as { role?: string };
-        if (parsed?.role === "SUPER_ADMIN") {
-          const branchId = getStoredActiveBranch();
-          if (branchId) headers["X-Branch-Id"] = branchId;
-        }
-      }
-    } catch {
-      // Ignore header fallback failures
-    }
-  }
-
-  const res = await fetch(`${API_URL}/members/${encodeURIComponent(memberId)}/diet/pdf`, {
-    method: "GET",
-    headers,
-    credentials: "include",
+  return apiDownloadBlob(`/members/${encodeURIComponent(memberId)}/diet/pdf`, {
+    filename,
+    fallbackFilename: `Diet-Chart-${memberId.slice(0, 8)}.pdf`,
+    fallbackMessage: "Failed to download diet chart PDF",
   });
-
-  if (!res.ok) {
-    const errPayload = await res.json().catch(() => ({}));
-    throw new Error((errPayload as { message?: string })?.message || "Failed to download diet chart PDF");
-  }
-
-  const blob = await res.blob();
-  await saveOrShareBlob(blob, filename || `Diet-Chart-${memberId.slice(0, 8)}.pdf`);
 }
 
 function fmtNum(val: number): string {
@@ -226,18 +202,12 @@ export function formatDietChartWhatsAppText(
 }
 
 export function normalizeWhatsAppDigits(rawPhone?: string | null): string | null {
-  if (!rawPhone) return null;
-  const digits = rawPhone.replace(/\D/g, "");
-  if (digits.length === 10) return `91${digits}`;
-  if (digits.length >= 11 && digits.length <= 15) return digits;
-  return null;
+  return normalizeWhatsAppE164Digits(rawPhone) || null;
 }
 
 export function buildDietWhatsAppShareUrl(
   rawPhone: string | null | undefined,
   text: string
 ): string {
-  const digits = normalizeWhatsAppDigits(rawPhone);
-  const encodedText = encodeURIComponent(text);
-  return digits ? `https://wa.me/${digits}?text=${encodedText}` : `https://wa.me/?text=${encodedText}`;
+  return buildWhatsAppChatUrl(text, rawPhone);
 }

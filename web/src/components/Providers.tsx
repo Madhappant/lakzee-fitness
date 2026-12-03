@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider, isServer } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "next-themes";
 import { TelemetryObserver } from "@/components/TelemetryObserver";
 import { NativeRuntimeBridge } from "@/components/NativeRuntimeBridge";
@@ -56,13 +57,15 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-      <QueryClientProvider client={queryClient}>
-        <BranchProvider>
-          <TelemetryObserver />
-          <NativeRuntimeBridge />
-          {children}
-        </BranchProvider>
-      </QueryClientProvider>
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={queryClient}>
+          <BranchProvider>
+            <TelemetryObserver />
+            <NativeRuntimeBridge />
+            {children}
+          </BranchProvider>
+        </QueryClientProvider>
+      </MotionConfig>
     </ThemeProvider>
   );
 }

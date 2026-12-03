@@ -163,7 +163,7 @@ export default function ProfilePage() {
                 </div>
                 <button 
                   onClick={() => setPhoneStep("REQUEST_OTP")}
-                  className="px-4 py-2 bg-background hover:bg-muted border border-border text-foreground rounded-xl text-sm font-medium transition-all focus-gold touch-target"
+                  className="px-4 py-2 bg-background hover:bg-muted border border-border text-foreground rounded-xl text-sm font-medium transition-surface focus-gold touch-target"
                 >
                   {user.phone ? "Update" : "Add Phone"}
                 </button>
@@ -186,7 +186,7 @@ export default function ProfilePage() {
               <button 
                 onClick={copyToClipboard}
                 aria-label="Copy User ID to clipboard"
-                className="flex items-center gap-2 px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 shrink-0 gold-glow-sm focus-gold touch-target"
+                className="flex items-center gap-2 px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface shrink-0 gold-glow-sm focus-gold touch-target"
               >
                 {copied ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
                 <span className="hidden sm:inline">{copied ? "Copied!" : "Copy"}</span>
@@ -248,7 +248,7 @@ export default function ProfilePage() {
                         required
                         value={newPhone}
                         onChange={(e) => setNewPhone(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-all"
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-surface"
                         placeholder="+1 (555) 000-0000"
                       />
                     </div>
@@ -256,7 +256,7 @@ export default function ProfilePage() {
                     <button
                       type="submit"
                       disabled={isLoading || newPhone.length < 5}
-                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
+                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
                     >
                       {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                       Send OTP
@@ -293,7 +293,7 @@ export default function ProfilePage() {
                         maxLength={6}
                         value={otp}
                         onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                        className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-all font-mono tracking-widest text-center text-xl"
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-surface font-mono tracking-widest text-center text-xl"
                         placeholder="------"
                       />
                     </div>
@@ -301,7 +301,7 @@ export default function ProfilePage() {
                     <button
                       type="submit"
                       disabled={isLoading || otp.length !== 6}
-                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
+                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
                     >
                       {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                       Verify & Save

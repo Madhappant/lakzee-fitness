@@ -67,7 +67,7 @@ export default function MemberSubscriptions() {
         </div>
         <Link
           href="/renew"
-          className="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3 transition-all focus-gold gold-glow-sm"
+          className="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3 transition-surface focus-gold gold-glow-sm"
         >
           <Smartphone className="w-4 h-4" aria-hidden="true" />
           Renew / Pay via UPI QR

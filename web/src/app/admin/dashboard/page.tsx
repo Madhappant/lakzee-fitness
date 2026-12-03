@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchDashboardStats } from "@/lib/api/dashboard";
 import { useBranchScope } from "@/lib/branch-context";
 import { SEMANTIC_STYLES, type SemanticTone } from "@/lib/semantic-colors";
@@ -61,6 +61,7 @@ export default function DashboardOverview() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["dashboardStats", activeBranchId],
     queryFn: fetchDashboardStats,
+    placeholderData: keepPreviousData,
   });
 
   const stats = data?.data || {
@@ -235,7 +236,7 @@ export default function DashboardOverview() {
           </Link>
           <Link
             href="/admin/members/new"
-            className="touch-target gap-2 px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-all duration-200 gold-glow-sm focus-gold w-full sm:w-auto"
+            className="touch-target gap-2 px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold w-full sm:w-auto"
           >
             <UserPlus className="w-4 h-4" aria-hidden="true" />
             New Member
@@ -266,7 +267,7 @@ export default function DashboardOverview() {
           </div>
           <button
             onClick={() => refetch()}
-            className="touch-target px-4 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold transition-all shrink-0 self-start sm:self-auto focus-gold gold-glow-sm"
+            className="touch-target px-4 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold transition-surface shrink-0 self-start sm:self-auto focus-gold gold-glow-sm"
           >
             Retry Connection
           </button>
@@ -325,7 +326,7 @@ export default function DashboardOverview() {
                 delay: shouldReduceMotion ? 0 : Math.min(i * 0.03, 0.24),
                 ease: SUBTLE_EASE,
               }}
-              className={`${stat.spanClass} group relative rounded-2xl border transition-all duration-200 ${
+              className={`${stat.spanClass} group relative rounded-2xl border ${
                 stat.featured
                   ? `apple-glass p-6 ${semantic ? semantic.cardBorder : "border-[#DBA12C]/35 hover:border-[#DBA12C]/65"}`
                   : stat.compact
@@ -333,8 +334,8 @@ export default function DashboardOverview() {
                   : `glass-card p-6 ${semantic ? semantic.cardBorder : ""}`
               } ${
                 clickable
-                  ? "cursor-pointer hover:-translate-y-0.5 hover:bg-secondary/50 focus-gold"
-                  : ""
+                  ? "cursor-pointer glass-card-interactive hover:bg-secondary/50 focus-gold"
+                  : "transition-surface"
               }`}
             >
               {stat.compact ? (

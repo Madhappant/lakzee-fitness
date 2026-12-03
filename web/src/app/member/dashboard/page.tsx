@@ -91,12 +91,12 @@ export default function MemberDashboard() {
             transition={{ delay: 0.1 }}
             className="grid grid-cols-2 gap-4"
           >
-            <div className="glass-panel p-4 border border-border hover:border-brand-gold/30 rounded-xl transition-all duration-200">
+            <div className="glass-panel p-4 border border-border hover:border-brand-gold/30 rounded-xl transition-surface">
               <CalendarCheck className="w-6 h-6 text-brand-gold mb-2" />
               <p className="text-2xl font-bold">{recentAttendance.length}</p>
               <p className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Recent Visits</p>
             </div>
-            <div className="glass-panel p-4 border border-border hover:border-brand-gold/30 rounded-xl transition-all duration-200">
+            <div className="glass-panel p-4 border border-border hover:border-brand-gold/30 rounded-xl transition-surface">
               <Dumbbell className="w-6 h-6 text-brand-gold mb-2" />
               <p className="text-2xl font-bold">{profile?.trainer ? "Yes" : "No"}</p>
               <p className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Personal Trainer</p>

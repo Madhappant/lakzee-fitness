@@ -1,13 +1,17 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { API_URL, apiRequest, getAuthToken, getStoredActiveBranch } from "./config";
-import { saveOrShareBlob } from "../native/bridge";
+import { apiDownloadBlob, apiRequest } from "./config";
+import {
+  buildWhatsAppChatUrl,
+  normalizeWhatsAppDigits as normalizeWhatsAppE164Digits,
+} from "../whatsapp";
 import type {
   ApiResponse,
   BranchPaymentConfig,
   CreatePaymentOrderResponse,
+  InvoiceRecord,
   PaymentTransactionRecord,
   PublicRenewalContext,
   RenewalLinkResponse,
+  SubscriptionRecord,
   UpiAccountSlot,
   UpiIntentResponse,
 } from "./types";
@@ -46,8 +50,8 @@ export const verifyRazorpayPayment = (payload: {
     ApiResponse<{
       alreadyCaptured: boolean;
       payment: PaymentTransactionRecord;
-      subscription: any;
-      invoice: any;
+      subscription: SubscriptionRecord | null;
+      invoice: InvoiceRecord | null;
     }>
   >(
     "/payments/verify",
@@ -92,8 +96,8 @@ export const verifyPublicRenewalPayment = (
     ApiResponse<{
       alreadyCaptured: boolean;
       payment: PaymentTransactionRecord;
-      subscription: any;
-      invoice: any;
+      subscription: SubscriptionRecord | null;
+      invoice: InvoiceRecord | null;
     }>
   >(
     `/payments/renewal/${encodeURIComponent(token)}/verify`,
@@ -172,8 +176,8 @@ export const approveUpiPayment = (paymentId: string) =>
     ApiResponse<{
       alreadyCaptured: boolean;
       payment: PaymentTransactionRecord;
-      subscription: any;
-      invoice: any;
+      subscription: SubscriptionRecord | null;
+      invoice: InvoiceRecord | null;
     }>
   >(
     `/payments/upi/${encodeURIComponent(paymentId)}/approve`,
@@ -195,14 +199,7 @@ export const DEFAULT_STUDIO_PHONE_DISPLAY = "+91 80723 60246";
  * Normalizes a phone string into bare E.164 digits accepted by wa.me (e.g. 918072360246).
  */
 export function normalizeWhatsAppDigits(phone?: string | null): string {
-  const digitsRaw = String(phone || "").replace(/\D/g, "");
-  if (digitsRaw.length === 10 && /^[6-9]/.test(digitsRaw)) {
-    return `91${digitsRaw}`;
-  }
-  if (digitsRaw.length >= 11 && digitsRaw.length <= 15) {
-    return digitsRaw;
-  }
-  return "";
+  return normalizeWhatsAppE164Digits(phone, { requireIndianMobilePrefix: true });
 }
 
 export function buildPaymentWhatsAppShareUrl(params: {
@@ -213,8 +210,6 @@ export function buildPaymentWhatsAppShareUrl(params: {
   pendingAmount?: number | null;
   gymName?: string | null;
 }): string {
-  const digits = normalizeWhatsAppDigits(params.phone);
-
   const lines = [
     `Hi ${params.memberName},`,
     params.pendingAmount && params.pendingAmount > 0
@@ -227,8 +222,9 @@ export function buildPaymentWhatsAppShareUrl(params: {
     `After paying, enter your 12-digit UTR number on that page for instant activation.`,
   ];
 
-  const encoded = encodeURIComponent(lines.join("\n"));
-  return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+  return buildWhatsAppChatUrl(lines.join("\n"), params.phone, {
+    requireIndianMobilePrefix: true,
+  });
 }
 
 export function buildStudioSupportWhatsAppUrl(params?: {
@@ -244,7 +240,7 @@ export function buildStudioSupportWhatsAppUrl(params?: {
   const digits = normalizeWhatsAppDigits(params?.studioWhatsapp) || DEFAULT_STUDIO_WHATSAPP_DIGITS;
 
   if (params?.customMessage) {
-    return `https://wa.me/${digits}?text=${encodeURIComponent(params.customMessage)}`;
+    return buildWhatsAppChatUrl(params.customMessage, digits);
   }
 
   const lines = [
@@ -261,42 +257,15 @@ export function buildStudioSupportWhatsAppUrl(params?: {
     params?.utrNumber ? `UTR / Ref ID: ${params.utrNumber}` : "",
   ].filter(Boolean);
 
-  return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return buildWhatsAppChatUrl(lines.join("\n"), digits);
 }
 
 export async function downloadPaymentReceipt(paymentId: string, filename?: string): Promise<void> {
-  const token = getAuthToken();
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  if (typeof window !== "undefined") {
-    try {
-      const rawUser = localStorage.getItem("lakzee_user");
-      if (rawUser) {
-        const parsed = JSON.parse(rawUser) as { role?: string };
-        if (parsed?.role === "SUPER_ADMIN") {
-          const branchId = getStoredActiveBranch();
-          if (branchId) headers["X-Branch-Id"] = branchId;
-        }
-      }
-    } catch {
-      // Ignore header fallback failures
-    }
-  }
-
-  const res = await fetch(`${API_URL}/payments/${encodeURIComponent(paymentId)}/receipt`, {
-    method: "GET",
-    headers,
-    credentials: "include",
+  return apiDownloadBlob(`/payments/${encodeURIComponent(paymentId)}/receipt`, {
+    filename,
+    fallbackFilename: `Receipt-${paymentId.slice(0, 8)}.pdf`,
+    fallbackMessage: "Failed to download receipt PDF",
   });
-
-  if (!res.ok) {
-    const errPayload = await res.json().catch(() => ({}));
-    throw new Error((errPayload as { message?: string })?.message || "Failed to download receipt PDF");
-  }
-
-  const blob = await res.blob();
-  await saveOrShareBlob(blob, filename || `Receipt-${paymentId.slice(0, 8)}.pdf`);
 }
 
 export async function downloadPublicRenewalReceipt(
@@ -304,16 +273,15 @@ export async function downloadPublicRenewalReceipt(
   paymentId: string,
   filename?: string
 ): Promise<void> {
-  const res = await fetch(
-    `${API_URL}/payments/renewal/${encodeURIComponent(token)}/receipt/${encodeURIComponent(paymentId)}`,
-    { method: "GET" }
+  return apiDownloadBlob(
+    `/payments/renewal/${encodeURIComponent(token)}/receipt/${encodeURIComponent(paymentId)}`,
+    {
+      requireAuth: false,
+      includeAuth: false,
+      redirectOnUnauthorized: false,
+      filename,
+      fallbackFilename: `Receipt-${paymentId.slice(0, 8)}.pdf`,
+      fallbackMessage: "Failed to download receipt PDF",
+    }
   );
-
-  if (!res.ok) {
-    const errPayload = await res.json().catch(() => ({}));
-    throw new Error((errPayload as { message?: string })?.message || "Failed to download receipt PDF");
-  }
-
-  const blob = await res.blob();
-  await saveOrShareBlob(blob, filename || `Receipt-${paymentId.slice(0, 8)}.pdf`);
 }

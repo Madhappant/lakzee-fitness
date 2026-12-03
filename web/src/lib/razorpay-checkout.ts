@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 export interface RazorpaySuccessResponse {
@@ -7,11 +6,34 @@ export interface RazorpaySuccessResponse {
   razorpay_signature: string;
 }
 
+interface RazorpayPaymentFailedEvent {
+  error?: {
+    description?: string;
+    reason?: string;
+    code?: string;
+  };
+}
+
+interface RazorpayCheckoutOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill?: Record<string, string>;
+  notes?: Record<string, string>;
+  theme?: { color?: string; backdrop_color?: string };
+  config?: Record<string, unknown>;
+  handler: (resp: RazorpaySuccessResponse) => void;
+  modal?: { ondismiss?: () => void };
+}
+
 declare global {
   interface Window {
-    Razorpay?: new (options: Record<string, any>) => {
+    Razorpay?: new (options: RazorpayCheckoutOptions) => {
       open: () => void;
-      on?: (event: string, cb: (resp: any) => void) => void;
+      on?: (event: string, cb: (resp: RazorpayPaymentFailedEvent) => void) => void;
     };
   }
 }
@@ -112,13 +134,15 @@ export async function openRazorpayCheckout(params: {
     });
 
     if (typeof rzp.on === "function") {
-      rzp.on("payment.failed", (resp: any) => {
+      rzp.on("payment.failed", (resp: RazorpayPaymentFailedEvent) => {
         params.onFailure(resp?.error?.description || "Payment was declined or failed at Razorpay.");
       });
     }
 
     rzp.open();
-  } catch (err: any) {
-    params.onFailure(err?.message || "Unable to open Razorpay payment checkout window.");
+  } catch (err: unknown) {
+    params.onFailure(
+      err instanceof Error && err.message ? err.message : "Unable to open Razorpay payment checkout window."
+    );
   }
 }

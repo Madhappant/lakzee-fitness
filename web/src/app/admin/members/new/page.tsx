@@ -220,7 +220,7 @@ export default function AddMemberPage() {
           <button 
             type="submit" 
             disabled={mutation.isPending}
-            className="touch-target gap-2 px-8 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm focus-gold disabled:opacity-50"
+            className="touch-target gap-2 px-8 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm focus-gold disabled:opacity-50"
           >
             {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Save className="w-5 h-5" aria-hidden="true" />}
             {mutation.isPending ? "Saving..." : "Save Member"}

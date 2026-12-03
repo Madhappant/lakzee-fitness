@@ -130,7 +130,7 @@ export default function PlansPage() {
             setFormData({ name: "", description: "", price: "", durationDays: "30" });
             setIsModalOpen(true);
           }}
-          className="touch-target gap-2 px-6 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm focus-gold"
+          className="touch-target gap-2 px-6 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm focus-gold"
           aria-label="Create new membership plan"
         >
           <Plus className="w-5 h-5" aria-hidden="true" /> Create New Plan
@@ -154,7 +154,7 @@ export default function PlansPage() {
               <div className="absolute top-4 right-4 flex items-center gap-1.5 z-10">
                 <button 
                   onClick={() => handleEdit(plan)} 
-                  className="w-9 h-9 flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-brand-gold/50 hover:bg-brand-gold/20 text-foreground/80 hover:text-brand-gold rounded-xl backdrop-blur-md transition-all cursor-pointer focus-gold" 
+                  className="w-9 h-9 flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-brand-gold/50 hover:bg-brand-gold/20 text-foreground/80 hover:text-brand-gold rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
                   title="Edit Plan"
                   aria-label={`Edit ${plan.name} plan`}
                 >
@@ -162,7 +162,7 @@ export default function PlansPage() {
                 </button>
                 <button 
                   onClick={() => handleDelete(plan.id)} 
-                  className="w-9 h-9 flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-foreground/40 hover:bg-foreground/10 text-foreground/80 hover:text-foreground rounded-xl backdrop-blur-md transition-all cursor-pointer focus-gold" 
+                  className="w-9 h-9 flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-foreground/40 hover:bg-foreground/10 text-foreground/80 hover:text-foreground rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
                   title="Delete Plan"
                   aria-label={`Delete ${plan.name} plan`}
                 >
@@ -262,7 +262,7 @@ export default function PlansPage() {
                   <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-foreground hover:bg-white/5 transition-colors">
                     Cancel
                   </button>
-                  <button type="submit" disabled={mutation.isPending || updateMut.isPending} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm disabled:opacity-50">
+                  <button type="submit" disabled={mutation.isPending || updateMut.isPending} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm disabled:opacity-50">
                     {(mutation.isPending || updateMut.isPending) ? <Loader2 className="w-4 h-4 animate-spin" /> : (modalMode === "ADD" ? <Plus className="w-4 h-4" /> : <Save className="w-4 h-4" />)}
                     {modalMode === "ADD" ? "Save Plan" : "Save Changes"}
                   </button>

@@ -87,7 +87,7 @@ export default function AnnouncementsPage() {
         </div>
         <button
           onClick={() => setIsCreating(!isCreating)}
-          className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-semibold active:scale-[0.98] transition-all duration-200 gold-glow-sm focus-gold touch-target"
+          className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-semibold active:scale-[0.98] transition-surface gold-glow-sm focus-gold touch-target"
         >
           {isCreating ? <Megaphone className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
           {isCreating ? "Cancel" : "New Announcement"}
@@ -109,7 +109,7 @@ export default function AnnouncementsPage() {
                   <label className="block text-sm sm:text-base font-medium mb-2">Title</label>
                   <input
                     {...register("title")}
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3 sm:py-3 text-base focus-gold outline-none transition-all"
+                    className="w-full bg-background border border-border rounded-xl px-4 py-3 sm:py-3 text-base focus-gold outline-none transition-surface"
                     placeholder="e.g., Gym Closed Tomorrow for Maintenance"
                   />
                   {errors.title && <p className="text-foreground/80 text-xs mt-1">{errors.title.message}</p>}
@@ -119,7 +119,7 @@ export default function AnnouncementsPage() {
                   <label className="block text-sm sm:text-base font-medium mb-2">Message</label>
                   <textarea
                     {...register("message")}
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3 sm:py-3 text-base focus-gold outline-none transition-all min-h-[140px] resize-y"
+                    className="w-full bg-background border border-border rounded-xl px-4 py-3 sm:py-3 text-base focus-gold outline-none transition-surface min-h-[140px] resize-y"
                     placeholder="Type your announcement here..."
                   />
                   {errors.message && <p className="text-foreground/80 text-xs mt-1">{errors.message.message}</p>}
@@ -132,14 +132,14 @@ export default function AnnouncementsPage() {
                       setIsCreating(false);
                       reset();
                     }}
-                    className="w-full sm:w-auto px-6 py-3 rounded-xl font-medium border border-border hover:bg-muted active:scale-[0.98] transition-all duration-200 order-2 sm:order-1 text-base focus-gold touch-target"
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl font-medium border border-border hover:bg-muted active:scale-[0.98] transition-surface order-2 sm:order-1 text-base focus-gold touch-target"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={createMutation.isPending}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold bg-[#DBA12C] text-[#0A0A0C] hover:bg-[#F2C14E] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 gold-glow-sm order-1 sm:order-2 text-base focus-gold touch-target"
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold bg-[#DBA12C] text-[#0A0A0C] hover:bg-[#F2C14E] active:scale-[0.98] transition-surface disabled:opacity-50 gold-glow-sm order-1 sm:order-2 text-base focus-gold touch-target"
                   >
                     {createMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Megaphone className="w-5 h-5" />}
                     Post Announcement

@@ -4,12 +4,11 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchMemberById, updateMember, API_URL } from "@/lib/api/members";
+import { fetchMemberById, updateMember } from "@/lib/api/members";
+import { resolveMediaUrl } from "@/lib/api/config";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-
-const BASE_URL = API_URL.replace(/\/api$/, "");
 
 export function EditMemberView({ memberId }: { memberId: string }) {
   const router = useRouter();
@@ -72,10 +71,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
             : "",
       });
       if (memberProfile?.photoUrl) {
-        const resolvedUrl = memberProfile.photoUrl.startsWith("http")
-          ? memberProfile.photoUrl
-          : `${BASE_URL}${memberProfile.photoUrl}`;
-        setPhotoPreview(resolvedUrl);
+        setPhotoPreview(resolveMediaUrl(memberProfile.photoUrl));
       }
     }
   }, [memberData]);
@@ -383,7 +379,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="touch-target gap-2 px-8 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm focus-gold disabled:opacity-50"
+            className="touch-target gap-2 px-8 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm focus-gold disabled:opacity-50"
           >
             {mutation.isPending ? (
               <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />

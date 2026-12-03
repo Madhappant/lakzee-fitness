@@ -296,7 +296,7 @@ function ProductFormModalContent({
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold transition-all active:scale-[0.98] disabled:opacity-50 focus-gold"
+            className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold transition-surface active:scale-[0.98] disabled:opacity-50 focus-gold"
           >
             {mutation.isPending ? (
               <Loader2 className="w-5 h-5 animate-spin" />

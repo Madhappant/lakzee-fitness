@@ -272,7 +272,7 @@ export default function StorePosPage() {
         <button
           type="button"
           onClick={openNewProductModal}
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold transition-all active:scale-[0.98] gold-glow-sm focus-gold"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold transition-surface active:scale-[0.98] gold-glow-sm focus-gold"
         >
           <PackagePlus className="w-5 h-5" />
           Add Product
@@ -333,7 +333,7 @@ export default function StorePosPage() {
         <button
           type="button"
           onClick={() => setActiveTab("checkout")}
-          className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all focus-gold ${
+          className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-surface focus-gold ${
             activeTab === "checkout"
               ? "bg-[#DBA12C] text-[#0A0A0C]"
               : "apple-glass text-muted-foreground hover:text-foreground"
@@ -351,7 +351,7 @@ export default function StorePosPage() {
         <button
           type="button"
           onClick={() => setActiveTab("inventory")}
-          className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all focus-gold ${
+          className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-surface focus-gold ${
             activeTab === "inventory"
               ? "bg-[#DBA12C] text-[#0A0A0C]"
               : "apple-glass text-muted-foreground hover:text-foreground"
@@ -364,7 +364,7 @@ export default function StorePosPage() {
         <button
           type="button"
           onClick={() => setActiveTab("sales")}
-          className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all focus-gold ${
+          className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-surface focus-gold ${
             activeTab === "sales"
               ? "bg-[#DBA12C] text-[#0A0A0C]"
               : "apple-glass text-muted-foreground hover:text-foreground"
@@ -398,7 +398,7 @@ export default function StorePosPage() {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all focus-gold ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-surface focus-gold ${
                       selectedCategory === cat
                         ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[#F2C14E]"
                         : "border-border bg-foreground/[0.03] text-muted-foreground hover:text-foreground"
@@ -433,7 +433,7 @@ export default function StorePosPage() {
                     <div
                       key={product.id}
                       data-testid={`pos-product-${product.sku}`}
-                      className="apple-glass rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-[#DBA12C]/45 transition-all"
+                      className="apple-glass rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-[#DBA12C]/45 transition-surface"
                     >
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
@@ -462,7 +462,7 @@ export default function StorePosPage() {
                           type="button"
                           disabled={!canAdd}
                           onClick={() => addToCart(product)}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold inline-flex items-center gap-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed focus-gold"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold inline-flex items-center gap-1.5 transition-surface disabled:opacity-40 disabled:cursor-not-allowed focus-gold"
                         >
                           <Plus className="w-4 h-4" />
                           {inCart > 0 ? `Add (${inCart})` : "Add to Cart"}
@@ -670,7 +670,7 @@ export default function StorePosPage() {
                           key={method}
                           type="button"
                           onClick={() => setPaymentMethod(method)}
-                          className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-all focus-gold ${
+                          className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-surface focus-gold ${
                             paymentMethod === method
                               ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[#F2C14E]"
                               : "border-border bg-foreground/[0.03] text-muted-foreground hover:text-foreground"
@@ -712,7 +712,7 @@ export default function StorePosPage() {
                 type="button"
                 disabled={cartDetails.items.length === 0 || checkoutMutation.isPending}
                 onClick={() => checkoutMutation.mutate()}
-                className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed gold-glow-sm focus-gold"
+                className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold transition-surface active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed gold-glow-sm focus-gold"
               >
                 {checkoutMutation.isPending ? (
                   <Loader2 className="w-5 h-5 animate-spin" />

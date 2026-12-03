@@ -70,6 +70,31 @@ export interface MemberSubscriptionSummary {
   plan?: { id: string; name: string; price: number };
 }
 
+export interface InvoiceRecord {
+  id: string;
+  invoiceNumber: string;
+  subtotal?: number;
+  taxRate?: number;
+  taxAmount?: number;
+  totalAmount?: number;
+  status?: string;
+  issuedAt?: string;
+}
+
+export interface LegacyDietPlanRecord {
+  id: string;
+  title?: string | null;
+  notes?: string | null;
+  mealsData?: unknown;
+}
+
+export interface LegacyWorkoutRoutineRecord {
+  id: string;
+  title?: string | null;
+  notes?: string | null;
+  exercisesData?: unknown;
+}
+
 export interface MemberRecord extends UserSummary {
   memberProfile?: {
     id: string;
@@ -82,9 +107,14 @@ export interface MemberRecord extends UserSummary {
     height?: number | null;
     heightCm?: number | null;
     bloodGroup?: string | null;
+    address?: string | null;
+    emergencyContact?: string | null;
+    dob?: string | null;
     joiningDate?: string;
     qrCode?: string;
     subscriptions?: MemberSubscriptionSummary[];
+    dietPlans?: LegacyDietPlanRecord[];
+    workoutRoutines?: LegacyWorkoutRoutineRecord[];
   } | null;
 }
 
@@ -172,6 +202,14 @@ export interface SettingsRecord {
   whatsappRemindersEnabled?: boolean;
   emailRemindersEnabled?: boolean;
   reminderMilestones?: string;
+  upiId?: string | null;
+  upiPayeeName?: string | null;
+  upiQrImageUrl?: string | null;
+  secondaryUpiId?: string | null;
+  secondaryUpiPayeeName?: string | null;
+  secondaryUpiQrImageUrl?: string | null;
+  onlinePaymentMode?: OnlinePaymentMode | null;
+  supportWhatsapp?: string | null;
 }
 
 export interface NotificationChannelStatus {

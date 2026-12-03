@@ -216,8 +216,12 @@ export class BillingRepository {
   updateSubscriptionLedgerTransaction(input: {
     id: string;
     branchId?: string;
+    memberId?: string;
+    planId?: string;
     dataToUpdate: Record<string, any>;
     invoiceId?: string;
+    invoiceNumber?: string;
+    newExpiryDate?: Date;
     invoiceUpdate?: {
       subtotal: number;
       gstAmount: number;
@@ -246,8 +250,15 @@ export class BillingRepository {
             data: {
               branchId: input.branchId ?? updatedSub.branchId ?? PRIMARY_BRANCH_ID,
               invoiceId: input.invoiceId,
+              memberId: input.memberId ?? updatedSub.memberId,
+              planId: input.planId ?? updatedSub.planId,
+              invoiceNumber: input.invoiceNumber,
               amount: input.incrementalPayment.amount,
+              amountInPaise: Math.round(input.incrementalPayment.amount * 100),
+              currency: 'INR',
               method: input.incrementalPayment.method,
+              newExpiryDate: input.newExpiryDate ?? updatedSub.endDate,
+              paidAt: new Date(),
               status: 'COMPLETED',
               notes: 'Subscription payment update',
             },

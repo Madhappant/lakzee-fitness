@@ -1,4 +1,9 @@
-import { apiRequest, clearClientSessionStorage } from "./config";
+import {
+  apiRequest,
+  clearClientSessionStorage,
+  refreshSessionSingleFlight,
+  type RefreshedSessionPayload,
+} from "./config";
 import { getSecureRefreshToken } from "../native/secure-storage";
 import { isNativeRuntime } from "@/utils/platform";
 import type { ApiResponse, UserSummary } from "./types";
@@ -17,27 +22,15 @@ export const loginUser = (credentials: { email: string; password: string }) =>
     "Failed to login"
   );
 
-export const refreshSession = async () => {
-  const nativeMode = isNativeRuntime();
-  const refreshToken = nativeMode ? await getSecureRefreshToken() : null;
-  return apiRequest<
-    ApiResponse<{
-      user: UserSummary;
-      token: string;
-      accessToken: string;
-      refreshToken?: string;
-    }>
-  >(
-    "/auth/refresh",
-    {
-      method: "POST",
-      requireAuth: false,
-      includeAuth: false,
-      headers: nativeMode ? { "X-Client-Type": "native" } : undefined,
-      body: nativeMode && refreshToken ? { refreshToken } : undefined,
-    },
-    "Session expired"
-  );
+export const refreshSession = async (): Promise<ApiResponse<RefreshedSessionPayload>> => {
+  const session = await refreshSessionSingleFlight();
+  if (!session) {
+    throw new Error("Session expired");
+  }
+  return {
+    status: "success",
+    data: session,
+  };
 };
 
 export const logoutUser = async () => {

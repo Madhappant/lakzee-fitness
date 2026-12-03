@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { apiRequest } from "./config";
 import type { ApiResponse, PaymentStats, SubscriptionRecord } from "./types";
 
@@ -46,7 +45,16 @@ export const fetchPaymentStats = () =>
     "Failed to fetch payment stats"
   );
 
-export const updateSubscription = (id: string, data: any) =>
+export interface UpdateSubscriptionPayload {
+  status?: "ACTIVE" | "EXPIRED" | "FROZEN" | "CANCELLED" | string;
+  paymentStatus?: "PAID" | "PENDING" | string;
+  paymentMethod?: string;
+  startDate?: string;
+  planId?: string;
+  balanceAmount?: number | string;
+}
+
+export const updateSubscription = (id: string, data: UpdateSubscriptionPayload) =>
   apiRequest<ApiResponse<SubscriptionRecord>>(
     `/subscriptions/${id}`,
     { method: "PUT", body: data },

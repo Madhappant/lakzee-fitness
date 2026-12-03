@@ -117,7 +117,7 @@ export default function ExpensesPage() {
         <button
           type="button"
           onClick={openNewModal}
-          className="flex items-center gap-2 min-h-[44px] bg-[#DBA12C] text-[#0A0A0C] font-bold px-5 py-2.5 rounded-xl hover:bg-[#F2C14E] active:scale-[0.98] transition-all duration-200 gold-glow-sm focus-gold touch-target"
+          className="flex items-center gap-2 min-h-[44px] bg-[#DBA12C] text-[#0A0A0C] font-bold px-5 py-2.5 rounded-xl hover:bg-[#F2C14E] active:scale-[0.98] transition-surface gold-glow-sm focus-gold touch-target"
         >
           <Plus className="w-5 h-5" />
           Add Expense
@@ -205,7 +205,7 @@ export default function ExpensesPage() {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all focus-gold ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-surface focus-gold ${
                 selectedCategory === cat
                   ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[#F2C14E]"
                   : "border-border bg-foreground/[0.03] text-muted-foreground hover:text-foreground"

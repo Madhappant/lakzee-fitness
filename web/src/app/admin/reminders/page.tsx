@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   BellRing,
@@ -50,6 +50,7 @@ export default function RemindersPage() {
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["notificationLogs", activeBranchId],
     queryFn: () => fetchNotificationLogs({ limit: 100 }),
+    placeholderData: keepPreviousData,
   });
 
   const logs: NotificationLogRecord[] = useMemo(() => data?.data ?? [], [data?.data]);
@@ -190,7 +191,7 @@ export default function RemindersPage() {
             type="button"
             disabled={runBatchMutation.isPending}
             onClick={() => runBatchMutation.mutate(false)}
-            className="touch-target gap-2 px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-all gold-glow-sm focus-gold disabled:opacity-50"
+            className="touch-target gap-2 px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold disabled:opacity-50"
           >
             <BellRing className="w-4 h-4" aria-hidden="true" />
             Run Live Sweep
@@ -288,7 +289,7 @@ export default function RemindersPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(st)}
-                className={`touch-target px-4 rounded-xl font-mono-metric text-xs font-bold border transition-all focus-gold ${
+                className={`touch-target px-4 rounded-xl font-mono-metric text-xs font-bold border transition-surface focus-gold ${
                   active
                     ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                     : "bg-secondary/50 text-muted-foreground border-border hover:text-foreground"
@@ -309,7 +310,7 @@ export default function RemindersPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setChannelFilter(ch)}
-                className={`touch-target px-3.5 rounded-xl font-mono-metric text-xs font-semibold border transition-all focus-gold ${
+                className={`touch-target px-3.5 rounded-xl font-mono-metric text-xs font-semibold border transition-surface focus-gold ${
                   active
                     ? "bg-foreground text-background border-foreground"
                     : "bg-secondary/50 text-muted-foreground border-border hover:text-foreground"

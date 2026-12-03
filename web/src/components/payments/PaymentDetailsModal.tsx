@@ -299,7 +299,7 @@ export function PaymentDetailsModal({
                     return (
                       <div
                         key={sub.id}
-                        className="p-4 rounded-xl border border-border bg-background/50 hover:bg-muted/30 transition-all flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+                        className="p-4 rounded-xl border border-border bg-background/50 hover:bg-muted/30 transition-surface flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
                       >
                         {/* Member Details */}
                         <div className="space-y-1">

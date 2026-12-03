@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-background border border-border rounded-lg h-12 px-4 text-sm text-foreground placeholder:text-muted-foreground/60 focus-gold transition-all"
+                    className="w-full bg-background border border-border rounded-lg h-12 px-4 text-sm text-foreground placeholder:text-muted-foreground/60 focus-gold transition-surface"
                     placeholder="you@example.com"
                   />
                 </div>
@@ -127,7 +127,7 @@ export default function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-12 flex justify-center items-center gap-2 px-4 rounded-xl text-sm font-bold text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] transition-all focus-gold touch-target gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full h-12 flex justify-center items-center gap-2 px-4 rounded-xl text-sm font-bold text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] transition-surface focus-gold touch-target gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
                   Send verification code
@@ -167,7 +167,7 @@ export default function ForgotPasswordPage() {
                     maxLength={6}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    className="w-full bg-background border border-border rounded-lg h-12 px-4 text-center font-mono text-xl tracking-widest text-foreground placeholder:text-muted-foreground/60 focus-gold transition-all"
+                    className="w-full bg-background border border-border rounded-lg h-12 px-4 text-center font-mono text-xl tracking-widest text-foreground placeholder:text-muted-foreground/60 focus-gold transition-surface"
                     placeholder="------"
                   />
                 </div>
@@ -183,7 +183,7 @@ export default function ForgotPasswordPage() {
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full bg-background border border-border rounded-lg h-12 px-4 text-sm text-foreground placeholder:text-muted-foreground/60 focus-gold transition-all"
+                    className="w-full bg-background border border-border rounded-lg h-12 px-4 text-sm text-foreground placeholder:text-muted-foreground/60 focus-gold transition-surface"
                     placeholder="Enter at least 6 characters"
                   />
                 </div>
@@ -191,7 +191,7 @@ export default function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-12 flex justify-center items-center gap-2 px-4 rounded-xl text-sm font-bold text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] transition-all focus-gold touch-target gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full h-12 flex justify-center items-center gap-2 px-4 rounded-xl text-sm font-bold text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] transition-surface focus-gold touch-target gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
                   Verify and reset password
@@ -214,7 +214,7 @@ export default function ForgotPasswordPage() {
                 </p>
                 <Link
                   href="/login"
-                  className="w-full h-12 flex justify-center items-center px-4 rounded-xl text-sm font-bold text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] transition-all focus-gold touch-target gold-glow-sm"
+                  className="w-full h-12 flex justify-center items-center px-4 rounded-xl text-sm font-bold text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] transition-surface focus-gold touch-target gold-glow-sm"
                 >
                   Return to sign in
                 </Link>

@@ -591,7 +591,7 @@ function ExercisePickerDialogContent({
                             type="button"
                             onClick={() => handleAddExerciseToDay(ex)}
                             disabled={inActiveDay}
-                            className={`touch-target shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all focus-gold ${
+                            className={`touch-target shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-surface focus-gold ${
                               inActiveDay
                                 ? "bg-secondary text-muted-foreground border border-border cursor-default"
                                 : "bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C]"

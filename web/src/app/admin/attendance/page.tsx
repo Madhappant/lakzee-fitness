@@ -347,7 +347,7 @@ export default function AttendancePage() {
                 placeholder="Scan QR, enter ID (001), or Name"
                 value={lakzeeId}
                 onChange={(e) => setLakzeeId(e.target.value)}
-                className="w-full bg-card/50 border border-brand-gold/30 rounded-xl pl-12 pr-4 py-3.5 text-base font-mono-metric text-brand-gold focus:border-brand-gold focus:ring-1 focus:ring-brand-gold outline-none transition-all"
+                className="w-full bg-card/50 border border-brand-gold/30 rounded-xl pl-12 pr-4 py-3.5 text-base font-mono-metric text-brand-gold focus:border-brand-gold focus:ring-1 focus:ring-brand-gold outline-none transition-surface"
               />
               <datalist id="members-datalist">
                 {datalistMembers.map((m) => (
@@ -361,7 +361,7 @@ export default function AttendancePage() {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-all gold-glow-sm disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
+              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
             >
               {mutation.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
@@ -430,13 +430,13 @@ export default function AttendancePage() {
                 placeholder="Scan QR, enter ID (001), or Name"
                 value={checkOutId}
                 onChange={(e) => setCheckOutId(e.target.value)}
-                className="w-full bg-card/50 border border-border rounded-xl pl-12 pr-4 py-3.5 text-base font-mono-metric text-foreground focus:border-[#DBA12C] focus:ring-1 focus:ring-[#DBA12C] outline-none transition-all"
+                className="w-full bg-card/50 border border-border rounded-xl pl-12 pr-4 py-3.5 text-base font-mono-metric text-foreground focus:border-[#DBA12C] focus:ring-1 focus:ring-[#DBA12C] outline-none transition-surface"
               />
             </div>
             <button
               type="submit"
               disabled={checkoutMut.isPending}
-              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#F5F5F7] hover:bg-white font-bold transition-all shadow-lg disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
+              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#F5F5F7] hover:bg-white font-bold transition-surface shadow-lg disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
             >
               {checkoutMut.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />

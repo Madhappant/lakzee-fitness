@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchSettings, updateSettings } from "@/lib/api/settings";
 import { fetchBranchUpiConfig } from "@/lib/api/payments";
+import type { OnlinePaymentMode } from "@/lib/api/types";
 import { useBranchScope } from "@/lib/branch-context";
 import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone, ShieldCheck, AlertTriangle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -30,7 +31,7 @@ export default function SettingsPage() {
     whatsappRemindersEnabled: true,
     emailRemindersEnabled: true,
     reminderMilestones: "7,3,1,0",
-    onlinePaymentMode: "BOTH",
+    onlinePaymentMode: "BOTH" as OnlinePaymentMode,
     upiId: "9087689926-xdda@axl",
     upiPayeeName: "Sakthivel Dharman",
     upiQrImageUrl: "/qr/upi-primary.jpg",
@@ -146,19 +147,19 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Gym Name</label>
-              <input required name="gymName" value={formData.gymName} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
+              <input required name="gymName" value={formData.gymName} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Branch / Location Name</label>
-              <input name="branch" value={formData.branch} onChange={handleChange} placeholder="e.g. Downtown Metro" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
+              <input name="branch" value={formData.branch} onChange={handleChange} placeholder="e.g. Downtown Metro" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">GST Identification Number</label>
-              <input name="gstNumber" value={formData.gstNumber} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none font-mono uppercase transition-all" />
+              <input name="gstNumber" value={formData.gstNumber} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none font-mono uppercase transition-surface" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Working Hours</label>
-              <input name="workingHours" value={formData.workingHours} onChange={handleChange} placeholder="e.g. 5:00 AM - 11:00 PM" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
+              <input name="workingHours" value={formData.workingHours} onChange={handleChange} placeholder="e.g. 5:00 AM - 11:00 PM" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface" />
             </div>
           </div>
         </div>
@@ -169,15 +170,15 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Official Email</label>
-              <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
+              <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Support &amp; WhatsApp Phone (wa.me)</label>
-              <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 8072360246" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all" />
+              <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 8072360246" className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface" />
             </div>
             <div className="space-y-2 sm:col-span-2">
               <label className="text-sm font-medium text-muted-foreground">Complete Address</label>
-              <textarea name="address" rows={3} value={formData.address} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all resize-none"></textarea>
+              <textarea name="address" rows={3} value={formData.address} onChange={handleChange} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface resize-none"></textarea>
             </div>
           </div>
         </div>
@@ -233,7 +234,7 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleMilestoneDay(opt.day)}
-                    className={`touch-target px-4 rounded-xl text-xs font-mono-metric font-bold border transition-all focus-gold ${
+                    className={`touch-target px-4 rounded-xl text-xs font-mono-metric font-bold border transition-surface focus-gold ${
                       selected
                         ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                         : "bg-secondary/50 text-muted-foreground border-border hover:text-foreground"
@@ -266,8 +267,13 @@ export default function SettingsPage() {
               id="onlinePaymentMode"
               name="onlinePaymentMode"
               value={formData.onlinePaymentMode}
-              onChange={(e) => setFormData((prev) => ({ ...prev, onlinePaymentMode: e.target.value }))}
-              className="w-full sm:max-w-md bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-all"
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  onlinePaymentMode: e.target.value as OnlinePaymentMode,
+                }))
+              }
+              className="w-full sm:max-w-md bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface"
             >
               <option value="BOTH">Both Direct UPI QR &amp; Razorpay (Recommended)</option>
               <option value="UPI_DIRECT">Direct UPI QR / UPI App Redirect (₹0 Fee Only)</option>
@@ -464,7 +470,7 @@ export default function SettingsPage() {
           <button 
             type="submit" 
             disabled={mutation.isPending}
-            className="flex items-center gap-2 px-8 py-3 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 gold-glow-sm disabled:opacity-50 focus-gold touch-target"
+            className="flex items-center gap-2 px-8 py-3 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface gold-glow-sm disabled:opacity-50 focus-gold touch-target"
           >
             {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
             {mutation.isPending ? "Saving..." : "Save Configuration"}

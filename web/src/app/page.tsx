@@ -25,13 +25,13 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
               <Link
                 href="/pricing"
-                className="px-7 py-4 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-all text-center focus-gold touch-target gold-glow-sm"
+                className="px-7 py-4 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-surface text-center focus-gold touch-target gold-glow-sm"
               >
                 See membership plans
               </Link>
               <Link
                 href="/member"
-                className="px-7 py-4 rounded-xl apple-glass text-foreground font-semibold text-sm hover:border-[#DBA12C]/50 active:scale-[0.98] transition-all text-center focus-gold touch-target"
+                className="px-7 py-4 rounded-xl apple-glass text-foreground font-semibold text-sm hover:border-[#DBA12C]/50 active:scale-[0.98] transition-surface text-center focus-gold touch-target"
               >
                 Open member portal
               </Link>
@@ -293,7 +293,7 @@ export default function Home() {
               </div>
               <Link
                 href="/pricing"
-                className="block text-center py-3 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-all focus-gold touch-target gold-glow-sm"
+                className="block text-center py-3 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-surface focus-gold touch-target gold-glow-sm"
               >
                 Choose quarterly
               </Link>
@@ -350,13 +350,13 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row gap-4 shrink-0">
             <Link
               href="/contact"
-              className="px-7 py-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-all text-center focus-gold touch-target gold-glow-sm"
+              className="px-7 py-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm active:scale-[0.98] transition-surface text-center focus-gold touch-target gold-glow-sm"
             >
               Book a walkthrough
             </Link>
             <Link
               href="/pricing"
-              className="px-7 py-3.5 rounded-lg border border-border text-foreground font-semibold text-sm hover:bg-secondary active:scale-[0.98] transition-all text-center focus-gold touch-target"
+              className="px-7 py-3.5 rounded-lg border border-border text-foreground font-semibold text-sm hover:bg-secondary active:scale-[0.98] transition-surface text-center focus-gold touch-target"
             >
               See all plans
             </Link>

@@ -164,7 +164,7 @@ function ExpenseModalContent({
               type="text"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-all outline-none"
+              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none"
               placeholder="e.g., Floor Lease Rent, Electricity Bill"
             />
           </div>
@@ -182,7 +182,7 @@ function ExpenseModalContent({
                 step="0.01"
                 value={formData.amount}
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-all outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-surface outline-none"
                 placeholder="0.00"
               />
             </div>
@@ -196,7 +196,7 @@ function ExpenseModalContent({
                 type="date"
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-all outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-surface outline-none"
               />
             </div>
           </div>
@@ -210,7 +210,7 @@ function ExpenseModalContent({
                 id="expense-category"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-all outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none"
               >
                 {availableCategories.map((c) => (
                   <option key={c} value={c}>
@@ -229,7 +229,7 @@ function ExpenseModalContent({
                 onChange={(e) =>
                   setFormData({ ...formData, paymentMethod: e.target.value })
                 }
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-all outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -264,7 +264,7 @@ function ExpenseModalContent({
               id="expense-notes"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-all outline-none resize-none"
+              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none resize-none"
               rows={2}
             />
           </div>
@@ -272,7 +272,7 @@ function ExpenseModalContent({
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="w-full min-h-[48px] flex justify-center items-center gap-2 bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold py-3 px-4 rounded-xl active:scale-[0.98] transition-all duration-200 gold-glow-sm disabled:opacity-50 mt-2 focus-gold touch-target"
+            className="w-full min-h-[48px] flex justify-center items-center gap-2 bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold py-3 px-4 rounded-xl active:scale-[0.98] transition-surface gold-glow-sm disabled:opacity-50 mt-2 focus-gold touch-target"
           >
             {mutation.isPending ? (
               <Loader2 className="w-5 h-5 animate-spin" />

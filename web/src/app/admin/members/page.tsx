@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useDeferredValue, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { fetchMembers, updateMember, deleteMember, API_URL } from "@/lib/api/members";
+import { fetchMembers, updateMember, deleteMember } from "@/lib/api/members";
+import { resolveMediaUrl } from "@/lib/api/config";
 import { fetchMemberWorkout } from "@/lib/api/exercises";
 import { sendManualReminder } from "@/lib/api/notifications";
 import { buildPaymentWhatsAppShareUrl, createMemberRenewalLink } from "@/lib/api/payments";
@@ -36,7 +37,6 @@ const MemberDietPanel = dynamic(
   { ssr: false }
 );
 
-const BASE_URL = API_URL.replace("/api", "");
 const STATUS_FILTERS = ["All Status", "Active", "Inactive"] as const;
 const SUBTLE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -73,6 +73,7 @@ function MembersContent() {
   const { data, isLoading } = useQuery({
     queryKey: ["members", activeBranchId],
     queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
+    placeholderData: keepPreviousData,
   });
 
   const activeExtraRows = useMemo(
@@ -328,7 +329,7 @@ function MembersContent() {
 
         <Link
           href="/admin/members/new"
-          className="touch-target gap-2 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-all duration-200 gold-glow-sm focus-gold w-full md:w-auto shrink-0"
+          className="touch-target gap-2 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold w-full md:w-auto shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add New Member
@@ -376,7 +377,7 @@ function MembersContent() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setStatusFilter(filterOption)}
-                  className={`touch-target px-4 rounded-xl text-xs font-semibold transition-all duration-200 focus-gold border ${
+                  className={`touch-target px-4 rounded-xl text-xs font-semibold transition-surface focus-gold border ${
                     isSelected
                       ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C] font-bold"
                       : "bg-secondary/50 text-muted-foreground border-border hover:text-foreground hover:border-foreground/20"
@@ -561,7 +562,7 @@ function MembersContent() {
                               setEditingMemberId(member.id);
                               setEditNumberValue(member.memberProfile?.memberId || "");
                             }}
-                            className="opacity-0 group-hover/id:opacity-100 focus-visible:opacity-100 p-1.5 text-muted-foreground hover:text-[#F2C14E] hover:bg-[#DBA12C]/10 rounded-lg transition-all focus-gold"
+                            className="opacity-0 group-hover/id:opacity-100 focus-visible:opacity-100 p-1.5 text-muted-foreground hover:text-[#F2C14E] hover:bg-[#DBA12C]/10 rounded-lg transition-surface focus-gold"
                             title="Edit Member No."
                             aria-label={`Edit Member No. for ${member.firstName}`}
                           >
@@ -583,11 +584,7 @@ function MembersContent() {
                       >
                         {member.memberProfile?.photoUrl ? (
                           <Image
-                            src={
-                              member.memberProfile.photoUrl.startsWith("http")
-                                ? member.memberProfile.photoUrl
-                                : `${BASE_URL}${member.memberProfile.photoUrl}`
-                            }
+                            src={resolveMediaUrl(member.memberProfile.photoUrl)}
                             alt={`${member.firstName} ${member.lastName}`}
                             width={36}
                             height={36}
@@ -792,11 +789,7 @@ function MembersContent() {
                 <div className="flex flex-col items-center text-center pt-7 pb-5 border-b border-border">
                   {selectedMember.memberProfile?.photoUrl ? (
                     <Image
-                      src={
-                        selectedMember.memberProfile.photoUrl.startsWith("http")
-                          ? selectedMember.memberProfile.photoUrl
-                          : `${BASE_URL}${selectedMember.memberProfile.photoUrl}`
-                      }
+                      src={resolveMediaUrl(selectedMember.memberProfile.photoUrl)}
                       alt={`${selectedMember.firstName} ${selectedMember.lastName}`}
                       width={88}
                       height={88}
@@ -856,7 +849,7 @@ function MembersContent() {
                     role="tab"
                     aria-selected={drawerTab === "PROFILE"}
                     onClick={() => setDrawerTab("PROFILE")}
-                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight transition-all focus-gold ${
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight transition-surface focus-gold ${
                       drawerTab === "PROFILE"
                         ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -869,7 +862,7 @@ function MembersContent() {
                     role="tab"
                     aria-selected={drawerTab === "WORKOUT"}
                     onClick={() => setDrawerTab("WORKOUT")}
-                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
                       drawerTab === "WORKOUT"
                         ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -883,7 +876,7 @@ function MembersContent() {
                     role="tab"
                     aria-selected={drawerTab === "PROGRESS"}
                     onClick={() => setDrawerTab("PROGRESS")}
-                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
                       drawerTab === "PROGRESS"
                         ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -897,7 +890,7 @@ function MembersContent() {
                     role="tab"
                     aria-selected={drawerTab === "DIET"}
                     onClick={() => setDrawerTab("DIET")}
-                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-all focus-gold ${
+                    className={`touch-target px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
                       drawerTab === "DIET"
                         ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -1226,7 +1219,7 @@ function MembersContent() {
                   </Link>
                   <Link
                     href={getMemberPlanHref(selectedMember.id, isNative)}
-                    className="flex-1 touch-target bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm rounded-xl transition-all text-center gold-glow-sm focus-gold"
+                    className="flex-1 touch-target bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm rounded-xl transition-surface text-center gold-glow-sm focus-gold"
                   >
                     Manage Plan
                   </Link>

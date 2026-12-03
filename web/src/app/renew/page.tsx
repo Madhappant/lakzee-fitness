@@ -227,15 +227,20 @@ function RenewCheckoutContent() {
         : fallbackPrimary ?? fallbackSecondary;
     if (!cfgAcct || !selectedPlan) return null;
 
+    const cleanPayee = (cfgAcct.payeeName || "Lakzee Fitness").trim().slice(0, 50);
+    const cleanNote = `Lakzee #${context?.member.memberId || ""} ${selectedPlan.name}`.trim().slice(0, 50);
+    const cleanRef = `LKZ${(context?.member.memberId || "MEM").replace(/[^A-Za-z0-9]/g, "")}`.slice(0, 20);
+
     const query = [
       `pa=${encodeURIComponent(cfgAcct.upiId)}`,
-      `pn=${encodeURIComponent(cfgAcct.payeeName)}`,
+      `pn=${encodeURIComponent(cleanPayee)}`,
       `mc=0000`,
       `mode=02`,
       `purpose=00`,
+      `tr=${encodeURIComponent(cleanRef)}`,
       `am=${encodeURIComponent(Number(selectedPlan.price).toFixed(2))}`,
       `cu=INR`,
-      `tn=${encodeURIComponent(`Lakzee #${context?.member.memberId || ""} ${selectedPlan.name}`)}`,
+      `tn=${encodeURIComponent(cleanNote)}`,
     ].join("&");
 
     return {
@@ -447,7 +452,7 @@ function RenewCheckoutContent() {
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Link
               href="/login?redirect=/renew"
-              className="flex-1 touch-target justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3 transition-all focus-gold gold-glow-sm"
+              className="flex-1 touch-target justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3 transition-surface focus-gold gold-glow-sm"
             >
               Sign In &amp; Continue
             </Link>
@@ -561,12 +566,12 @@ function RenewCheckoutContent() {
                   utrNumber: submittedUpiResult.utrNumber,
                   accountUsed:
                     submittedUpiResult.upiAccountUsed === "SECONDARY"
-                      ? "Secondary Backup QR (D SAKTHIVEL)"
-                      : "Primary QR (Sakthivel Dharman)",
+                      ? `Secondary Backup QR (${context.paymentConfig?.secondary?.payeeName || "Backup"})`
+                      : `Primary QR (${context.paymentConfig?.primary?.payeeName || "Main"})`,
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.14] text-[#22C55E] hover:bg-[#22C55E]/25 font-bold text-sm px-5 py-3 transition-all focus-gold"
+                className="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.14] text-[#22C55E] hover:bg-[#22C55E]/25 font-bold text-sm px-5 py-3 transition-surface focus-gold"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 Send Screenshot on WhatsApp
@@ -574,7 +579,7 @@ function RenewCheckoutContent() {
               {!token && (
                 <Link
                   href="/member/subscriptions"
-                  className="touch-target inline-flex items-center justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-6 py-3 transition-all focus-gold gold-glow-sm"
+                  className="touch-target inline-flex items-center justify-center rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-6 py-3 transition-surface focus-gold gold-glow-sm"
                 >
                   View My Subscriptions
                 </Link>
@@ -631,7 +636,7 @@ function RenewCheckoutContent() {
                 type="button"
                 onClick={handleDownloadReceipt}
                 disabled={downloadingPdf}
-                className="touch-target inline-flex items-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-6 py-3 transition-all disabled:opacity-60 focus-gold gold-glow-sm"
+                className="touch-target inline-flex items-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-6 py-3 transition-surface disabled:opacity-60 focus-gold gold-glow-sm"
               >
                 {downloadingPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -702,7 +707,7 @@ function RenewCheckoutContent() {
                         key={plan.id}
                         type="button"
                         onClick={() => setSelectedPlanId(plan.id)}
-                        className={`text-left rounded-2xl p-5 apple-glass transition-all focus-gold ${
+                        className={`text-left rounded-2xl p-5 apple-glass transition-surface focus-gold ${
                           isSelected
                             ? "border-[#DBA12C] bg-[#DBA12C]/12 ring-1 ring-[#DBA12C]/40"
                             : "hover:border-[#F5F5F7]/35"
@@ -782,7 +787,7 @@ function RenewCheckoutContent() {
                       <button
                         type="button"
                         onClick={() => setActiveSlot("PRIMARY")}
-                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-surface text-center ${
                           activeSlot === "PRIMARY"
                             ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                             : "bg-secondary/40 text-[#F5F5F7]/80 border-border hover:border-[#DBA12C]/40"
@@ -793,7 +798,7 @@ function RenewCheckoutContent() {
                       <button
                         type="button"
                         onClick={() => setActiveSlot("SECONDARY")}
-                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-surface text-center ${
                           activeSlot === "SECONDARY"
                             ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C]"
                             : "bg-secondary/40 text-[#F5F5F7]/80 border-border hover:border-[#DBA12C]/40"
@@ -816,7 +821,7 @@ function RenewCheckoutContent() {
                     <a
                       href={activeAccount.upiUri}
                       aria-label={`Tap QR code to pay ${selectedPlan.price} INR via Google Pay, PhonePe, or UPI App`}
-                      className="group block rounded-2xl overflow-hidden border border-[#F5F5F7]/15 hover:border-[#DBA12C] transition-all bg-black p-2 focus-gold"
+                      className="group block rounded-2xl overflow-hidden border border-[#F5F5F7]/15 hover:border-[#DBA12C] transition-surface bg-black p-2 focus-gold"
                     >
                       {loadingUpiIntent ? (
                         <div className="h-56 flex items-center justify-center">
@@ -948,7 +953,7 @@ function RenewCheckoutContent() {
                     <button
                       type="submit"
                       disabled={!selectedPlan || submittingUtr}
-                      className="w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3.5 transition-all disabled:opacity-50 focus-gold gold-glow-sm"
+                      className="w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm px-5 py-3.5 transition-surface disabled:opacity-50 focus-gold gold-glow-sm"
                     >
                       {submittingUtr ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -980,7 +985,7 @@ function RenewCheckoutContent() {
                     type="button"
                     disabled={!selectedPlan || processingPayment}
                     onClick={handlePayNowRazorpay}
-                    className={`w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl font-bold text-sm px-5 py-3.5 transition-all disabled:opacity-50 focus-gold ${
+                    className={`w-full touch-target inline-flex items-center justify-center gap-2 rounded-xl font-bold text-sm px-5 py-3.5 transition-surface disabled:opacity-50 focus-gold ${
                       showDirectUpi
                         ? "border border-[#DBA12C]/45 bg-[#DBA12C]/10 text-[#F2C14E] hover:bg-[#DBA12C]/20"
                         : "bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] gold-glow-sm"

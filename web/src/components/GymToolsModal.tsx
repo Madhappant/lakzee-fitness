@@ -95,7 +95,7 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
         <div className="flex p-1 bg-muted/30 border-b border-border/60">
           <button
             onClick={() => setActiveTab("PLATES")}
-            className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-surface flex items-center justify-center gap-2 ${
               activeTab === "PLATES"
                 ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -105,7 +105,7 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
           </button>
           <button
             onClick={() => setActiveTab("1RM")}
-            className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-surface flex items-center justify-center gap-2 ${
               activeTab === "1RM"
                 ? "bg-brand-gold text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

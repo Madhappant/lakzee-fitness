@@ -266,13 +266,13 @@ export default function MemberWorkoutPage() {
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={() => setIsLibraryOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm focus-gold"
+            className="px-3.5 py-2 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-surface shadow-sm focus-gold"
           >
             <BookOpen className="w-4 h-4 text-brand-gold" /> Form Guide
           </button>
           <button
             onClick={() => setIsToolsOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm focus-gold"
+            className="px-3.5 py-2 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-surface shadow-sm focus-gold"
           >
             <Calculator className="w-4 h-4 text-brand-gold" /> Plate & 1RM Math
           </button>
@@ -309,7 +309,7 @@ export default function MemberWorkoutPage() {
                 setSelectedDay(day);
                 if (isLiveWorkoutRunning) setIsLiveWorkoutRunning(false);
               }}
-              className={`px-4 py-3 rounded-2xl border text-left transition-all flex-shrink-0 min-w-[130px] focus-gold ${
+              className={`px-4 py-3 rounded-2xl border text-left transition-surface flex-shrink-0 min-w-[130px] focus-gold ${
                 isSelected
                   ? "bg-brand-gold text-black font-bold border-brand-gold shadow-lg shadow-brand-gold/20 scale-[1.02]"
                   : "bg-card/60 hover:bg-card border-border/70 text-foreground"
@@ -361,7 +361,7 @@ export default function MemberWorkoutPage() {
             {!isLiveWorkoutRunning ? (
               <button
                 onClick={startLiveWorkout}
-                className="px-6 py-3.5 rounded-2xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm gold-glow-sm flex items-center justify-center gap-2 transition-all transform active:scale-95 focus-gold touch-target"
+                className="px-6 py-3.5 rounded-2xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm gold-glow-sm flex items-center justify-center gap-2 transition-surface transform active:scale-95 focus-gold touch-target"
               >
                 <Play className="w-4 h-4 fill-[#0A0A0C]" /> Start Workout
               </button>
@@ -369,13 +369,13 @@ export default function MemberWorkoutPage() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={finishWorkout}
-                  className="px-5 py-2.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-xs gold-glow-sm transition-all flex items-center gap-1.5 focus-gold"
+                  className="px-5 py-2.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-xs gold-glow-sm transition-surface flex items-center gap-1.5 focus-gold"
                 >
                   <CheckCircle2 className="w-4 h-4" /> Finish & Log
                 </button>
                 <button
                   onClick={() => setIsLiveWorkoutRunning(false)}
-                  className="p-2.5 rounded-xl bg-muted/60 hover:bg-muted text-muted-foreground transition-all focus-gold"
+                  className="p-2.5 rounded-xl bg-muted/60 hover:bg-muted text-muted-foreground transition-surface focus-gold"
                   title="Reset Workout Session"
                   aria-label="Reset Workout Session"
                 >
@@ -449,7 +449,7 @@ export default function MemberWorkoutPage() {
                       {ex.sets.map((set, setIdx) => (
                         <div
                           key={setIdx}
-                          className={`grid grid-cols-12 gap-2 items-center p-2 rounded-xl transition-all ${
+                          className={`grid grid-cols-12 gap-2 items-center p-2 rounded-xl transition-surface ${
                             set.completed
                               ? "bg-[#DBA12C]/15 border border-[#DBA12C]/35"
                               : "bg-muted/20 border border-border/40"
@@ -484,7 +484,7 @@ export default function MemberWorkoutPage() {
                           <div className="col-span-3 flex justify-end">
                             <button
                               onClick={() => toggleSetComplete(exIdx, setIdx)}
-                              className={`p-1.5 rounded-lg transition-all focus-gold ${
+                              className={`p-1.5 rounded-lg transition-surface focus-gold ${
                                 set.completed
                                   ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                                   : "bg-muted text-muted-foreground hover:text-foreground"
@@ -564,7 +564,7 @@ export default function MemberWorkoutPage() {
             </p>
             <button
               onClick={() => setIsLibraryOpen(true)}
-              className="w-full py-2.5 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-bold transition-all"
+              className="w-full py-2.5 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-bold transition-surface"
             >
               Browse Exercise Library
             </button>

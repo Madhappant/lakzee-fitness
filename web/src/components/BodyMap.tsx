@@ -49,7 +49,7 @@ export default function BodyMap({
         </span>
         <svg
           viewBox={viewData.vb}
-          className="w-full max-h-[300px] h-auto drop-shadow-md select-none transition-all"
+          className="w-full max-h-[300px] h-auto drop-shadow-md select-none transition-surface"
         >
           {/* Inert silhouette body parts (head, hair, hands, feet) */}
           {INERT.map((slug) =>
@@ -84,7 +84,7 @@ export default function BodyMap({
                   onClick={onMuscleClick ? () => onMuscleClick(slug) : undefined}
                   onMouseEnter={() => setHoveredMuscle(slug)}
                   onMouseLeave={() => setHoveredMuscle(null)}
-                  className={`${fillClass} transition-all duration-200 cursor-pointer ${
+                  className={`${fillClass} transition-surface cursor-pointer ${
                     highlighted ? "filter drop-shadow-[0_0_8px_rgba(217,160,43,0.5)]" : ""
                   }`}
                 >
@@ -110,7 +110,7 @@ export default function BodyMap({
           <button
             type="button"
             onClick={() => setActiveGender("male")}
-            className={`px-2 py-0.5 rounded-md font-medium transition-all ${
+            className={`px-2 py-0.5 rounded-md font-medium transition-surface ${
               activeGender === "male"
                 ? "bg-brand-gold text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -121,7 +121,7 @@ export default function BodyMap({
           <button
             type="button"
             onClick={() => setActiveGender("female")}
-            className={`px-2 py-0.5 rounded-md font-medium transition-all ${
+            className={`px-2 py-0.5 rounded-md font-medium transition-surface ${
               activeGender === "female"
                 ? "bg-brand-gold text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

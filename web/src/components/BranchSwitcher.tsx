@@ -188,7 +188,7 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="h-11 px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold disabled:opacity-50 inline-flex items-center gap-2 transition-all focus-gold gold-glow-sm"
+                  className="h-11 px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold disabled:opacity-50 inline-flex items-center gap-2 transition-surface focus-gold gold-glow-sm"
                 >
                   {createMutation.isPending && (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { API_URL } from "@/lib/api/members";
-const BASE_URL = API_URL.replace('/api', '');
+import { resolveMediaUrl } from "@/lib/api/config";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationDropdown } from "@/components/NotificationDropdown";
@@ -123,18 +122,18 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
   if (!isClient || !user) return null;
 
   return (
-    <div className="min-h-screen bg-transparent text-foreground relative transition-colors duration-300 theme-adaptive">
+    <div className="min-h-screen bg-transparent text-foreground relative transition-colors duration-200 theme-adaptive">
       {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-background/60 backdrop-blur-sm z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-background/60 backdrop-blur-sm z-40 md:hidden transition-opacity duration-200"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 apple-glass-elevated border-r border-border rounded-none flex flex-col transition-transform duration-300 ease-in-out safe-top safe-bottom ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 apple-glass-elevated border-r border-border rounded-none flex flex-col transition-transform duration-300 ease-[var(--ease-drawer)] safe-top safe-bottom ${
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         } md:translate-x-0`}
       >
@@ -168,7 +167,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
                   href={link.href}
                   onMouseEnter={() => handlePrefetch(link.href)}
                   onTouchStart={() => handlePrefetch(link.href)}
-                  className={`flex items-center gap-3 px-4 min-h-[44px] rounded-xl transition-all duration-200 text-sm focus-gold ${
+                  className={`flex items-center gap-3 px-4 min-h-[44px] rounded-xl transition-surface text-sm focus-gold ${
                     isActive 
                       ? "bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold gold-glow-sm" 
                       : "text-muted-foreground hover:text-foreground hover:bg-white/5 active:scale-[0.98]"
@@ -221,7 +220,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
               </div>
               <div className="w-10 h-10 rounded-full border-2 border-border overflow-hidden shrink-0 hidden md:block">
                 {user?.memberProfile?.photoUrl ? (
-                  <Image src={user.memberProfile.photoUrl.startsWith('http') ? user.memberProfile.photoUrl : `${BASE_URL}${user.memberProfile.photoUrl}`} alt="Profile" width={40} height={40} className="w-full h-full object-cover" unoptimized />
+                  <Image src={resolveMediaUrl(user.memberProfile.photoUrl)} alt="Profile" width={40} height={40} className="w-full h-full object-cover" unoptimized />
                 ) : (
                   <UserCircle className="w-6 h-6 text-muted-foreground" />
                 )}

@@ -71,7 +71,7 @@ export function PublicNavbar() {
             </Link>
             <Link
               href="/member"
-              className="touch-target px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-sm font-bold active:scale-[0.98] transition-all focus-gold gold-glow-sm"
+              className="touch-target px-5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-sm font-bold active:scale-[0.98] transition-surface focus-gold gold-glow-sm"
             >
               Member portal
             </Link>

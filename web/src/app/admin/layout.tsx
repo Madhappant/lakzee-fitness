@@ -287,7 +287,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Collapsible Minimal Obsidian Sidebar */}
       <aside
         aria-label="Admin Navigation"
-        className={`fixed inset-y-0 left-0 z-50 shrink-0 apple-glass-elevated border-r border-border rounded-none flex flex-col transition-all duration-200 ease-out safe-top safe-bottom ${
+        className={`fixed inset-y-0 left-0 z-50 shrink-0 apple-glass-elevated border-r border-border rounded-none flex flex-col transition-[width,transform] duration-200 ease-[var(--ease-drawer)] safe-top safe-bottom ${
           isSidebarCollapsed ? "md:w-20" : "md:w-64"
         } w-64 ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}
       >
@@ -355,7 +355,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       onMouseEnter={() => handlePrefetch(link.href)}
                       onFocus={() => handlePrefetch(link.href)}
                       onTouchStart={() => handlePrefetch(link.href)}
-                      className={`group relative flex items-center gap-3 px-3 min-h-[44px] rounded-xl transition-all duration-200 text-sm focus-gold ${
+                      className={`group relative flex items-center gap-3 px-3 min-h-[44px] rounded-xl transition-surface text-sm focus-gold ${
                         isSidebarCollapsed ? "md:justify-center md:px-0" : ""
                       } ${
                         isActive
@@ -425,7 +425,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <div
-        className={`flex flex-col min-h-screen w-full transition-all duration-200 ease-out ${
+        className={`flex flex-col min-h-screen w-full transition-surface ease-out ${
           isSidebarCollapsed ? "md:pl-20" : "md:pl-64"
         }`}
       >

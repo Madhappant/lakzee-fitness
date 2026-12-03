@@ -209,7 +209,7 @@ export default function MemberProfilePage() {
                 </div>
                 <button 
                   onClick={() => setPhoneStep("REQUEST_OTP")}
-                  className="px-4 py-2 bg-background hover:bg-muted border border-border text-foreground rounded-xl text-sm font-medium transition-all focus-gold touch-target"
+                  className="px-4 py-2 bg-background hover:bg-muted border border-border text-foreground rounded-xl text-sm font-medium transition-surface focus-gold touch-target"
                 >
                   {user.phone ? "Update" : "Add Phone"}
                 </button>
@@ -242,7 +242,7 @@ export default function MemberProfilePage() {
                   }
                 }}
                 aria-label="Copy User ID to clipboard"
-                className="flex items-center gap-2 px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 shrink-0 gold-glow-sm focus-gold touch-target"
+                className="flex items-center gap-2 px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface shrink-0 gold-glow-sm focus-gold touch-target"
               >
                 <CheckCircle2 className="w-5 h-5 hidden" id="copy-icon-check" />
                 <span id="copy-text" className="hidden sm:inline">Copy</span>
@@ -304,7 +304,7 @@ export default function MemberProfilePage() {
                          required
                          value={newPhone}
                          onChange={(e) => setNewPhone(e.target.value)}
-                         className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-all"
+                         className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-surface"
                          placeholder="+1 (555) 000-0000"
                        />
                      </div>
@@ -312,7 +312,7 @@ export default function MemberProfilePage() {
                      <button
                       type="submit"
                       disabled={isPhoneLoading || newPhone.length < 5}
-                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
+                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
                     >
                       {isPhoneLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                       Send OTP
@@ -343,7 +343,7 @@ export default function MemberProfilePage() {
                          maxLength={6}
                          value={otp}
                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                         className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-gold outline-none transition-all font-mono tracking-widest text-center text-xl"
+                         className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-gold outline-none transition-surface font-mono tracking-widest text-center text-xl"
                          placeholder="------"
                        />
                      </div>
@@ -351,7 +351,7 @@ export default function MemberProfilePage() {
                      <button
                       type="submit"
                       disabled={isPhoneLoading || otp.length !== 6}
-                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
+                      className="w-full min-h-[48px] flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface gold-glow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-gold touch-target"
                     >
                       {isPhoneLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                       Verify & Save

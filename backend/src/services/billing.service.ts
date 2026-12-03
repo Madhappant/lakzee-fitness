@@ -211,6 +211,11 @@ export class BillingService {
       dataToUpdate.startDate = start;
       dataToUpdate.endDate = end;
       dataToUpdate.planId = effectivePlanId;
+      if (input.status === undefined && (currentSub.status === 'ACTIVE' || currentSub.status === 'EXPIRED')) {
+        const todayMidnight = new Date();
+        todayMidnight.setHours(0, 0, 0, 0);
+        dataToUpdate.status = end < todayMidnight ? 'EXPIRED' : 'ACTIVE';
+      }
     }
 
     let invoiceUpdate:
@@ -243,8 +248,12 @@ export class BillingService {
     const updated = await this.repo.updateSubscriptionLedgerTransaction({
       id,
       branchId: subBranchId,
+      memberId: currentSub.memberId,
+      planId: effectivePlanId,
       dataToUpdate,
       invoiceId: currentSub.invoice?.id,
+      invoiceNumber: currentSub.invoice?.invoiceNumber,
+      newExpiryDate: (dataToUpdate.endDate as Date | undefined) ?? currentSub.endDate,
       invoiceUpdate,
       incrementalPayment,
     });

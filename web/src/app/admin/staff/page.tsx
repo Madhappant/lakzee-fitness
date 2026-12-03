@@ -54,7 +54,7 @@ export default function StaffPage() {
             value={formData.userId}
             onChange={(e) => setFormData(prev => ({ ...prev, userId: e.target.value }))}
             placeholder="e.g. 8b8d... or LZ-1234" 
-            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold outline-none font-mono transition-all"
+            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold outline-none font-mono transition-surface"
           />
         </div>
         
@@ -63,7 +63,7 @@ export default function StaffPage() {
           <select 
             value={formData.role}
             onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
-            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold outline-none appearance-none transition-all"
+            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold outline-none appearance-none transition-surface"
             aria-label="Role"
           >
             <option value="RECEPTIONIST">receptionist</option>
@@ -78,7 +78,7 @@ export default function StaffPage() {
         <button 
           type="submit" 
           disabled={assignMutation.isPending}
-          className="w-full min-h-[48px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-all duration-200 disabled:opacity-50 focus-gold gold-glow-sm touch-target"
+          className="w-full min-h-[48px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface disabled:opacity-50 focus-gold gold-glow-sm touch-target"
         >
           {assignMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
           Assign

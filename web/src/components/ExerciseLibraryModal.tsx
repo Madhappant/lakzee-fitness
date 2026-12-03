@@ -200,7 +200,7 @@ export default function ExerciseLibraryModal({
                   <div
                     key={item.id}
                     onClick={() => setActiveExercise(item)}
-                    className={`p-3 rounded-xl cursor-pointer flex items-center gap-3.5 transition-all ${
+                    className={`p-3 rounded-xl cursor-pointer flex items-center gap-3.5 transition-surface ${
                       isActive
                         ? "bg-brand-gold/15 border border-brand-gold/40 shadow-sm"
                         : "hover:bg-muted/40"
@@ -353,7 +353,7 @@ export default function ExerciseLibraryModal({
 
                     <button
                       onClick={handleAdd}
-                      className="w-full py-3 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm gold-glow-sm flex items-center justify-center gap-2 transition-all focus-gold"
+                      className="w-full py-3 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm gold-glow-sm flex items-center justify-center gap-2 transition-surface focus-gold"
                     >
                       <Check className="w-4 h-4" /> Add to {dayToAssign.toUpperCase()} Routine
                     </button>

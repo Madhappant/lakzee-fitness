@@ -158,7 +158,7 @@ export default function ActivityHeatmap({
                   {week.map((cell, dIdx) => (
                     <div
                       key={dIdx}
-                      className={`w-3.5 h-3.5 rounded-sm transition-all cursor-pointer ${getLevelClass(
+                      className={`w-3.5 h-3.5 rounded-sm transition-surface cursor-pointer ${getLevelClass(
                         cell.count,
                         cell.isFuture
                       )} ${cell.isToday ? "ring-2 ring-brand-gold ring-offset-1 ring-offset-background" : ""}`}
