@@ -238,4 +238,69 @@ describe('Auth, JWT Refresh Rotation, RBAC & Validation (Supertest Integration)'
     expect(createdMember.body.data.firstName).toBe('Vikram');
     expect('$gt' in createdMember.body.data).toBe(false);
   });
+
+  it('supports dual-mode native auth via X-Client-Type: native and allows native wrapper CORS origins', async () => {
+    const nativeOrigins = [
+      'capacitor://localhost',
+      'http://localhost',
+      'tauri://localhost',
+      'http://tauri.localhost',
+      'https://tauri.localhost',
+    ];
+
+    for (const origin of nativeOrigins) {
+      const preflight = await request(app)
+        .options('/api/auth/refresh')
+        .set('Origin', origin)
+        .set('Access-Control-Request-Method', 'POST')
+        .set('Access-Control-Request-Headers', 'Content-Type, X-Client-Type');
+
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers['access-control-allow-origin']).toBe(origin);
+    }
+
+    const ip = '198.51.100.88';
+    const nativeLogin = await request(app)
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', ip)
+      .set('Origin', 'capacitor://localhost')
+      .set('X-Client-Type', 'native')
+      .send({ email: 'admin@lakzee.fit', password: DEFAULT_TEST_PASSWORD });
+
+    expect(nativeLogin.status).toBe(200);
+    expect(nativeLogin.body.data.accessToken).toBeTypeOf('string');
+    expect(nativeLogin.body.data.refreshToken).toBeTypeOf('string');
+    const rt1 = nativeLogin.body.data.refreshToken as string;
+
+    const nativeRefresh = await request(app)
+      .post('/api/auth/refresh')
+      .set('X-Forwarded-For', ip)
+      .set('Origin', 'https://tauri.localhost')
+      .set('X-Client-Type', 'native')
+      .send({ refreshToken: rt1 });
+
+    expect(nativeRefresh.status).toBe(200);
+    expect(nativeRefresh.body.data.accessToken).toBeTypeOf('string');
+    expect(nativeRefresh.body.data.refreshToken).toBeTypeOf('string');
+    const rt2 = nativeRefresh.body.data.refreshToken as string;
+    expect(rt2).not.toBe(rt1);
+
+    const nativeLogout = await request(app)
+      .post('/api/auth/logout')
+      .set('X-Forwarded-For', ip)
+      .set('Origin', 'tauri://localhost')
+      .set('X-Client-Type', 'native')
+      .send({ refreshToken: rt2 });
+
+    expect(nativeLogout.status).toBe(200);
+
+    const postLogoutRefresh = await request(app)
+      .post('/api/auth/refresh')
+      .set('X-Forwarded-For', ip)
+      .set('Origin', 'tauri://localhost')
+      .set('X-Client-Type', 'native')
+      .send({ refreshToken: rt2 });
+
+    expect(postLogoutRefresh.status).toBe(401);
+  });
 });

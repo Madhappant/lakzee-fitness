@@ -198,7 +198,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
       {/* Main Content */}
       <div className="flex flex-col min-h-screen md:pl-64 w-full">
         {/* Topbar */}
-        <header className="h-18 sm:h-20 apple-glass border-x-0 border-t-0 rounded-none border-b border-border flex items-center justify-between px-3 sm:px-5 md:px-8 z-40 sticky top-0 shrink-0 safe-top">
+        <header className="min-h-18 sm:min-h-20 py-2 apple-glass border-x-0 border-t-0 rounded-none border-b border-border flex items-center justify-between px-3 sm:px-5 md:px-8 z-40 sticky top-0 shrink-0 safe-top">
           <div className="flex items-center gap-3 sm:gap-4">
             <button 
               className="md:hidden touch-target text-muted-foreground hover:text-foreground rounded-xl focus-gold"
@@ -231,7 +231,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-8 overflow-y-auto custom-scrollbar relative">
+        <main className="flex-1 p-4 md:p-8 overflow-y-auto custom-scrollbar relative safe-bottom">
           {children}
         </main>
       </div>

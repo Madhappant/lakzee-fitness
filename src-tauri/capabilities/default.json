@@ -1,0 +1,7 @@
+{
+  "$schema": "../web/node_modules/@tauri-apps/cli/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default desktop capabilities for Lakzee Fitness Studio",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

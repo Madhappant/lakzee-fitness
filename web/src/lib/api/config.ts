@@ -1,6 +1,16 @@
 import { addTelemetryBreadcrumb, reportClientError } from "../telemetry";
+import {
+  clearSecureRefreshToken,
+  getSecureRefreshToken,
+  setSecureRefreshToken,
+} from "../native/secure-storage";
+import { isNativeRuntime } from "@/utils/platform";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.VITE_API_BASE_URL ||
+  "http://localhost:5000/api";
 export const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
 
 export const resolveMediaUrl = (path?: string | null): string => {
@@ -50,6 +60,9 @@ export const clearClientSessionStorage = () => {
     localStorage.removeItem("lakzee_user");
     localStorage.removeItem("lakzee_swr_cache_v1");
     localStorage.removeItem(ACTIVE_BRANCH_STORAGE_KEY);
+    if (isNativeRuntime()) {
+      void clearSecureRefreshToken();
+    }
   }
 };
 
@@ -66,8 +79,8 @@ const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/au
 let activeRefreshPromise: Promise<string | null> | null = null;
 
 /**
- * Single-flight refresh call using the HttpOnly refresh cookie so concurrent
- * expired requests transparently obtain a rotated access token once.
+ * Single-flight refresh call using the HttpOnly refresh cookie (web) or OS secure storage
+ * + `X-Client-Type: native` (Android/iOS/Windows) so concurrent expired requests recover once.
  */
 async function refreshAccessToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
@@ -75,9 +88,23 @@ async function refreshAccessToken(): Promise<string | null> {
 
   activeRefreshPromise = (async () => {
     try {
+      const nativeMode = isNativeRuntime();
+      const requestHeaders: Record<string, string> = {};
+      let requestBody: string | undefined;
+
+      if (nativeMode) {
+        requestHeaders["X-Client-Type"] = "native";
+        requestHeaders["Content-Type"] = "application/json";
+        const storedRefreshToken = await getSecureRefreshToken();
+        if (!storedRefreshToken) return null;
+        requestBody = JSON.stringify({ refreshToken: storedRefreshToken });
+      }
+
       const res = await fetch(`${API_URL}/auth/refresh`, {
         method: "POST",
-        credentials: "include",
+        credentials: nativeMode ? "omit" : "include",
+        headers: requestHeaders,
+        body: requestBody,
       });
       if (!res.ok) return null;
 
@@ -88,6 +115,9 @@ async function refreshAccessToken(): Promise<string | null> {
       localStorage.setItem("lakzee_token", nextToken);
       if (json?.data?.user) {
         localStorage.setItem("lakzee_user", JSON.stringify(json.data.user));
+      }
+      if (nativeMode && typeof json?.data?.refreshToken === "string") {
+        await setSecureRefreshToken(json.data.refreshToken);
       }
       return nextToken;
     } catch {
@@ -156,6 +186,9 @@ export async function apiRequest<T = any>(
     const h = new Headers(headers);
     if (bearerToken) {
       h.set("Authorization", `Bearer ${bearerToken}`);
+    }
+    if (isNativeRuntime() && path.includes("/auth/") && !h.has("X-Client-Type")) {
+      h.set("X-Client-Type", "native");
     }
     const superAdminBranch = getSuperAdminBranchHeader();
     if (superAdminBranch && !h.has("X-Branch-Id") && (requireAuth || includeAuth)) {

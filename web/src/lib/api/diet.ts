@@ -1,4 +1,5 @@
 import { API_URL, apiRequest, getAuthToken, getStoredActiveBranch } from "./config";
+import { saveOrShareBlob } from "../native/bridge";
 import type {
   ApiResponse,
   CreateCustomFoodPayload,
@@ -167,14 +168,7 @@ export async function downloadMemberDietPdf(memberId: string, filename?: string)
   }
 
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename || `Diet-Chart-${memberId.slice(0, 8)}.pdf`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveOrShareBlob(blob, filename || `Diet-Chart-${memberId.slice(0, 8)}.pdf`);
 }
 
 function fmtNum(val: number): string {

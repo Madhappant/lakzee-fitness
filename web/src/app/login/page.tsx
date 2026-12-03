@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { Lock, Mail, Eye, EyeOff, Loader2, ArrowUpRight, ArrowLeft } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loginUser } from "@/lib/api/auth";
+import { setSecureRefreshToken } from "@/lib/native/secure-storage";
+import { isNativeRuntime } from "@/utils/platform";
 import { fetchDashboardStats } from "@/lib/api/dashboard";
 import { fetchMembers } from "@/lib/api/members";
 import { fetchMyProfile, fetchMyAttendance } from "@/lib/api/portal";
@@ -96,6 +98,9 @@ export default function LoginPage() {
       queryClient.clear();
       localStorage.setItem("lakzee_token", data.data.token);
       localStorage.setItem("lakzee_user", JSON.stringify(data.data.user));
+      if (isNativeRuntime() && typeof data.data.refreshToken === "string") {
+        void setSecureRefreshToken(data.data.refreshToken);
+      }
       const nextBranch =
         data.data.user.role === "SUPER_ADMIN"
           ? "all"

@@ -4,6 +4,11 @@
   "private": true,
   "description": "Lakzee Fitness Studio - Full-Stack Gym Management System",
   "scripts": {
+    "build:web": "node scripts/build-web-static.mjs",
+    "mobile:sync": "node scripts/build-web-static.mjs && npm --prefix web run cap:sync",
+    "build:apk": "node scripts/build-web-static.mjs && npm --prefix web run cap:sync:android && node scripts/build-android.mjs",
+    "build:exe": "node ./web/node_modules/@tauri-apps/cli/tauri.js build",
+    "ios:open": "node scripts/build-web-static.mjs && npm --prefix web run cap:sync:ios && npm --prefix web run cap:open:ios",
     "test:unit": "npm --prefix backend run test:unit",
     "test:integration": "npm --prefix backend run test:integration",
     "test:coverage": "npm --prefix backend run test:coverage",

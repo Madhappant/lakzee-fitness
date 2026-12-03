@@ -20,6 +20,15 @@ const devOrigins = [
   'http://127.0.0.1:3001',
 ];
 
+const nativeAppOrigins = [
+  'capacitor://localhost',
+  'http://localhost',
+  'https://localhost',
+  'tauri://localhost',
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+];
+
 const resolvedJwtSecret = process.env.JWT_SECRET.trim();
 
 /**
@@ -29,6 +38,23 @@ const resolvedJwtSecret = process.env.JWT_SECRET.trim();
 const resolvedRefreshSecret = process.env.JWT_REFRESH_SECRET?.trim()
   ? process.env.JWT_REFRESH_SECRET.trim()
   : crypto.createHmac('sha256', resolvedJwtSecret).update('lakzee-refresh-token-domain-v1').digest('hex');
+
+function normalizeOrigin(raw: string): string | null {
+  try {
+    const parsed = new URL(raw.trim());
+    if (!parsed.protocol || !parsed.host) return null;
+    if (parsed.origin && parsed.origin !== 'null') {
+      return parsed.origin;
+    }
+    // Custom native WebView schemes (capacitor://localhost, tauri://localhost) report "null" in WHATWG URL.origin
+    if (parsed.protocol === 'capacitor:' || parsed.protocol === 'tauri:') {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export const securityEnv = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -41,22 +67,15 @@ export const securityEnv = {
   bcryptCostFactor: 12,
   allowedOrigins:
     process.env.NODE_ENV === 'production'
-      ? configuredOrigins
-      : Array.from(new Set([...devOrigins, ...configuredOrigins])),
+      ? Array.from(new Set([...configuredOrigins, ...nativeAppOrigins]))
+      : Array.from(new Set([...devOrigins, ...configuredOrigins, ...nativeAppOrigins])),
 } as const;
 
 export function isAllowedOrigin(origin?: string | null): boolean {
   if (!origin) return false;
-  try {
-    const normalized = new URL(origin).origin;
-    return securityEnv.allowedOrigins.some((candidate) => {
-      try {
-        return new URL(candidate).origin === normalized;
-      } catch {
-        return false;
-      }
-    });
-  } catch {
-    return false;
-  }
+  const normalized = normalizeOrigin(origin);
+  if (!normalized) return false;
+  return securityEnv.allowedOrigins.some((candidate) => {
+    return normalizeOrigin(candidate) === normalized;
+  });
 }

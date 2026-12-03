@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider, isServer } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { TelemetryObserver } from "@/components/TelemetryObserver";
+import { NativeRuntimeBridge } from "@/components/NativeRuntimeBridge";
 import { BranchProvider } from "@/lib/branch-context";
 import {
   hydrateQueryCacheFromStorage,
@@ -58,6 +59,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <BranchProvider>
           <TelemetryObserver />
+          <NativeRuntimeBridge />
           {children}
         </BranchProvider>
       </QueryClientProvider>

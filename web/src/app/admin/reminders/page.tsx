@@ -27,6 +27,7 @@ import {
 } from "@/lib/api/notifications";
 import type { NotificationLogRecord } from "@/lib/api/types";
 import { useBranchScope } from "@/lib/branch-context";
+import { openExternalUrl } from "@/lib/native/bridge";
 
 const STATUS_FILTERS = ["ALL", "SENT", "FAILED", "SKIPPED"] as const;
 const CHANNEL_FILTERS = ["ALL", "WHATSAPP", "EMAIL"] as const;
@@ -121,8 +122,8 @@ export default function RemindersPage() {
     onMutate: (id) => setOpeningWaId(id),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
-      if (typeof window !== "undefined" && res.data.waUrl) {
-        window.open(res.data.waUrl, "_blank", "noopener,noreferrer");
+      if (res.data.waUrl) {
+        void openExternalUrl(res.data.waUrl);
       }
       toast.success(`Opened WhatsApp reminder for ${res.data.memberName}`);
     },

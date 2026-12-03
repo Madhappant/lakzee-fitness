@@ -41,6 +41,21 @@ backups/
 *.sql.gz
 *.sql.gz.enc
 
+# Native builds, Tauri Rust cache & signing artifacts
+src-tauri/target/
+dist-artifacts/
+web/out/
+*.apk
+*.aab
+*.ipa
+*.xcarchive
+*.exe
+*.nsis
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
 # Prisma
 backend/prisma/*.db
 backend/prisma/*.db-journal

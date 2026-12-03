@@ -11,6 +11,8 @@ import { buildPaymentWhatsAppShareUrl, createMemberRenewalLink } from "@/lib/api
 import { sortMembers, type MemberSortOrder } from "@/lib/members-sort";
 import { useBranchScope } from "@/lib/branch-context";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
+import { openExternalUrl } from "@/lib/native/bridge";
+import { getMemberEditHref, getMemberPlanHref, usePlatform } from "@/utils/platform";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -43,6 +45,7 @@ function MembersContent() {
   const searchParams = useSearchParams();
   const shouldReduceMotion = useReducedMotion();
   const { activeBranchId } = useBranchScope();
+  const { isNative } = usePlatform();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
@@ -187,9 +190,7 @@ function MembersContent() {
     },
     onMutate: (member) => setSharingWhatsappMemberId(member.memberProfile?.id || member.id),
     onSuccess: ({ waUrl, memberCode }) => {
-      if (typeof window !== "undefined") {
-        window.open(waUrl, "_blank", "noopener,noreferrer");
-      }
+      void openExternalUrl(waUrl);
       toast.success(`Opened WhatsApp payment link for #${memberCode}`);
     },
     onError: (err: any) => {
@@ -228,8 +229,8 @@ function MembersContent() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
       const waUrl = res.data.whatsappUrl;
-      if (waUrl && !res.data.dryRun && typeof window !== "undefined") {
-        window.open(waUrl, "_blank", "noopener,noreferrer");
+      if (waUrl && !res.data.dryRun) {
+        void openExternalUrl(waUrl);
       }
 
       const sentCount = res.data.results.filter((r) => r.status === "SENT").length;
@@ -237,7 +238,7 @@ function MembersContent() {
       const waAction = waUrl && typeof window !== "undefined"
         ? {
             label: "Open WhatsApp",
-            onClick: () => window.open(waUrl, "_blank", "noopener,noreferrer"),
+            onClick: () => void openExternalUrl(waUrl),
           }
         : undefined;
 
@@ -665,7 +666,7 @@ function MembersContent() {
                           </button>
                         )}
                           <Link
-                            href={`/admin/members/${member.id}/plan`}
+                            href={getMemberPlanHref(member.id, isNative)}
                             className="touch-target text-muted-foreground hover:text-[#F2C14E] transition-colors rounded-xl hover:bg-[#DBA12C]/10 focus-gold"
                             title="Assign Plan"
                             aria-label={`Assign membership plan for ${member.firstName}`}
@@ -701,7 +702,7 @@ function MembersContent() {
                             )}
                           </button>
                         <Link
-                          href={`/admin/members/${member.id}/edit`}
+                          href={getMemberEditHref(member.id, isNative)}
                           className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold"
                           title="Edit Member"
                           aria-label={`Edit profile for ${member.firstName}`}
@@ -1218,13 +1219,13 @@ function MembersContent() {
                 </button>
                 <div className="flex gap-3">
                   <Link
-                    href={`/admin/members/${selectedMember.id}/edit`}
+                    href={getMemberEditHref(selectedMember.id, isNative)}
                     className="flex-1 touch-target bg-secondary hover:bg-secondary/80 border border-border text-foreground font-semibold text-sm rounded-xl transition-colors text-center focus-gold"
                   >
                     Edit Profile
                   </Link>
                   <Link
-                    href={`/admin/members/${selectedMember.id}/plan`}
+                    href={getMemberPlanHref(selectedMember.id, isNative)}
                     className="flex-1 touch-target bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm rounded-xl transition-all text-center gold-glow-sm focus-gold"
                   >
                     Manage Plan

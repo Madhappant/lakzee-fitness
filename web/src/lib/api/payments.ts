@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_URL, apiRequest, getAuthToken, getStoredActiveBranch } from "./config";
+import { saveOrShareBlob } from "../native/bridge";
 import type {
   ApiResponse,
   BranchPaymentConfig,
@@ -295,14 +296,7 @@ export async function downloadPaymentReceipt(paymentId: string, filename?: strin
   }
 
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename || `Receipt-${paymentId.slice(0, 8)}.pdf`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveOrShareBlob(blob, filename || `Receipt-${paymentId.slice(0, 8)}.pdf`);
 }
 
 export async function downloadPublicRenewalReceipt(
@@ -321,12 +315,5 @@ export async function downloadPublicRenewalReceipt(
   }
 
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename || `Receipt-${paymentId.slice(0, 8)}.pdf`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveOrShareBlob(blob, filename || `Receipt-${paymentId.slice(0, 8)}.pdf`);
 }

@@ -15,6 +15,7 @@ import {
 import { fetchMembers } from "@/lib/api/members";
 import type { ApiResponse, AttendanceRecord, MemberRecord } from "@/lib/api/types";
 import { useBranchScope } from "@/lib/branch-context";
+import { ensureCameraPermission, triggerHaptic } from "@/lib/native/bridge";
 
 const Scanner = dynamic(
   () => import("@yudiel/react-qr-scanner").then((mod) => mod.Scanner),
@@ -138,12 +139,14 @@ export default function AttendancePage() {
       applyCheckInToCache(res.data);
       setLakzeeId("");
       setActiveScanner("NONE");
+      void triggerHaptic("success");
       showToast("success", res.message || "Member checked in");
       void queryClient.invalidateQueries({ queryKey: ["attendance"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
     },
     onError: (err: Error) => {
+      void triggerHaptic("error");
       showToast("error", err.message || "Check-in failed");
     },
   });
@@ -154,12 +157,14 @@ export default function AttendancePage() {
       applyCheckOutToCache(res.data);
       setCheckOutId("");
       setActiveScanner("NONE");
+      void triggerHaptic("success");
       showToast("success", res.message || "Member checked out");
       void queryClient.invalidateQueries({ queryKey: ["attendance"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
     },
     onError: (err: Error) => {
+      void triggerHaptic("error");
       showToast("error", err.message || "Check-out failed");
     },
   });
@@ -219,10 +224,21 @@ export default function AttendancePage() {
     setCameraError("Camera unavailable or permission denied. Close camera or enter ID manually.");
   };
 
-  const toggleScanner = (target: "IN" | "OUT") => {
+  const toggleScanner = async (target: "IN" | "OUT") => {
     setScanCooldownActive(false);
     setCameraError(null);
-    setActiveScanner((prev) => (prev === target ? "NONE" : target));
+    if (activeScanner === target) {
+      setActiveScanner("NONE");
+      return;
+    }
+    const granted = await ensureCameraPermission();
+    if (!granted) {
+      setCameraError("Camera permission denied. Enable camera access in Settings or enter ID manually.");
+      setActiveScanner(target);
+      return;
+    }
+    void triggerHaptic("light");
+    setActiveScanner(target);
   };
 
   const activeInsideCount = useMemo(
@@ -237,7 +253,7 @@ export default function AttendancePage() {
           role="status"
           aria-live="polite"
           data-testid="attendance-status-toast"
-          className={`fixed top-8 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 shadow-xl rounded-full font-medium text-center transition-opacity ${
+          className={`fixed top-[max(1.5rem,calc(env(safe-area-inset-top)+0.5rem))] left-1/2 -translate-x-1/2 z-[100] px-6 py-3 shadow-xl rounded-full font-medium text-center transition-opacity ${
             statusMessage.type === "success"
               ? "bg-[#22C55E]/20 border border-[#22C55E]/50 text-[#22C55E] backdrop-blur-md"
               : "bg-[#EF4444]/20 border border-[#EF4444]/50 text-[#EF4444] backdrop-blur-md"

@@ -430,7 +430,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }`}
       >
         {/* Minimal Topbar */}
-        <header className="h-18 apple-glass border-x-0 border-t-0 rounded-none border-b border-border flex items-center justify-between gap-2 px-3 sm:px-5 md:px-8 z-40 sticky top-0 shrink-0 safe-top">
+        <header className="min-h-18 py-2 apple-glass border-x-0 border-t-0 rounded-none border-b border-border flex items-center justify-between gap-2 px-3 sm:px-5 md:px-8 z-40 sticky top-0 shrink-0 safe-top">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               className="md:hidden touch-target text-muted-foreground hover:text-foreground rounded-xl focus-gold shrink-0"
@@ -466,7 +466,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar safe-bottom">
           <div className="max-w-[1440px] mx-auto">
             {children}
           </div>

@@ -98,7 +98,7 @@ export function PublicNavbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-b border-border apple-glass-elevated border-x-0 rounded-none px-4 pt-3 pb-6 space-y-1">
+        <div className="md:hidden border-b border-border apple-glass-elevated border-x-0 rounded-none px-4 pt-3 pb-6 safe-bottom space-y-1">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (

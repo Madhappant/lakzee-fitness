@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { isNativeRuntime } from "@/utils/platform";
 
 export function ServiceWorkerRegister() {
   useEffect(() => {
+    if (isNativeRuntime()) return;
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
     if (process.env.NODE_ENV === "production") {

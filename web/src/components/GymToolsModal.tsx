@@ -69,7 +69,7 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0A0A0C]/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 bg-[#0A0A0C]/75 backdrop-blur-md flex items-center justify-center p-4 safe-modal animate-in fade-in duration-200">
       <div className="apple-glass-elevated w-[calc(100%-1.5rem)] sm:w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-border/70 flex items-center justify-between bg-muted/20">

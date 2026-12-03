@@ -24,23 +24,66 @@ function assertSafeCookieOrigin(req: Request) {
   }
 }
 
+function isNativeClient(req: Request): boolean {
+  return req.get('x-client-type')?.toLowerCase() === 'native';
+}
+
+function extractRefreshToken(req: Request): string | undefined {
+  const cookies = parseCookies(req);
+  const cookieToken = cookies[REFRESH_COOKIE_NAME];
+
+  if (!isNativeClient(req)) {
+    return cookieToken;
+  }
+
+  const headerToken = req.get('x-refresh-token')?.trim();
+  if (headerToken) return headerToken;
+
+  const bodyToken =
+    req.body && typeof req.body === 'object' && typeof req.body.refreshToken === 'string'
+      ? req.body.refreshToken.trim()
+      : undefined;
+
+  return bodyToken || cookieToken || undefined;
+}
+
+function buildAuthSessionPayload<T extends { user: unknown; accessToken: string; refreshToken: string }>(
+  req: Request,
+  result: T
+) {
+  const basePayload = {
+    user: result.user,
+    token: result.accessToken,
+    accessToken: result.accessToken,
+  };
+
+  if (isNativeClient(req)) {
+    return {
+      ...basePayload,
+      refreshToken: result.refreshToken,
+    };
+  }
+
+  return basePayload;
+}
+
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const result = await authService.register(req.body, getSessionMeta(req));
-  setRefreshCookie(req, res, result.refreshToken);
+  if (!isNativeClient(req)) {
+    setRefreshCookie(req, res, result.refreshToken);
+  }
   return sendSuccess(res, {
     statusCode: 201,
-    data: {
-      user: result.user,
-      token: result.accessToken,
-      accessToken: result.accessToken,
-    },
+    data: buildAuthSessionPayload(req, result),
   });
 });
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
   try {
     const result = await authService.login(req.body, getSessionMeta(req));
-    setRefreshCookie(req, res, result.refreshToken);
+    if (!isNativeClient(req)) {
+      setRefreshCookie(req, res, result.refreshToken);
+    }
 
     if (result.user.role !== 'MEMBER') {
       auditService.record({
@@ -55,11 +98,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     }
 
     return sendSuccess(res, {
-      data: {
-        user: result.user,
-        token: result.accessToken,
-        accessToken: result.accessToken,
-      },
+      data: buildAuthSessionPayload(req, result),
     });
   } catch (err) {
     if (err instanceof UnauthorizedError) {
@@ -76,25 +115,21 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
 export const refresh = asyncHandler(async (req: Request, res: Response) => {
   assertSafeCookieOrigin(req);
-  const cookies = parseCookies(req);
-  const rawRefreshToken = cookies[REFRESH_COOKIE_NAME];
+  const rawRefreshToken = extractRefreshToken(req);
 
   const result = await authService.refreshSession(rawRefreshToken, getSessionMeta(req));
-  setRefreshCookie(req, res, result.refreshToken);
+  if (!isNativeClient(req)) {
+    setRefreshCookie(req, res, result.refreshToken);
+  }
 
   return sendSuccess(res, {
-    data: {
-      user: result.user,
-      token: result.accessToken,
-      accessToken: result.accessToken,
-    },
+    data: buildAuthSessionPayload(req, result),
   });
 });
 
 export const logout = asyncHandler(async (req: Request, res: Response) => {
   assertSafeCookieOrigin(req);
-  const cookies = parseCookies(req);
-  const rawRefreshToken = cookies[REFRESH_COOKIE_NAME];
+  const rawRefreshToken = extractRefreshToken(req);
 
   let userId: string | undefined;
   const authHeader = req.headers.authorization;
