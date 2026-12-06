@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchStaff, assignRole, revokeRole } from "@/lib/api/staff";
 import { useBranchScope } from "@/lib/branch-context";
 import { ShieldCheck, Loader2, UserMinus } from "lucide-react";
+import { toast } from "sonner";
 
 export default function StaffPage() {
   const queryClient = useQueryClient();
@@ -20,10 +21,10 @@ export default function StaffPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
       setFormData({ userId: "", role: "RECEPTIONIST" });
-      alert("Role assigned successfully!");
+      toast.success("Role assigned successfully!");
     },
     onError: (err: any) => {
-      alert(err.message || "Failed to assign role. Ensure the ID is correct.");
+      toast.error(err.message || "Failed to assign role. Ensure the ID is correct.");
     }
   });
 

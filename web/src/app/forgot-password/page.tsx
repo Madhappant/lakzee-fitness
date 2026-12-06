@@ -6,10 +6,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePlatform } from "@/utils/platform";
+import { IS_NATIVE_EXPORT_BUILD } from "@/lib/auth-routing";
 
 type Step = "REQUEST_OTP" | "VERIFY_OTP" | "SUCCESS";
 
 export default function ForgotPasswordPage() {
+  const { isNative } = usePlatform();
+  const brandHref = isNative || IS_NATIVE_EXPORT_BUILD ? "/login" : "/";
   const [step, setStep] = useState<Step>("REQUEST_OTP");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -63,7 +67,7 @@ export default function ForgotPasswordPage() {
       <div className="relative z-10 w-full max-w-md space-y-6">
         <div className="rounded-3xl apple-glass p-6 sm:p-8 flex flex-col gap-6 w-full shadow-2xl">
           <div className="flex flex-col items-center gap-3 text-center">
-            <Link href="/" className="focus-gold rounded-full">
+            <Link href={brandHref} className="focus-gold rounded-full">
               <Image
                 src="/logo.jpg"
                 alt="Lakzee Fitness Studio"

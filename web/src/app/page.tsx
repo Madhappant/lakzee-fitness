@@ -2,11 +2,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { PublicNavbar } from "@/components/PublicNavbar";
 import { PublicFooter } from "@/components/PublicFooter";
+import { NativeEntryGate } from "@/components/auth/NativeEntryGate";
+import { NativeHomeRedirect } from "@/components/auth/NativeHomeRedirect";
+import { IS_NATIVE_EXPORT_BUILD } from "@/lib/auth-routing";
 import { Check, Dumbbell, HeartPulse, CalendarCheck } from "lucide-react";
 
 export default function Home() {
+  if (IS_NATIVE_EXPORT_BUILD) {
+    return <NativeEntryGate />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-transparent text-foreground transition-colors overflow-x-hidden theme-adaptive">
+      <NativeHomeRedirect />
       <PublicNavbar />
 
       {/* Asymmetric Architectural Hero */}

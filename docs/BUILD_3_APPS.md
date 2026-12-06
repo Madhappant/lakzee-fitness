@@ -5,7 +5,9 @@ Lakzee Fitness Studio compiles **one shared Next.js frontend** (`web/`) into thr
 - **Windows Desktop App** (`.exe` NSIS installer) via Tauri v2 + WebView2
 - **iOS Mobile App** (`.ipa`) via Capacitor 8 + Xcode
 
-All builds inject zero hardcoded secrets: set `NEXT_PUBLIC_API_BASE_URL` (or `NEXT_PUBLIC_API_URL`) at build time so the bundled 0ms-launch frontend talks to your live backend server.
+All builds inject zero hardcoded secrets: set `NEXT_PUBLIC_API_BASE_URL` (or `BACKEND_BASE_URL` / `API_BASE_URL`) at build time so the bundled login-only frontend talks to your live backend server.
+
+> **Login-Only Native Behavior:** Static native exports (`NEXT_PUBLIC_NATIVE_APP=1`) strip the public marketing homepage from `web/out/index.html`. Launching Windows `.exe`, Android `.apk`, or iOS `.ipa` opens directly to Sign In (or immediately forwards existing sessions) and routes users straight to **Admin Dashboard** (`/admin/dashboard` or `/admin/members` for `TRAINER`) or **Member Dashboard** (`/member/dashboard`).
 
 ---
 
@@ -79,7 +81,7 @@ Configure these under **GitHub Repository -> Settings -> Secrets and variables -
 
 | Name | Kind | Required? | Purpose |
 | :--- | :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_BASE_URL` | Variable (or Secret) | **Recommended** | Live backend API base URL (also accepts `NEXT_PUBLIC_API_URL`, `BACKEND_BASE_URL`, or `BACKEND_HEALTH_URL`; `/api` is auto-appended). Apps also support configuring Server URL directly on `/login`. |
+| `NEXT_PUBLIC_API_BASE_URL` | Variable (or Secret) | **Recommended** | Live backend API base URL (also accepts `NEXT_PUBLIC_API_URL`, `API_BASE_URL`, `API_URL`, `BACKEND_BASE_URL`, `BACKEND_URL`, `PRODUCTION_API_URL`, or `BACKEND_HEALTH_URL`; `/api` is auto-appended). Apps also support configuring Server URL directly on `/login`. |
 | `ANDROID_KEYSTORE_BASE64` | Secret | Optional | Base64-encoded `.jks` keystore (`base64 -w0 release.jks`). Without it, CI builds debug & unsigned APKs cleanly. |
 | `ANDROID_KEYSTORE_PASSWORD` | Secret | Optional | Keystore password. |
 | `ANDROID_KEY_ALIAS` | Secret | Optional | Key alias inside keystore. |

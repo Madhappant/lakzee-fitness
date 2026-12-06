@@ -104,4 +104,26 @@ test.describe('Authentication & Admin Dashboard E2E Flow', () => {
     await expect(page.getByRole('heading', { name: 'Admin Dashboard' })).toBeVisible();
     expect(pageErrors).toEqual([]);
   });
+
+  test('signs in as Member, routes directly to /member/dashboard, and logs back out to /login', async ({ page }) => {
+    const { consoleErrors, pageErrors } = attachBrowserErrorCollector(page);
+
+    await page.goto('/login');
+    await page.locator('#login-email').fill('aarav.001@lakzee.test');
+    await page.locator('#login-password').fill(E2E_ADMIN_PASS);
+    await page.getByRole('button', { name: /Enter Studio/i }).click();
+
+    await page.waitForURL('**/member/dashboard');
+    await expect(page.getByRole('heading', { name: /Welcome Back, Aarav!/i })).toBeVisible();
+
+    const mobileMenuBtn = page.getByRole('button', { name: 'Open mobile navigation menu' });
+    if (await mobileMenuBtn.isVisible()) {
+      await mobileMenuBtn.click();
+    }
+    await page.getByRole('button', { name: 'Log out of member session' }).click();
+    await page.waitForURL('**/login');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

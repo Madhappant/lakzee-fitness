@@ -238,7 +238,7 @@ export class AuthService {
     Use the One-Time Password (OTP) below to reset your Lakzee Fitness password. It expires in 10 minutes.
   </p>
   <div style="text-align: center; margin: 30px 0;">
-    <span style="display: inline-block; padding: 15px 30px; font-size: 28px; font-weight: bold; color: #0A0A0C; background-color: #D4FF00; border-radius: 8px; letter-spacing: 5px;">
+    <span style="display: inline-block; padding: 15px 30px; font-size: 28px; font-weight: bold; color: #0A0A0C; background-color: #DBA12C; border-radius: 8px; letter-spacing: 5px;">
       ${otp}
     </span>
   </div>
@@ -292,7 +292,7 @@ export class AuthService {
     Use the One-Time Password (OTP) below to verify your new phone number. It expires in 10 minutes.
   </p>
   <div style="text-align: center; margin: 30px 0;">
-    <span style="display: inline-block; padding: 15px 30px; font-size: 28px; font-weight: bold; color: #0A0A0C; background-color: #D4FF00; border-radius: 8px; letter-spacing: 5px;">
+    <span style="display: inline-block; padding: 15px 30px; font-size: 28px; font-weight: bold; color: #0A0A0C; background-color: #DBA12C; border-radius: 8px; letter-spacing: 5px;">
       ${otp}
     </span>
   </div>

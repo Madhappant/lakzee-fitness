@@ -147,7 +147,7 @@ function TrainerFormContent({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["trainers"] });
       queryClient.invalidateQueries({ queryKey: ["trainerCommissions"] });
-      toast.success(existingTrainer ? "Trainer profile updated" : "Trainer added cleanly");
+      toast.success(existingTrainer ? "Trainer profile updated" : "Trainer profile created");
       onClose();
     },
     onError: (err: unknown) => {

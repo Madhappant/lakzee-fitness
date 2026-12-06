@@ -1,6 +1,6 @@
 # Lakzee Fitness Studio — Multi-Branch Gym Management System
 
-An enterprise full-stack gym operations platform uniting a **3-color Next.js 16 web application** with a **multi-tenant Express 5 + Prisma + PostgreSQL API**, distributed Redis/in-memory caching, automated encrypted database backups, and zero-downtime CI/CD.
+An enterprise full-stack gym operations platform uniting a **3-color Apple Liquid Glass Next.js 16 web application**, **three login-only native installers (Windows `.exe`, Android `.apk`, iOS `.ipa`)**, a **multi-tenant Express 5 + Prisma + PostgreSQL API**, distributed Redis/in-memory caching, automated encrypted database backups, and zero-downtime CI/CD.
 
 ---
 
@@ -10,7 +10,9 @@ An enterprise full-stack gym operations platform uniting a **3-color Next.js 16 
 | :--- | :--- |
 | **[docs/API.md](docs/API.md)** | Complete endpoint reference, JWT/RBAC matrix, request/response envelopes, sorting/pagination guide, and copy-paste `cURL` examples |
 | **[docs/openapi.yaml](docs/openapi.yaml)** | Machine-readable **OpenAPI 3.1.0** specification (Swagger / Redoc / Postman compatible) |
-| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Mermaid.js diagrams covering full-stack topology, request/security pipeline, Prisma PostgreSQL ERD, and CI/CD atomic deployment flow |
+| **[docs/MASTER-PROMPT.md](docs/MASTER-PROMPT.md)** | Authoritative full-stack + 3-platform native app Master Prompt (Obsidian/Chalk/Golden Yellow UI, login-only native entry, RBAC, backend contracts & CI gates) |
+| **[docs/BUILD_3_APPS.md](docs/BUILD_3_APPS.md)** | Build guide for Android `.apk`, Windows `.exe`, and iOS `.ipa` native installers (GitHub Actions + local Tauri/Capacitor setup) |
+| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Mermaid.js diagrams covering full-stack + native topology, request/security pipeline, Prisma PostgreSQL ERD, and CI/CD deployment flows |
 | **[docs/RUNBOOK.md](docs/RUNBOOK.md)** | Operations handover handbook: environment secrets checklist, 24/7 keep-alive & Sentry/webhook alerts, backup/DR procedures, and troubleshooting |
 | **[docs/DR-RUNBOOK.md](docs/DR-RUNBOOK.md)** | Incident-specific Disaster Recovery playbooks (RPO/RTO targets, SHA-256 verification, `--dry-run` and live restore drills) |
 | **[docs/DEPLOYMENT-RUNBOOK.md](docs/DEPLOYMENT-RUNBOOK.md)** | Hosting topology and platform setup notes for Render, Vercel, Supabase/Neon, and Docker |
@@ -19,7 +21,8 @@ An enterprise full-stack gym operations platform uniting a **3-color Next.js 16 
 
 ## Key Platform Capabilities
 
-- **Obsidian / Chalk / Volt Lime Design System:** Strict 3-color UI palette (`#0A0A0C` Obsidian Black, `#F5F5F7` Chalk White, `#D4FF00` Volt Lime) across public pages, Admin Studio OS, and the Member Portal (`web/src/app/globals.css`).
+- **Obsidian / Chalk / Golden Yellow Apple Liquid Glass Design System:** Strict 3-color UI palette (`#0A0A0C` Obsidian Black, `#F5F5F7` Chalk White, `#DBA12C` Golden Yellow) across web, Admin Studio OS, Member Portal, native apps, receipts, and email notifications (`web/src/app/globals.css`).
+- **Login-Only Native Apps (Windows `.exe`, Android `.apk`, iOS `.ipa`):** Native packages compiled via `scripts/build-web-static.mjs` (`NEXT_PUBLIC_NATIVE_APP=1`) bypass the public marketing home page and launch straight into Sign In, routing authenticated sessions directly by role (`ADMIN`/`SUPER_ADMIN`/`RECEPTIONIST` -> `/admin/dashboard`, `TRAINER` -> `/admin/members`, `MEMBER` -> `/member/dashboard`) with Keychain/Keystore/Credential Manager refresh storage (`X-Client-Type: native`) and runtime API URL diagnostics.
 - **Natural Sequential Member Sorting:** Default `asc` ordering (`001` -> highest ID) with natural comparison so newly registered members append at the bottom, plus `desc` and `latest` sort modes and server-side cursor pagination (`limit`, `cursor`, `nextCursor`, `hasMore`).
 - **24/7 Zero-Loading Performance:**
   - Client SWR snapshot persistence in `localStorage` (`lakzee_swr_cache_v1`, `15s` `staleTime`, `30m` `gcTime`) hydrating cached pages in `0ms` while silently revalidating in the background (`web/src/components/Providers.tsx`, `web/src/lib/query-persistence.ts`).
@@ -57,6 +60,8 @@ lakzee-fitness/
 ├── .github/workflows/
 │   ├── ci.yml                     # Lint, TypeScript, Prisma check, Unit/Integration coverage & Playwright E2E
 │   ├── cd.yml                     # Additive DB sync, Render deploy + health smoke/rollback, Vercel stage & promote
+│   ├── build-3-apps.yml           # Parallel Android APK, Windows NSIS EXE & iOS IPA native build + GitHub Release
+│   ├── expiry-reminders.yml       # Daily 09:00 IST scheduled WhatsApp & Email membership reminder dispatcher
 │   └── backup-db.yml              # Daily 02:00 UTC encrypted pg_dump -> R2/S3 with GFS retention & dry-run check
 ├── backend/
 │   ├── prisma/
@@ -89,7 +94,8 @@ lakzee-fitness/
 │   ├── backup-lib.mjs             # AES-256-GCM encryption/decryption, SHA-256, GFS policy & S3/R2 SigV4 client
 │   ├── backup-db.mjs / .sh        # Automated backup CLI
 │   └── restore-db.mjs / .sh       # Verified --dry-run and transactional --confirm-restore CLI
-├── docs/                          # API.md, openapi.yaml, ARCHITECTURE.md, RUNBOOK.md, DR-RUNBOOK.md, DEPLOYMENT-RUNBOOK.md
+├── docs/                          # MASTER-PROMPT.md, BUILD_3_APPS.md, API.md, openapi.yaml, ARCHITECTURE.md, RUNBOOK.md, DR-RUNBOOK.md
+├── src-tauri/                     # Tauri v2 desktop container configuration & Rust permissions (Windows .exe)
 ├── docker-compose.prod.yml        # Local/self-hosted multi-container production stack
 ├── render.yaml                    # Render web service build/preDeploy/healthCheck spec
 └── package.json                   # Root workspace orchestrator scripts (tests, multi-branch migration, backup/restore)

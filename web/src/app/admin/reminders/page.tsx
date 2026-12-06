@@ -138,7 +138,7 @@ export default function RemindersPage() {
     mutationFn: resolveUnconfiguredReminderFailures,
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
-      toast.success(`Cleared ${res.data.resolvedCount} unconfigured channel failure(s) cleanly`);
+      toast.success(`Cleared ${res.data.resolvedCount} unconfigured channel failure(s)`);
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to resolve failure logs");

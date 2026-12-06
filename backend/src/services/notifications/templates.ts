@@ -127,7 +127,7 @@ export function buildManualWhatsAppReminderUrl(params: {
  * Lakzee Fitness Studio's 3-color palette:
  * - Obsidian Black (#0A0A0C)
  * - Chalk White (#F5F5F7)
- * - Volt Lime (#D4FF00)
+ * - Golden Yellow (#DBA12C)
  */
 export function renderExpiryReminderEmail(ctx: ReminderTemplateContext): {
   subject: string;
@@ -178,7 +178,7 @@ export function renderExpiryReminderEmail(ctx: ReminderTemplateContext): {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#0A0A0C;border:1px solid rgba(245,245,247,0.16);border-radius:16px;overflow:hidden;">
           <tr>
             <td style="padding:28px 28px 20px 28px;border-bottom:1px solid rgba(245,245,247,0.12);">
-              <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#D4FF00;color:#0A0A0C;font-size:11px;font-weight:800;letter-spacing:0.12em;">
+              <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#DBA12C;color:#0A0A0C;font-size:11px;font-weight:800;letter-spacing:0.12em;">
                 ${urgencyLabel}
               </span>
               <p style="margin:16px 0 0 0;font-size:12px;letter-spacing:0.18em;color:rgba(245,245,247,0.65);text-transform:uppercase;">
@@ -200,7 +200,7 @@ export function renderExpiryReminderEmail(ctx: ReminderTemplateContext): {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0A0A0C;border:1px solid rgba(245,245,247,0.14);border-radius:12px;margin-bottom:24px;">
                 <tr>
                   <td style="padding:14px 18px;font-size:13px;color:rgba(245,245,247,0.65);border-bottom:1px solid rgba(245,245,247,0.1);">Member ID</td>
-                  <td align="right" style="padding:14px 18px;font-size:13px;font-weight:700;color:#D4FF00;border-bottom:1px solid rgba(245,245,247,0.1);font-family:monospace;">#${safeCode}</td>
+                  <td align="right" style="padding:14px 18px;font-size:13px;font-weight:700;color:#DBA12C;border-bottom:1px solid rgba(245,245,247,0.1);font-family:monospace;">#${safeCode}</td>
                 </tr>
                 <tr>
                   <td style="padding:14px 18px;font-size:13px;color:rgba(245,245,247,0.65);border-bottom:1px solid rgba(245,245,247,0.1);">Plan</td>
@@ -213,7 +213,7 @@ export function renderExpiryReminderEmail(ctx: ReminderTemplateContext): {
               </table>
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="border-radius:12px;background-color:#D4FF00;">
+                  <td style="border-radius:12px;background-color:#DBA12C;">
                     <a href="${renewalHref}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:800;color:#0A0A0C;text-decoration:none;">
                       Renew Membership Now
                     </a>
@@ -303,7 +303,7 @@ export function buildWhatsAppPaymentConfirmationPayload(
 }
 
 /**
- * Renders luxury 3-color (#0A0A0C / #F5F5F7 / #D4FF00) payment confirmation & receipt email.
+ * Renders luxury 3-color (#0A0A0C / #F5F5F7 / #DBA12C) payment confirmation & receipt email.
  */
 export function renderPaymentReceiptEmail(ctx: PaymentConfirmationContext): {
   subject: string;
@@ -340,7 +340,7 @@ export function renderPaymentReceiptEmail(ctx: PaymentConfirmationContext): {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#0A0A0C;border:1px solid rgba(245,245,247,0.16);border-radius:16px;overflow:hidden;">
           <tr>
             <td style="padding:28px 28px 20px 28px;border-bottom:1px solid rgba(245,245,247,0.12);">
-              <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#D4FF00;color:#0A0A0C;font-size:11px;font-weight:800;letter-spacing:0.12em;">
+              <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#DBA12C;color:#0A0A0C;font-size:11px;font-weight:800;letter-spacing:0.12em;">
                 PAYMENT CONFIRMED · ${safeInvoice}
               </span>
               <p style="margin:16px 0 0 0;font-size:12px;letter-spacing:0.18em;color:rgba(245,245,247,0.65);text-transform:uppercase;">
@@ -360,11 +360,11 @@ export function renderPaymentReceiptEmail(ctx: PaymentConfirmationContext): {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0A0A0C;border:1px solid rgba(245,245,247,0.14);border-radius:12px;margin-bottom:24px;">
                 <tr>
                   <td style="padding:12px 18px;font-size:13px;color:rgba(245,245,247,0.65);border-bottom:1px solid rgba(245,245,247,0.1);">Member ID</td>
-                  <td align="right" style="padding:12px 18px;font-size:13px;font-weight:700;color:#D4FF00;border-bottom:1px solid rgba(245,245,247,0.1);font-family:monospace;">#${safeCode}</td>
+                  <td align="right" style="padding:12px 18px;font-size:13px;font-weight:700;color:#DBA12C;border-bottom:1px solid rgba(245,245,247,0.1);font-family:monospace;">#${safeCode}</td>
                 </tr>
                 <tr>
                   <td style="padding:12px 18px;font-size:13px;color:rgba(245,245,247,0.65);border-bottom:1px solid rgba(245,245,247,0.1);">Amount Paid</td>
-                  <td align="right" style="padding:12px 18px;font-size:13px;font-weight:800;color:#D4FF00;border-bottom:1px solid rgba(245,245,247,0.1);font-family:monospace;">${escapeHtml(formattedAmount)}</td>
+                  <td align="right" style="padding:12px 18px;font-size:13px;font-weight:800;color:#DBA12C;border-bottom:1px solid rgba(245,245,247,0.1);font-family:monospace;">${escapeHtml(formattedAmount)}</td>
                 </tr>
                 <tr>
                   <td style="padding:12px 18px;font-size:13px;color:rgba(245,245,247,0.65);border-bottom:1px solid rgba(245,245,247,0.1);">Payment Method</td>
@@ -376,12 +376,12 @@ export function renderPaymentReceiptEmail(ctx: PaymentConfirmationContext): {
                 </tr>
                 <tr>
                   <td style="padding:12px 18px;font-size:13px;color:rgba(245,245,247,0.65);">New Valid Until</td>
-                  <td align="right" style="padding:12px 18px;font-size:13px;font-weight:700;color:#D4FF00;">${safeExpiry}</td>
+                  <td align="right" style="padding:12px 18px;font-size:13px;font-weight:700;color:#DBA12C;">${safeExpiry}</td>
                 </tr>
               </table>
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="border-radius:12px;background-color:#D4FF00;">
+                  <td style="border-radius:12px;background-color:#DBA12C;">
                     <a href="${safeReceiptHref}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:800;color:#0A0A0C;text-decoration:none;">
                       View Member Portal & Receipts
                     </a>

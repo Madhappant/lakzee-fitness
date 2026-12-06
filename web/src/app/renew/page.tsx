@@ -43,6 +43,8 @@ import {
 } from "@/lib/api/payments";
 import { openRazorpayCheckout } from "@/lib/razorpay-checkout";
 import { isExpiringWithinDays } from "@/lib/semantic-colors";
+import { usePlatform } from "@/utils/platform";
+import { IS_NATIVE_EXPORT_BUILD } from "@/lib/auth-routing";
 import type {
   PaymentTransactionRecord,
   PublicRenewalContext,
@@ -52,6 +54,8 @@ import type {
 
 function RenewCheckoutContent() {
   const searchParams = useSearchParams();
+  const { isNative } = usePlatform();
+  const isNativeApp = isNative || IS_NATIVE_EXPORT_BUILD;
   const token = searchParams.get("token")?.trim() || "";
   const preselectedPlanParam = searchParams.get("planId")?.trim() || "";
 
@@ -456,12 +460,14 @@ function RenewCheckoutContent() {
             >
               Sign In &amp; Continue
             </Link>
-            <Link
-              href="/"
-              className="touch-target justify-center rounded-xl border border-[#F5F5F7]/20 text-[#F5F5F7] text-sm px-5 py-3 hover:bg-[#F5F5F7]/5 transition-colors focus-gold"
-            >
-              Home
-            </Link>
+            {!isNativeApp && (
+              <Link
+                href="/"
+                className="touch-target justify-center rounded-xl border border-[#F5F5F7]/20 text-[#F5F5F7] text-sm px-5 py-3 hover:bg-[#F5F5F7]/5 transition-colors focus-gold"
+              >
+                Home
+              </Link>
+            )}
           </div>
         </div>
       </div>

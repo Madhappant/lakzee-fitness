@@ -21,8 +21,9 @@ concurrency:
 env:
   NODE_VERSION: "22"
   JAVA_VERSION: "21"
-  NEXT_PUBLIC_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || vars.BACKEND_BASE_URL || secrets.BACKEND_BASE_URL || vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL || '' }}
-  NEXT_PUBLIC_API_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || vars.BACKEND_BASE_URL || secrets.BACKEND_BASE_URL || vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL || '' }}
+  NEXT_PUBLIC_NATIVE_APP: "1"
+  NEXT_PUBLIC_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || vars.API_BASE_URL || secrets.API_BASE_URL || vars.API_URL || secrets.API_URL || vars.BACKEND_BASE_URL || secrets.BACKEND_BASE_URL || vars.BACKEND_URL || secrets.BACKEND_URL || vars.NEXT_PUBLIC_BACKEND_URL || secrets.NEXT_PUBLIC_BACKEND_URL || vars.PRODUCTION_API_URL || secrets.PRODUCTION_API_URL || vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL || '' }}
+  NEXT_PUBLIC_API_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || vars.API_BASE_URL || secrets.API_BASE_URL || vars.API_URL || secrets.API_URL || vars.BACKEND_BASE_URL || secrets.BACKEND_BASE_URL || vars.BACKEND_URL || secrets.BACKEND_URL || vars.NEXT_PUBLIC_BACKEND_URL || secrets.NEXT_PUBLIC_BACKEND_URL || vars.PRODUCTION_API_URL || secrets.PRODUCTION_API_URL || vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL || '' }}
 
 jobs:
   build-android:
@@ -73,6 +74,15 @@ jobs:
 
       - name: Install web dependencies
         run: npm --prefix web ci
+
+      - name: Verify native backend URL variable
+        shell: bash
+        run: |
+          if [ -n "$NEXT_PUBLIC_API_BASE_URL" ]; then
+            echo "Resolved backend API URL variable for Android build: $NEXT_PUBLIC_API_BASE_URL"
+          else
+            echo "::warning::No backend API URL variable found in NEXT_PUBLIC_API_BASE_URL / BACKEND_BASE_URL / API_BASE_URL."
+          fi
 
       - name: Build static web bundle & sync Capacitor Android
         run: |
@@ -144,6 +154,15 @@ jobs:
       - name: Install web dependencies
         run: npm --prefix web ci
 
+      - name: Verify native backend URL variable
+        shell: pwsh
+        run: |
+          if ($env:NEXT_PUBLIC_API_BASE_URL) {
+            Write-Host "Resolved backend API URL variable for Windows build: $env:NEXT_PUBLIC_API_BASE_URL"
+          } else {
+            Write-Warning "No backend API URL variable found in NEXT_PUBLIC_API_BASE_URL / BACKEND_BASE_URL / API_BASE_URL."
+          }
+
       - name: Build Windows NSIS installer (.exe)
         shell: pwsh
         run: |
@@ -178,6 +197,15 @@ jobs:
 
       - name: Install web dependencies
         run: npm --prefix web ci
+
+      - name: Verify native backend URL variable
+        shell: bash
+        run: |
+          if [ -n "$NEXT_PUBLIC_API_BASE_URL" ]; then
+            echo "Resolved backend API URL variable for iOS build: $NEXT_PUBLIC_API_BASE_URL"
+          else
+            echo "::warning::No backend API URL variable found in NEXT_PUBLIC_API_BASE_URL / BACKEND_BASE_URL / API_BASE_URL."
+          fi
 
       - name: Build static web bundle & sync Capacitor iOS
         run: |

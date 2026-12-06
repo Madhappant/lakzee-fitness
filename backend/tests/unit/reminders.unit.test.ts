@@ -69,7 +69,7 @@ describe('Messaging Helpers: E.164, Templates, Retries & IST Milestones', () => 
     expect(email.subject).toContain('3 days left');
     expect(email.html).toContain('#0A0A0C');
     expect(email.html).toContain('#F5F5F7');
-    expect(email.html).toContain('#D4FF00');
+    expect(email.html).toContain('#DBA12C');
     expect(email.html).not.toContain('<script>');
     expect(email.text).toContain('Annual Pro');
     expect(email.text).toContain('01 Dec 2026');

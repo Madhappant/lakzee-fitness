@@ -42,7 +42,7 @@ function formatDateIst(date: Date | null | undefined, includeTime = false): stri
 }
 
 /**
- * Generates an executive luxury 3-color (#0A0A0C / #F5F5F7 / #D4FF00)
+ * Generates an executive luxury 3-color (#0A0A0C / #F5F5F7 / #DBA12C)
  * GST Tax Invoice & Payment Receipt PDF completely in-memory.
  */
 export class ReceiptService {
@@ -69,16 +69,16 @@ export class ReceiptService {
       const contentWidth = pageWidth - 88;
       const obsidian = '#0A0A0C';
       const chalk = '#F5F5F7';
-      const volt = '#D4FF00';
+      const goldenYellow = '#DBA12C';
       const muted = '#52525B';
       const border = '#E4E4E7';
 
-      // --- Header Band (Obsidian Black + Volt Lime Accent) ---
+      // --- Header Band (Obsidian Black + Golden Yellow Accent) ---
       doc.rect(0, 0, pageWidth, 128).fill(obsidian);
-      doc.rect(0, 128, pageWidth, 4).fill(volt);
+      doc.rect(0, 128, pageWidth, 4).fill(goldenYellow);
 
       doc
-        .fillColor(volt)
+        .fillColor(goldenYellow)
         .font('Helvetica-Bold')
         .fontSize(9)
         .text('TAX INVOICE & PAYMENT RECEIPT', 44, 32, { characterSpacing: 1.8 });
@@ -109,7 +109,7 @@ export class ReceiptService {
       }
 
       // Paid Stamp Badge on top right
-      doc.roundedRect(pageWidth - 146, 36, 102, 26, 6).fill(volt);
+      doc.roundedRect(pageWidth - 146, 36, 102, 26, 6).fill(goldenYellow);
       doc
         .fillColor(obsidian)
         .font('Helvetica-Bold')
@@ -227,7 +227,7 @@ export class ReceiptService {
         .fontSize(11)
         .text('TOTAL PAID (INCL. GST)', 58, cursorY + 13);
       doc
-        .fillColor(volt)
+        .fillColor(goldenYellow)
         .font('Helvetica-Bold')
         .fontSize(13)
         .text(formatInr(breakdown.totalAmount), 300, cursorY + 12, {

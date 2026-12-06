@@ -19,7 +19,7 @@ export const loginUser = (credentials: { email: string; password: string }) =>
   >(
     "/auth/login",
     { method: "POST", body: credentials, requireAuth: false },
-    "Failed to login"
+    "Failed to sign in"
   );
 
 export const refreshSession = async (): Promise<ApiResponse<RefreshedSessionPayload>> => {
@@ -47,7 +47,7 @@ export const logoutUser = async () => {
         headers: nativeMode ? { "X-Client-Type": "native" } : undefined,
         body: nativeMode && refreshToken ? { refreshToken } : undefined,
       },
-      "Failed to logout"
+      "Failed to sign out"
     );
   } catch {
     // Always clear client session state even if network is offline
