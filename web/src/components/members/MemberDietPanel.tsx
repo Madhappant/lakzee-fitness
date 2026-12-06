@@ -15,6 +15,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { toast } from "sonner";
+import { openExternalUrl } from "@/lib/native/bridge";
 import {
   buildDietWhatsAppShareUrl,
   downloadMemberDietPdf,
@@ -167,6 +168,10 @@ export function MemberDietPanel({ memberId, memberName }: MemberDietPanelProps) 
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="diet-whatsapp-share-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void openExternalUrl(whatsappShare.url);
+                  }}
                   className="touch-target flex-1 min-w-[150px] px-3 py-2 rounded-xl border border-[#DBA12C]/35 bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 text-[#F2C14E] text-xs font-bold inline-flex items-center justify-center gap-1.5 focus-gold"
                 >
                   <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />

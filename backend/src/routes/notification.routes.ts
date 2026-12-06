@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getManualWhatsAppReminderLink,
+  getManualEmailReminderLink,
   getNotificationLogs,
   getNotifications,
   resolveUnconfiguredNotificationFailures,
@@ -29,7 +30,7 @@ router.get(
 );
 router.post(
   '/send',
-  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN']),
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST']),
   validateRequest({ body: sendManualReminderBodySchema }),
   sendManualNotification
 );
@@ -40,8 +41,13 @@ router.post(
 );
 router.post(
   '/logs/:id/whatsapp-link',
-  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN']),
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST']),
   getManualWhatsAppReminderLink
+);
+router.post(
+  '/logs/:id/email-link',
+  requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST']),
+  getManualEmailReminderLink
 );
 router.post(
   '/logs/resolve-unconfigured',

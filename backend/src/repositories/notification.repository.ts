@@ -201,12 +201,14 @@ export class NotificationRepository {
         OR: [
           { errorMessage: { contains: 'not configured' } },
           { errorMessage: { contains: 'WHATSAPP_PHONE_NUMBER_ID' } },
+          { errorMessage: { contains: 'SMTP_' } },
+          { errorMessage: { contains: 'GOOGLE_SCRIPT_URL' } },
           { errorMessage: { contains: 'EMAIL_' } },
         ],
       },
       data: {
         status: 'SKIPPED',
-        errorMessage: 'Automated API off — use Send WhatsApp (wa.me) action instead',
+        errorMessage: 'Automated API off — use manual WhatsApp or Email action instead',
       },
     });
   }

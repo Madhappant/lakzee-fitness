@@ -127,6 +127,7 @@ fn open_external_url(url: String) -> Result<(), String> {
     let allowed = [
         "https://",
         "http://",
+        "whatsapp://",
         "upi://",
         "tez://",
         "phonepe://",

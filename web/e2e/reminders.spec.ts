@@ -37,8 +37,34 @@ test.describe('Automated Expiry Reminders & Delivery Logs UI', () => {
     await expect(page.getByRole('heading', { name: 'Expiry Reminders & Delivery Logs' })).toBeVisible();
     await expect(page.getByText('Meera Two').first()).toBeVisible();
     await expect(page.getByText('EMAIL').first()).toBeVisible();
+    await expect(page.getByLabel('Send Email reminder to Meera Two').first()).toBeVisible();
+    await expect(page.getByLabel(/Send WhatsApp reminder via wa\.me to Meera Two/i).first()).toBeVisible();
 
-    // Execute Dry-Run Sweep from Admin UI
+    // Verify quick Email & WhatsApp actions appear directly inside Member Dossier Drawer (critical on mobile APK)
+    if (await mobileMenuBtn.isVisible()) {
+      await mobileMenuBtn.click();
+    }
+    await page
+      .getByRole('complementary', { name: 'Admin Navigation' })
+      .getByRole('link', { name: 'Members', exact: true })
+      .click();
+    await page.waitForURL('**/admin/members');
+    await page.getByRole('button', { name: /Meera Two/i }).click();
+    const drawer = page.getByRole('dialog', { name: /Member profile for Meera Two/i });
+    await expect(drawer.getByRole('button', { name: /Send Reminder \(WhatsApp \/ Email\)/i })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /Send UPI Payment Link on WhatsApp/i })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /Compose Email reminder to Meera/i })).toBeVisible();
+    await drawer.getByRole('button', { name: 'Close member details drawer' }).click();
+
+    // Navigate back to Reminders Console & execute Dry-Run Sweep
+    if (await mobileMenuBtn.isVisible()) {
+      await mobileMenuBtn.click();
+    }
+    await page
+      .getByRole('complementary', { name: 'Admin Navigation' })
+      .getByRole('link', { name: 'Reminders', exact: true })
+      .click();
+    await page.waitForURL('**/admin/reminders');
     await page.getByRole('button', { name: /Dry-Run Sweep/i }).click();
     await expect(page.getByText(/\[Dry-Run\] Sweep done/i)).toBeVisible();
 

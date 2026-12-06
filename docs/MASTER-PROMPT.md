@@ -57,7 +57,22 @@ Use this specification as the authoritative blueprint whenever building, auditin
 
 ---
 
-## 5. Backend Domain & Financial Integrity Rules
+## 5. Email & WhatsApp Reminders Architecture (APK, EXE, IPA, Web & Backend)
+
+- **Multi-Provider Email Pipeline (`backend/src/services/notifications/email.adapter.ts`):**
+  1. `ResendEmailAdapter` (`RESEND_API_KEY`) over HTTPS (`8s–10s` timeout).
+  2. `NodemailerSmtpAdapter` (`SMTP_HOST` + non-empty `SMTP_USER` / `SMTP_PASS` on remote hosts, enforcing explicit `connectionTimeout`, `greetingTimeout`, and `socketTimeout` so cloud hosts never hang).
+  3. `GoogleAppsScriptEmailAdapter` (`GOOGLE_SCRIPT_URL` + `GOOGLE_SCRIPT_SECRET`) fallback when neither Resend nor complete SMTP credentials are configured.
+- **WhatsApp Delivery & Idempotency (`notification.service.ts`):**
+  - Automated batch dispatches via `MetaWhatsAppCloudAdapter` or `WebhookWhatsAppAdapter` with 3-attempt exponential backoff retries (`retry.ts`).
+  - When automated WhatsApp API or Email API keys are unset, `SKIPPED` rows never permanently lock future configured sweeps or manual retries, and manual actions provide pre-filled `https://wa.me/<digits>?text=...` and `mailto:<email>?subject=...&body=...` links (`POST /api/notifications/logs/:id/whatsapp-link`, `POST /api/notifications/logs/:id/email-link`).
+- **Native Deep-Link Launching (`web/src/lib/native/bridge.ts`, `AndroidManifest.xml`, `MainActivity.java`, `Info.plist`, `src-tauri/src/lib.rs`):**
+  - On Android APK, `LakzeeExternalLauncher` + `openExternalUrl()` converts `https://wa.me/...` to `whatsapp://send?...` via native `Intent.ACTION_VIEW` (falling back cleanly to browser `wa.me` if WhatsApp is uninstalled) and launches `mailto:` via `Intent.ACTION_SENDTO`, backed by Android 11+ `<queries>` package/scheme declarations (`whatsapp`, `com.whatsapp`, `com.whatsapp.w4b`, `mailto`, `upi`, `tez`, `phonepe`, `paytmmp`).
+  - Windows Tauri `open_external_url` permits `https://`, `http://`, `whatsapp://`, `mailto:`, `tel:`, and UPI schemes; iOS declares `whatsapp` and UPI schemes in `Info.plist` (`LSApplicationQueriesSchemes`).
+
+---
+
+## 6. Backend Domain & Financial Integrity Rules
 
 - **Multi-Branch Tenancy:** Every tenant record is scoped by `branchId` (`Branch` model; default `branch-primary-001` / `BR-001`). Non-`SUPER_ADMIN` accounts receive HTTP `403 CROSS_BRANCH_FORBIDDEN` on foreign `X-Branch-Id` headers or foreign entity mutations.
 - **Natural Member Ordering:** Sequential `memberId` values (`001..N`) are unique per branch (`@@unique([branchId, memberId])`) and sort numerically ascending by default so new signups append cleanly.
@@ -66,7 +81,7 @@ Use this specification as the authoritative blueprint whenever building, auditin
 
 ---
 
-## 6. Verification Gates (Must All Exit `0` Before Pushing)
+## 7. Verification Gates (Must All Exit `0` Before Pushing)
 
 ```bash
 # 1. Backend schema, build & unit/integration suites

@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import {
   fetchNotificationLogs,
+  openManualEmailReminderLink,
   openManualWhatsAppReminderLink,
   resolveUnconfiguredReminderFailures,
   retryNotificationLog,
@@ -46,6 +47,7 @@ export default function RemindersPage() {
   const [channelFilter, setChannelFilter] = useState<(typeof CHANNEL_FILTERS)[number]>("ALL");
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [openingWaId, setOpeningWaId] = useState<string | null>(null);
+  const [openingEmailId, setOpeningEmailId] = useState<string | null>(null);
 
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["notificationLogs", activeBranchId],
@@ -76,7 +78,9 @@ export default function RemindersPage() {
         if (
           item.errorMessage &&
           (item.errorMessage.includes("not configured") ||
-            item.errorMessage.includes("WHATSAPP_PHONE_NUMBER_ID"))
+            item.errorMessage.includes("WHATSAPP_PHONE_NUMBER_ID") ||
+            item.errorMessage.includes("SMTP_") ||
+            item.errorMessage.includes("GOOGLE_SCRIPT_URL"))
         ) {
           unconfiguredFailed += 1;
         }
@@ -126,12 +130,42 @@ export default function RemindersPage() {
       if (res.data.waUrl) {
         void openExternalUrl(res.data.waUrl);
       }
-      toast.success(`Opened WhatsApp reminder for ${res.data.memberName}`);
+      toast.success(`Opened WhatsApp reminder for ${res.data.memberName}`, {
+        action: res.data.waUrl
+          ? {
+              label: "Open WhatsApp",
+              onClick: () => void openExternalUrl(res.data.waUrl),
+            }
+          : undefined,
+      });
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to generate WhatsApp reminder link");
     },
     onSettled: () => setOpeningWaId(null),
+  });
+
+  const manualEmailMutation = useMutation({
+    mutationFn: (id: string) => openManualEmailReminderLink(id),
+    onMutate: (id) => setOpeningEmailId(id),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
+      if (res.data.mailtoUrl) {
+        void openExternalUrl(res.data.mailtoUrl);
+      }
+      toast.success(`Opened Email composer for ${res.data.memberName}`, {
+        action: res.data.mailtoUrl
+          ? {
+              label: "Open Email",
+              onClick: () => void openExternalUrl(res.data.mailtoUrl),
+            }
+          : undefined,
+      });
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to generate Email reminder link");
+    },
+    onSettled: () => setOpeningEmailId(null),
   });
 
   const resolveFailuresMutation = useMutation({
@@ -212,7 +246,9 @@ export default function RemindersPage() {
                 }`}
               >
                 <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                {channelStatus.emailAutoConfigured ? "Automated Email Active" : "Email Provider Unset"}
+                {channelStatus.emailAutoConfigured
+                  ? "Automated Email Active"
+                  : "Manual Email (mailto:) Ready"}
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold bg-[#22C55E]/[0.12] text-[#22C55E] border-[#22C55E]/30">
                 <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -221,9 +257,9 @@ export default function RemindersPage() {
                   : "Admin WhatsApp (wa.me) Active"}
               </span>
             </div>
-            {!channelStatus.whatsappAutoConfigured && (
+            {(!channelStatus.whatsappAutoConfigured || !channelStatus.emailAutoConfigured) && (
               <p className="text-xs text-muted-foreground">
-                Emails send automatically in the background. Clicking <strong className="text-foreground">WhatsApp</strong> opens your currently logged-in WhatsApp with the expiry reminder template pre-filled for the member&apos;s phone number.
+                Tap <strong className="text-foreground">WhatsApp</strong> or <strong className="text-foreground">Email</strong> on any log row to open your device&apos;s WhatsApp or Email app pre-filled with the renewal message and link.
               </p>
             )}
           </div>
@@ -387,6 +423,8 @@ export default function RemindersPage() {
                 const isFailed = log.status === "FAILED";
                 const isDryRun = Boolean(log.providerMessageId?.startsWith("dry-"));
                 const isManualWaSent = isSent && log.providerMessageId === "wa-me-manual";
+                const isManualEmailSent = isSent && log.providerMessageId === "mailto-manual";
+                const hasMemberEmail = Boolean(log.member?.user?.email);
 
                 return (
                   <tr key={log.id} className="hover:bg-[#F5F5F7]/[0.03] transition-colors">
@@ -483,6 +521,26 @@ export default function RemindersPage() {
                             {isManualWaSent ? "Resend WA" : "WhatsApp"}
                           </button>
                         )}
+                        {log.channel === "EMAIL" && hasMemberEmail && (
+                          <button
+                            type="button"
+                            disabled={openingEmailId === log.id}
+                            onClick={() => manualEmailMutation.mutate(log.id)}
+                            className={`touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50 ${
+                              isManualEmailSent || isSent
+                                ? "border-[#DBA12C]/30 bg-secondary text-[#F2C14E] hover:bg-[#DBA12C]/15"
+                                : "border-[#DBA12C]/45 bg-[#DBA12C]/[0.12] text-[#F2C14E] hover:bg-[#DBA12C]/22"
+                            }`}
+                            aria-label={`Send Email reminder to ${fullName}`}
+                          >
+                            {openingEmailId === log.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            {isSent ? "Resend Email" : "Email"}
+                          </button>
+                        )}
                         {isFailed &&
                         (log.channel === "EMAIL" ||
                           channelStatus?.whatsappAutoConfigured !== false ||
@@ -501,10 +559,6 @@ export default function RemindersPage() {
                             )}
                             Retry
                           </button>
-                        ) : !isFailed && (log.status === "SENT" || log.channel !== "WHATSAPP") ? (
-                          <span className="font-mono-metric text-[11px] text-muted-foreground/70">
-                            {log.providerMessageId ? `id:${log.providerMessageId.slice(0, 12)}` : "—"}
-                          </span>
                         ) : null}
                       </div>
                     </td>

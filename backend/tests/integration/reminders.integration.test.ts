@@ -423,6 +423,7 @@ describe('Automated Expiry Reminders: Idempotency, Opt-Out, Retries, Multi-Branc
     });
 
     expect(manualRes.whatsappUrl).toContain('https://wa.me/919876543211?text=');
+    expect(manualRes.mailtoUrl).toContain('mailto:kiran3d%40lakzee.test?subject=');
     expect(decodeURIComponent(manualRes.whatsappUrl!)).toContain('Quarterly Shred');
     expect(manualRes.results.find((r) => r.channel === 'WHATSAPP')?.status).toBe('SENT');
     expect(manualRes.results.find((r) => r.channel === 'EMAIL')?.status).toBe('SENT');
@@ -434,5 +435,65 @@ describe('Automated Expiry Reminders: Idempotency, Opt-Out, Retries, Multi-Branc
     );
     expect(updatedWaRow?.status).toBe('SENT');
     expect(updatedWaRow?.providerMessageId).toBe('wa-me-manual');
+  });
+
+  it('allows unconfigured SKIPPED email logs to recover once configured and exposes manual mailto: link endpoint', async () => {
+    const customService = new NotificationService(new NotificationRepository(prisma));
+    const unconfiguredEmail = {
+      providerName: 'smtp-nodemailer',
+      isConfigured: () => false,
+      sendReminderEmail: vi.fn(),
+    };
+    const healthyEmail = {
+      providerName: 'google-apps-script',
+      isConfigured: () => true,
+      sendReminderEmail: vi.fn().mockResolvedValue({
+        status: 'SENT' as const,
+        provider: 'google-apps-script',
+        providerMessageId: 'gas-recovered-1',
+      }),
+    };
+    const unconfiguredWa = {
+      providerName: 'meta-cloud-api',
+      isConfigured: () => false,
+      sendTemplateReminder: vi.fn(),
+    };
+
+    const initial = await customService.runExpiryReminderBatch({
+      branchId: 'branch-a',
+      batchDelayMs: 0,
+      whatsappAdapter: unconfiguredWa,
+      emailAdapter: unconfiguredEmail,
+    });
+    expect(initial.sent).toBe(0);
+
+    const emailLog = db.notificationLogs.find(
+      (l) => l.memberId === 'mp-m3d' && l.channel === 'EMAIL'
+    );
+    expect(emailLog?.status).toBe('SKIPPED');
+
+    // Calling /logs/:id/email-link builds pre-filled mailto: and marks SENT (mailto-manual)
+    const emailLinkRes = await request(app)
+      .post(`/api/notifications/logs/${emailLog!.id}/email-link`)
+      .set('Authorization', `Bearer ${adminTokenA}`);
+    expect(emailLinkRes.status).toBe(200);
+    expect(emailLinkRes.body.data.mailtoUrl).toContain('mailto:kiran3d%40lakzee.test?subject=');
+    expect(emailLinkRes.body.data.status).toBe('SENT');
+
+    // Reset log back to unconfigured SKIPPED and verify configured batch automatically upgrades it to SENT
+    emailLog!.status = 'SKIPPED';
+    emailLog!.providerMessageId = null;
+    emailLog!.errorMessage = 'Automated Email provider not configured on server';
+
+    const recovered = await customService.runExpiryReminderBatch({
+      branchId: 'branch-a',
+      batchDelayMs: 0,
+      whatsappAdapter: unconfiguredWa,
+      emailAdapter: healthyEmail,
+    });
+    expect(recovered.sent).toBe(1);
+    expect(healthyEmail.sendReminderEmail).toHaveBeenCalledTimes(1);
+    expect(emailLog!.status).toBe('SENT');
+    expect(emailLog!.providerMessageId).toBe('gas-recovered-1');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isValidE164Phone, normalizeE164Phone } from '../../src/services/notifications/e164';
 import {
+  buildManualEmailReminderUrl,
   buildManualWhatsAppReminderUrl,
   buildWhatsAppTemplatePayload,
   renderExpiryReminderEmail,
@@ -15,7 +16,11 @@ import {
   parseActiveMilestones,
 } from '../../src/services/notification.service';
 import { computeNextRunDelayMs } from '../../src/services/reminder-scheduler.service';
-import { NodemailerSmtpAdapter } from '../../src/services/notifications/email.adapter';
+import {
+  createEmailAdapter,
+  GoogleAppsScriptEmailAdapter,
+  NodemailerSmtpAdapter,
+} from '../../src/services/notifications/email.adapter';
 import type { ReminderTemplateContext } from '../../src/services/notifications/messaging.types';
 
 const sampleContext: ReminderTemplateContext = {
@@ -135,9 +140,62 @@ describe('Messaging Helpers: E.164, Templates, Retries & IST Milestones', () => 
       pass: '',
     });
     expect(emptyHostAdapter.isConfigured()).toBe(false);
+
+    const incompleteRemoteSmtp = new NodemailerSmtpAdapter({
+      host: 'smtp.gmail.com',
+      user: '',
+      pass: '',
+    });
+    expect(incompleteRemoteSmtp.isConfigured()).toBe(false);
   });
 
-  it('builds wa.me URL pre-filled with exact expiry template targeting member phone for Admin WhatsApp send', () => {
+  it('supports GoogleAppsScriptEmailAdapter fallback when SMTP credentials are empty', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, id: 'gas-test-1' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    const scriptAdapter = new GoogleAppsScriptEmailAdapter({
+      scriptUrl: 'https://script.google.com/macros/s/demo/exec',
+      scriptSecret: 'secret-123',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+    expect(scriptAdapter.isConfigured()).toBe(true);
+
+    const res = await scriptAdapter.sendReminderEmail(sampleContext);
+    expect(res.status).toBe('SENT');
+    expect(res.provider).toBe('google-apps-script');
+    expect(res.providerMessageId).toBe('gas-test-1');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const prevProvider = process.env.EMAIL_PROVIDER;
+    const prevHost = process.env.SMTP_HOST;
+    const prevUser = process.env.SMTP_USER;
+    const prevPass = process.env.SMTP_PASS;
+    const prevResend = process.env.RESEND_API_KEY;
+    const prevScript = process.env.GOOGLE_SCRIPT_URL;
+    try {
+      process.env.EMAIL_PROVIDER = 'smtp';
+      process.env.SMTP_HOST = 'smtp.gmail.com';
+      process.env.SMTP_USER = '';
+      process.env.SMTP_PASS = '';
+      process.env.RESEND_API_KEY = '';
+      process.env.GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/demo/exec';
+      const fallback = createEmailAdapter({ dryRun: false });
+      expect(fallback.providerName).toBe('google-apps-script');
+      expect(fallback.isConfigured()).toBe(true);
+    } finally {
+      process.env.EMAIL_PROVIDER = prevProvider;
+      process.env.SMTP_HOST = prevHost;
+      process.env.SMTP_USER = prevUser;
+      process.env.SMTP_PASS = prevPass;
+      process.env.RESEND_API_KEY = prevResend;
+      process.env.GOOGLE_SCRIPT_URL = prevScript;
+    }
+  });
+
+  it('builds wa.me URL (normalizing 10-digit phones) and pre-filled mailto: Email URL for manual send', () => {
     const waUrl = buildManualWhatsAppReminderUrl({
       memberName: 'Dhanush Dharman',
       memberCode: 'LZ-2344',
@@ -146,7 +204,7 @@ describe('Messaging Helpers: E.164, Templates, Retries & IST Milestones', () => 
       expiryDateFormatted: '03 Dec 2026',
       daysLeft: 1,
       milestone: '1_DAY',
-      whatsappNumber: '+918072360246',
+      whatsappNumber: '8072360246',
       renewalUrl: 'https://lakzee-fitness.vercel.app/renew?token=abc',
     });
 
@@ -158,5 +216,31 @@ describe('Messaging Helpers: E.164, Templates, Retries & IST Milestones', () => 
     expect(decoded).toContain('03 Dec 2026');
     expect(decoded).toContain('#LZ-2344');
     expect(decoded).toContain('https://lakzee-fitness.vercel.app/renew?token=abc');
+
+    const mailtoUrl = buildManualEmailReminderUrl({
+      email: 'dhanush@lakzee.fit',
+      memberName: 'Dhanush Dharman',
+      memberCode: 'LZ-2344',
+      branchName: 'Lakzee Fitness Studio',
+      planName: 'Monthly Plan',
+      expiryDateFormatted: '03 Dec 2026',
+      daysLeft: 1,
+      milestone: '1_DAY',
+      renewalUrl: 'https://lakzee-fitness.vercel.app/renew?token=abc',
+    });
+    expect(mailtoUrl).toContain('mailto:dhanush%40lakzee.fit?subject=');
+    expect(decodeURIComponent(mailtoUrl!)).toContain('1 day left');
+    expect(decodeURIComponent(mailtoUrl!)).toContain('https://lakzee-fitness.vercel.app/renew?token=abc');
+    expect(
+      buildManualEmailReminderUrl({
+        email: '',
+        memberName: 'No Email',
+        branchName: 'Lakzee',
+        planName: 'Plan',
+        expiryDateFormatted: '03 Dec 2026',
+        daysLeft: 1,
+        milestone: '1_DAY',
+      })
+    ).toBeNull();
   });
 });

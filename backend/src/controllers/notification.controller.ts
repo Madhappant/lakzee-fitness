@@ -85,6 +85,25 @@ export const getManualWhatsAppReminderLink = asyncHandler(async (req: AuthReques
   return sendSuccess(res, { data: result });
 });
 
+export const getManualEmailReminderLink = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const result = await notificationService.generateManualEmailReminderLink({
+    logId: String(req.params.id),
+    tenant: req.tenant,
+  });
+
+  auditService.record({
+    branchId: result.branchId,
+    actorId: req.user?.id,
+    actorRole: req.user?.role,
+    action: 'REMINDER_SENT',
+    targetId: result.logId,
+    ipAddress: req.ip,
+    description: `Opened manual Email (mailto) reminder for ${result.memberName}`,
+  });
+
+  return sendSuccess(res, { data: result });
+});
+
 export const sendManualNotification = asyncHandler(async (req: AuthRequest, res: Response) => {
   const result = await notificationService.sendManualReminder({
     memberId: req.body.memberId,

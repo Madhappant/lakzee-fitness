@@ -189,12 +189,17 @@ export class NodemailerSmtpAdapter implements EmailProviderAdapter {
   }
 
   isConfigured(): boolean {
-    return Boolean(this.host);
+    if (!this.host) return false;
+    const normalized = this.host.toLowerCase();
+    const isLocalRelay =
+      normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
+    if (isLocalRelay) return true;
+    return Boolean(this.user && this.pass);
   }
 
   async sendReminderEmail(ctx: ReminderTemplateContext): Promise<DeliveryAttemptResult> {
     if (!this.isConfigured()) {
-      throw new PermanentDeliveryError('SMTP_HOST is not configured.');
+      throw new PermanentDeliveryError('SMTP_HOST / SMTP_USER / SMTP_PASS are not configured.');
     }
     if (!ctx.email) {
       throw new PermanentDeliveryError('Member does not have an email address.');
@@ -204,6 +209,9 @@ export class NodemailerSmtpAdapter implements EmailProviderAdapter {
       host: this.host,
       port: this.port,
       secure: this.secure,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10_000,
       ...(this.user && this.pass ? { auth: { user: this.user, pass: this.pass } } : {}),
     });
 
@@ -236,7 +244,7 @@ export class NodemailerSmtpAdapter implements EmailProviderAdapter {
 
   async sendPaymentReceiptEmail(ctx: PaymentConfirmationContext): Promise<DeliveryAttemptResult> {
     if (!this.isConfigured()) {
-      throw new PermanentDeliveryError('SMTP_HOST is not configured.');
+      throw new PermanentDeliveryError('SMTP_HOST / SMTP_USER / SMTP_PASS are not configured.');
     }
     if (!ctx.email) {
       throw new PermanentDeliveryError('Member does not have an email address.');
@@ -246,6 +254,9 @@ export class NodemailerSmtpAdapter implements EmailProviderAdapter {
       host: this.host,
       port: this.port,
       secure: this.secure,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10_000,
       ...(this.user && this.pass ? { auth: { user: this.user, pass: this.pass } } : {}),
     });
 
@@ -288,6 +299,124 @@ export class NodemailerSmtpAdapter implements EmailProviderAdapter {
   }
 }
 
+/**
+ * Google Apps Script HTTPS email relay adapter reusing GOOGLE_SCRIPT_URL / GOOGLE_SCRIPT_SECRET
+ * so Render deployments without outbound SMTP still deliver automated reminder & receipt emails.
+ */
+export class GoogleAppsScriptEmailAdapter implements EmailProviderAdapter {
+  readonly providerName = 'google-apps-script';
+  private readonly scriptUrl: string;
+  private readonly scriptSecret: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(config: { scriptUrl?: string; scriptSecret?: string; fetchImpl?: typeof fetch } = {}) {
+    this.scriptUrl = (config.scriptUrl ?? process.env.GOOGLE_SCRIPT_URL ?? '').trim();
+    this.scriptSecret = (config.scriptSecret ?? process.env.GOOGLE_SCRIPT_SECRET ?? '').trim();
+    this.fetchImpl = config.fetchImpl ?? fetch;
+  }
+
+  isConfigured(): boolean {
+    return /^https?:\/\//i.test(this.scriptUrl);
+  }
+
+  private async postScriptEmail(payload: {
+    to: string;
+    subject: string;
+    html: string;
+    text?: string;
+  }): Promise<string | null> {
+    const { result } = await executeWithRetry(async () => {
+      let response: Response;
+      try {
+        response = await this.fetchImpl(this.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            secret: this.scriptSecret,
+            to: payload.to,
+            subject: payload.subject,
+            html: payload.html,
+            text: payload.text,
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+      } catch (err) {
+        throw new TransientDeliveryError(err instanceof Error ? err.message : 'Google Script network error');
+      }
+
+      const rawText = await response.text().catch(() => '');
+      let parsed: { error?: string; messageId?: string; id?: string } = {};
+      try {
+        parsed = rawText ? (JSON.parse(rawText) as { error?: string; messageId?: string; id?: string }) : {};
+      } catch {
+        parsed = {};
+      }
+
+      if (!response.ok) {
+        const msg = parsed?.error || `Google Apps Script email relay returned HTTP ${response.status}`;
+        if (isTransientHttpStatus(response.status)) {
+          throw new TransientDeliveryError(msg, response.status);
+        }
+        throw new PermanentDeliveryError(msg, response.status);
+      }
+
+      if (parsed?.error) {
+        throw new PermanentDeliveryError(`Google Apps Script error: ${parsed.error}`);
+      }
+
+      return parsed?.messageId ?? parsed?.id ?? `gas-${crypto.randomUUID().slice(0, 12)}`;
+    });
+
+    return result;
+  }
+
+  async sendReminderEmail(ctx: ReminderTemplateContext): Promise<DeliveryAttemptResult> {
+    if (!this.isConfigured()) {
+      throw new PermanentDeliveryError('GOOGLE_SCRIPT_URL is not configured.');
+    }
+    if (!ctx.email) {
+      throw new PermanentDeliveryError('Member does not have an email address.');
+    }
+
+    const rendered = renderExpiryReminderEmail(ctx);
+    const id = await this.postScriptEmail({
+      to: ctx.email,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+    });
+
+    return {
+      status: 'SENT',
+      provider: this.providerName,
+      providerMessageId: id,
+    };
+  }
+
+  async sendPaymentReceiptEmail(ctx: PaymentConfirmationContext): Promise<DeliveryAttemptResult> {
+    if (!this.isConfigured()) {
+      throw new PermanentDeliveryError('GOOGLE_SCRIPT_URL is not configured.');
+    }
+    if (!ctx.email) {
+      throw new PermanentDeliveryError('Member does not have an email address.');
+    }
+
+    const rendered = renderPaymentReceiptEmail(ctx);
+    const id = await this.postScriptEmail({
+      to: ctx.email,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+    });
+
+    return {
+      status: 'SENT',
+      provider: this.providerName,
+      providerMessageId: id,
+    };
+  }
+}
+
 export class DryRunEmailAdapter implements EmailProviderAdapter {
   readonly providerName = 'dry-run-email';
 
@@ -321,8 +450,33 @@ export function createEmailAdapter(options: { dryRun?: boolean } = {}): EmailPro
     return new DryRunEmailAdapter();
   }
   const provider = (process.env.EMAIL_PROVIDER || '').trim().toLowerCase();
-  if (provider === 'resend' || (!provider && process.env.RESEND_API_KEY?.trim())) {
-    return new ResendEmailAdapter();
+  const resend = new ResendEmailAdapter();
+  const smtp = new NodemailerSmtpAdapter();
+  const script = new GoogleAppsScriptEmailAdapter();
+
+  if (provider === 'resend') {
+    if (resend.isConfigured()) return resend;
+    if (smtp.isConfigured()) return smtp;
+    if (script.isConfigured()) return script;
+    return resend;
   }
-  return new NodemailerSmtpAdapter();
+
+  if (provider === 'script' || provider === 'google-script') {
+    if (script.isConfigured()) return script;
+    if (resend.isConfigured()) return resend;
+    if (smtp.isConfigured()) return smtp;
+    return script;
+  }
+
+  if (provider === 'smtp') {
+    if (smtp.isConfigured()) return smtp;
+    if (resend.isConfigured()) return resend;
+    if (script.isConfigured()) return script;
+    return smtp;
+  }
+
+  if (resend.isConfigured()) return resend;
+  if (smtp.isConfigured()) return smtp;
+  if (script.isConfigured()) return script;
+  return smtp;
 }

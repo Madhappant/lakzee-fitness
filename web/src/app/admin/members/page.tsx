@@ -17,7 +17,7 @@ import { getMemberEditHref, getMemberPlanHref, usePlatform } from "@/utils/platf
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Plus, Search, Loader2, Trash2, Edit2, FileText, X, Check, ArrowUpDown, ChevronDown, BellRing, Link2, MessageCircle, Dumbbell, Activity, Utensils } from "lucide-react";
+import { Plus, Search, Loader2, Trash2, Edit2, FileText, X, Check, ArrowUpDown, ChevronDown, BellRing, Link2, MessageCircle, Mail, Dumbbell, Activity, Utensils } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 
@@ -230,28 +230,53 @@ function MembersContent() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["notificationLogs"] });
       const waUrl = res.data.whatsappUrl;
+      const mailtoUrl = res.data.mailtoUrl;
+      const waRes = res.data.results.find((r) => r.channel === "WHATSAPP");
+      const emailRes = res.data.results.find((r) => r.channel === "EMAIL");
+
       if (waUrl && !res.data.dryRun) {
         void openExternalUrl(waUrl);
       }
 
       const sentCount = res.data.results.filter((r) => r.status === "SENT").length;
-      const skippedCount = res.data.results.filter((r) => r.status === "SKIPPED").length;
-      const waAction = waUrl && typeof window !== "undefined"
-        ? {
-            label: "Open WhatsApp",
-            onClick: () => void openExternalUrl(waUrl),
-          }
-        : undefined;
+      const failedEmail = emailRes?.status === "FAILED";
+      const skippedEmail = emailRes?.status === "SKIPPED";
 
-      if (sentCount > 0) {
-        toast.success(
-          `Reminder sent to ${res.data.memberName}${waUrl ? " · WhatsApp ready" : " (Email)"}`,
-          waAction ? { action: waAction, duration: 7000 } : undefined
+      const primaryAction =
+        (failedEmail || skippedEmail) && mailtoUrl
+          ? {
+              label: "Open Email",
+              onClick: () => void openExternalUrl(mailtoUrl),
+            }
+          : waUrl
+            ? {
+                label: "Open WhatsApp",
+                onClick: () => void openExternalUrl(waUrl),
+              }
+            : undefined;
+
+      if (failedEmail) {
+        toast.warning(
+          `Reminder sent to ${res.data.memberName}${waUrl ? " (WhatsApp ready)" : ""} — automated email failed: ${emailRes?.reason || "tap Open Email"}`,
+          primaryAction ? { action: primaryAction, duration: 8000 } : undefined
         );
-      } else if (skippedCount > 0) {
+      } else if (sentCount > 0) {
+        const channelNote =
+          emailRes?.status === "SENT" && waRes?.status === "SENT"
+            ? " · WhatsApp & Email ready"
+            : skippedEmail && mailtoUrl
+              ? " · WhatsApp ready (tap Open Email for mail app)"
+              : waUrl
+                ? " · WhatsApp ready"
+                : " (Email sent)";
+        toast.success(
+          `Reminder sent to ${res.data.memberName}${channelNote}`,
+          primaryAction ? { action: primaryAction, duration: 7500 } : undefined
+        );
+      } else if (res.data.results.some((r) => r.status === "SKIPPED")) {
         toast.info(
-          `Reminder already sent or skipped for ${res.data.memberName} in this cycle`,
-          waAction ? { action: waAction, duration: 7000 } : undefined
+          `Reminder queued for ${res.data.memberName} — open WhatsApp or Email manually`,
+          primaryAction ? { action: primaryAction, duration: 7500 } : undefined
         );
       } else {
         toast.error(`Failed to deliver reminder to ${res.data.memberName}. Check Reminders log.`);
@@ -904,13 +929,34 @@ function MembersContent() {
                 {drawerTab === "PROFILE" ? (
                   /* Structured Profile Attributes */
                   <div className="mt-5 grid grid-cols-2 gap-3">
-                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2">
-                      <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                        Email
-                      </p>
-                      <p className="text-sm font-medium text-foreground truncate" title={selectedMember.email}>
-                        {selectedMember.email}
-                      </p>
+                    <div className="bg-secondary/40 p-3.5 rounded-xl border border-border col-span-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                          Email
+                        </p>
+                        <p className="text-sm font-medium text-foreground truncate" title={selectedMember.email}>
+                          {selectedMember.email}
+                        </p>
+                      </div>
+                      {selectedMember.email && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void openExternalUrl(
+                              `mailto:${encodeURIComponent(selectedMember.email)}?subject=${encodeURIComponent(
+                                "Lakzee Fitness Studio - Membership Reminder"
+                              )}&body=${encodeURIComponent(
+                                `Hi ${selectedMember.firstName || "Member"},\n\nJust checking in from Lakzee Fitness Studio regarding your membership.\n\nBest regards,\nLakzee Fitness Studio`
+                              )}`
+                            )
+                          }
+                          className="touch-target shrink-0 px-3 py-1.5 rounded-xl border border-[#DBA12C]/40 bg-[#DBA12C]/12 hover:bg-[#DBA12C]/22 text-[#F2C14E] text-xs font-bold inline-flex items-center gap-1.5 transition-surface focus-gold"
+                          aria-label={`Compose Email reminder to ${selectedMember.firstName}`}
+                        >
+                          <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                          Email
+                        </button>
+                      )}
                     </div>
                     <div className="bg-secondary/40 p-3.5 rounded-xl border border-border">
                       <p className="font-mono-metric text-[10px] text-muted-foreground uppercase tracking-widest mb-1">

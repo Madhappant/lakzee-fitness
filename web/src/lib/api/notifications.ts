@@ -55,6 +55,8 @@ export const sendManualReminder = (payload: {
       dryRun: boolean;
       whatsappNumber?: string | null;
       whatsappUrl?: string | null;
+      email?: string | null;
+      mailtoUrl?: string | null;
       results: Array<{
         channel: string;
         milestone: string;
@@ -97,6 +99,22 @@ export const openManualWhatsAppReminderLink = (id: string) =>
     `/notifications/logs/${encodeURIComponent(id)}/whatsapp-link`,
     { method: "POST" },
     "Failed to build WhatsApp reminder link"
+  );
+
+export const openManualEmailReminderLink = (id: string) =>
+  apiRequest<
+    ApiResponse<{
+      logId: string;
+      branchId: string;
+      memberName: string;
+      email?: string | null;
+      mailtoUrl: string;
+      status: string;
+    }>
+  >(
+    `/notifications/logs/${encodeURIComponent(id)}/email-link`,
+    { method: "POST" },
+    "Failed to build email reminder link"
   );
 
 export const resolveUnconfiguredReminderFailures = () =>

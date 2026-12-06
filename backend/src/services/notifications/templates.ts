@@ -117,9 +117,59 @@ export function buildManualWhatsAppReminderUrl(params: {
     lines.push('', `Tap here to renew via GPay / PhonePe / UPI QR (₹0 fee):`, params.renewalUrl);
   }
 
-  const digits = (params.whatsappNumber || '').replace(/\D/g, '');
+  const rawDigits = (params.whatsappNumber || '').replace(/\D/g, '');
+  const digits =
+    rawDigits.length === 10
+      ? `91${rawDigits}`
+      : rawDigits.length >= 11 && rawDigits.length <= 15
+        ? rawDigits
+        : '';
   const encoded = encodeURIComponent(lines.join('\n'));
   return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+/**
+ * Builds a RFC-compliant `mailto:` URI pre-filled with the member's expiry reminder subject & body
+ * so Admins on APK / Desktop / Web can compose an email natively when SMTP/Resend isn't configured.
+ */
+export function buildManualEmailReminderUrl(params: {
+  email?: string | null;
+  memberName: string;
+  memberCode?: string | null;
+  branchName: string;
+  planName: string;
+  expiryDateFormatted: string;
+  daysLeft: number;
+  milestone: string;
+  renewalUrl?: string | null;
+}): string | null {
+  const to = (params.email || '').trim().toLowerCase();
+  if (!to || !to.includes('@')) {
+    return null;
+  }
+
+  const isExpired = params.milestone === 'EXPIRED' || params.daysLeft <= 0;
+  const days = Math.max(1, params.daysLeft);
+  const subject = isExpired
+    ? `${params.memberName}, your ${params.branchName} membership expired on ${params.expiryDateFormatted}`
+    : `${params.memberName}, ${days} day${days === 1 ? '' : 's'} left on your ${params.branchName} membership`;
+
+  const bodyLines = [
+    `Hi ${params.memberName},`,
+    '',
+    isExpired
+      ? `Your ${params.planName} membership${params.memberCode ? ` (Member #${params.memberCode})` : ''} at ${params.branchName} expired on ${params.expiryDateFormatted}.`
+      : `Friendly reminder: your ${params.planName} membership${params.memberCode ? ` (Member #${params.memberCode})` : ''} at ${params.branchName} is scheduled to expire on ${params.expiryDateFormatted} (${days} day${days === 1 ? '' : 's'} left).`,
+    '',
+  ];
+
+  if (params.renewalUrl) {
+    bodyLines.push('Renew online in seconds via UPI / QR (Rs 0 fee):', params.renewalUrl, '');
+  }
+
+  bodyLines.push(`Best regards,`, params.branchName);
+
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 }
 
 /**

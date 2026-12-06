@@ -45,6 +45,7 @@ import { openRazorpayCheckout } from "@/lib/razorpay-checkout";
 import { isExpiringWithinDays } from "@/lib/semantic-colors";
 import { usePlatform } from "@/utils/platform";
 import { IS_NATIVE_EXPORT_BUILD } from "@/lib/auth-routing";
+import { openExternalUrl } from "@/lib/native/bridge";
 import type {
   PaymentTransactionRecord,
   PublicRenewalContext,
@@ -562,8 +563,8 @@ function RenewCheckoutContent() {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <a
-                href={buildStudioSupportWhatsAppUrl({
+              {(() => {
+                const screenshotWaUrl = buildStudioSupportWhatsAppUrl({
                   studioWhatsapp: context.paymentConfig?.supportWhatsapp,
                   memberName: context.member.name,
                   memberCode: context.member.memberId,
@@ -574,14 +575,23 @@ function RenewCheckoutContent() {
                     submittedUpiResult.upiAccountUsed === "SECONDARY"
                       ? `Secondary Backup QR (${context.paymentConfig?.secondary?.payeeName || "Backup"})`
                       : `Primary QR (${context.paymentConfig?.primary?.payeeName || "Main"})`,
-                })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.14] text-[#22C55E] hover:bg-[#22C55E]/25 font-bold text-sm px-5 py-3 transition-surface focus-gold"
-              >
-                <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                Send Screenshot on WhatsApp
-              </a>
+                });
+                return (
+                  <a
+                    href={screenshotWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      void openExternalUrl(screenshotWaUrl);
+                    }}
+                    className="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/[0.14] text-[#22C55E] hover:bg-[#22C55E]/25 font-bold text-sm px-5 py-3 transition-surface focus-gold"
+                  >
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                    Send Screenshot on WhatsApp
+                  </a>
+                );
+              })()}
               {!token && (
                 <Link
                   href="/member/subscriptions"
@@ -1017,21 +1027,30 @@ function RenewCheckoutContent() {
                   Authoritative pricing verified on server · Instant PDF &amp; WhatsApp receipt on approval
                 </p>
                 <div className="pt-2 border-t border-[#F5F5F7]/10">
-                  <a
-                    href={buildStudioSupportWhatsAppUrl({
+                  {(() => {
+                    const helpWaUrl = buildStudioSupportWhatsAppUrl({
                       studioWhatsapp: context.paymentConfig?.supportWhatsapp,
                       memberName: context.member.name,
                       memberCode: context.member.memberId,
                       planName: selectedPlan?.name,
                       amountInr: selectedPlan?.price,
-                    })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#22C55E] hover:underline focus-gold rounded"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                    Need help paying? Chat with Studio WhatsApp
-                  </a>
+                    });
+                    return (
+                      <a
+                        href={helpWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openExternalUrl(helpWaUrl);
+                        }}
+                        className="inline-flex items-center gap-2 text-xs font-semibold text-[#22C55E] hover:underline focus-gold rounded"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        Need help paying? Chat with Studio WhatsApp
+                      </a>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

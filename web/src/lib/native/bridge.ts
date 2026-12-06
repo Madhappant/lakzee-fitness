@@ -10,6 +10,14 @@ import { isAndroidRuntime, isIOSRuntime, isWindowsRuntime } from "@/utils/platfo
 
 export type HapticKind = "light" | "medium" | "success" | "warning" | "error";
 
+declare global {
+  interface Window {
+    LakzeeNativeBridge?: {
+      openExternal?: (url: string) => boolean;
+    };
+  }
+}
+
 export async function triggerHaptic(kind: HapticKind = "light"): Promise<void> {
   if (!isAndroidRuntime() && !isIOSRuntime()) return;
   try {
@@ -29,38 +37,124 @@ export async function triggerHaptic(kind: HapticKind = "light"): Promise<void> {
   }
 }
 
-const CUSTOM_UPI_SCHEMES = ["upi://", "tez://", "phonepe://", "paytmmp://", "intent://", "whatsapp://"];
+const NATIVE_INTENT_SCHEMES = [
+  "upi://",
+  "tez://",
+  "phonepe://",
+  "paytmmp://",
+  "intent://",
+  "whatsapp://",
+  "mailto:",
+  "tel:",
+];
 
-export async function openExternalUrl(url: string): Promise<void> {
-  if (typeof window === "undefined" || !url) return;
+/**
+ * Converts a https://wa.me/... or https://api.whatsapp.com/... link into a direct
+ * whatsapp://send?... deep link so native mobile shells launch WhatsApp directly
+ * without trapping users in an embedded Chrome Custom Tab.
+ */
+export function toWhatsAppDeepLinkUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    if (host !== "wa.me" && host !== "api.whatsapp.com") {
+      return null;
+    }
+
+    let digits = parsed.pathname.replace(/\D/g, "");
+    if (!digits) {
+      digits = (parsed.searchParams.get("phone") || "").replace(/\D/g, "");
+    }
+    if (digits.length === 10) {
+      digits = `91${digits}`;
+    }
+
+    const parts: string[] = [];
+    if (digits) parts.push(`phone=${encodeURIComponent(digits)}`);
+    const text = parsed.searchParams.get("text");
+    if (text) parts.push(`text=${encodeURIComponent(text)}`);
+
+    return parts.length > 0 ? `whatsapp://send?${parts.join("&")}` : "whatsapp://send";
+  } catch {
+    return null;
+  }
+}
+
+export async function openExternalUrl(url: string): Promise<boolean> {
+  if (typeof window === "undefined" || !url) return false;
+  const trimmed = url.trim();
+  const lower = trimmed.toLowerCase();
+  const isCustomIntent = NATIVE_INTENT_SCHEMES.some((prefix) => lower.startsWith(prefix));
 
   if (isWindowsRuntime()) {
     try {
-      await invoke("open_external_url", { url });
-      return;
+      await invoke("open_external_url", { url: trimmed });
+      return true;
     } catch {
-      window.open(url, "_blank", "noopener,noreferrer");
-      return;
+      if (lower.startsWith("mailto:") || lower.startsWith("tel:") || lower.startsWith("whatsapp://")) {
+        window.location.href = trimmed;
+        return true;
+      }
+      window.open(trimmed, "_blank", "noopener,noreferrer");
+      return true;
     }
   }
 
-  if (isAndroidRuntime() || isIOSRuntime()) {
-    const lower = url.toLowerCase();
-    const isCustomDeepLink = CUSTOM_UPI_SCHEMES.some((prefix) => lower.startsWith(prefix));
-    if (isCustomDeepLink) {
-      window.location.href = url;
-      return;
-    }
+  if (isAndroidRuntime()) {
     try {
-      await Browser.open({ url });
-      return;
+      if (window.LakzeeNativeBridge?.openExternal?.(trimmed)) {
+        return true;
+      }
     } catch {
-      window.open(url, "_blank", "noopener,noreferrer");
-      return;
+      // Fall through to WebView intent / Capacitor Browser fallback
+    }
+
+    if (isCustomIntent) {
+      window.location.href = trimmed;
+      return true;
+    }
+
+    const waDeepLink = toWhatsAppDeepLinkUrl(trimmed);
+    if (waDeepLink) {
+      window.location.href = waDeepLink;
+      return true;
+    }
+
+    try {
+      await Browser.open({ url: trimmed });
+      return true;
+    } catch {
+      window.open(trimmed, "_blank", "noopener,noreferrer");
+      return true;
     }
   }
 
-  window.open(url, "_blank", "noopener,noreferrer");
+  if (isIOSRuntime()) {
+    if (isCustomIntent) {
+      window.location.href = trimmed;
+      return true;
+    }
+
+    const waDeepLink = toWhatsAppDeepLinkUrl(trimmed);
+    if (waDeepLink) {
+      window.location.href = waDeepLink;
+      return true;
+    }
+
+    try {
+      await Browser.open({ url: trimmed });
+      return true;
+    } catch {
+      window.open(trimmed, "_blank", "noopener,noreferrer");
+      return true;
+    }
+  }
+
+  const popup = window.open(trimmed, "_blank", "noopener,noreferrer");
+  if (!popup && (lower.startsWith("mailto:") || lower.startsWith("tel:"))) {
+    window.location.href = trimmed;
+  }
+  return true;
 }
 
 function blobToBase64(blob: Blob): Promise<string> {

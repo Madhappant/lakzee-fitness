@@ -19,7 +19,7 @@ import {
   type WhatsAppProviderAdapter,
   MILESTONE_DAYS_MAP,
 } from './notifications/messaging.types';
-import { buildManualWhatsAppReminderUrl } from './notifications/templates';
+import { buildManualEmailReminderUrl, buildManualWhatsAppReminderUrl } from './notifications/templates';
 import { createWhatsAppAdapter } from './notifications/whatsapp.adapter';
 import { buildRenewalUrl, createRenewalLinkToken } from './payments/renewal-token';
 
@@ -172,10 +172,22 @@ export class NotificationService {
     emailAdapter: EmailProviderAdapter;
     dryRun?: boolean;
     manualWhatsappReady?: boolean;
+    allowRetrySkipped?: boolean;
+    allowResendIfSent?: boolean;
   }): Promise<{ status: 'SENT' | 'FAILED' | 'SKIPPED'; providerMessageId?: string | null; reason?: string }> {
-    const { ctx, channel, cycleExpiryDate, whatsappAdapter, emailAdapter, dryRun, manualWhatsappReady } = params;
+    const {
+      ctx,
+      channel,
+      cycleExpiryDate,
+      whatsappAdapter,
+      emailAdapter,
+      dryRun,
+      manualWhatsappReady,
+      allowRetrySkipped,
+      allowResendIfSent,
+    } = params;
 
-    // 1. Pre-flight idempotency check (live runs cleanly overwrite prior dry-run simulations)
+    // 1. Pre-flight idempotency check (live runs overwrite prior dry-run simulations; configured retries upgrade unconfigured skips)
     const existing = await this.repo.findExistingDelivery({
       memberId: ctx.memberProfileId,
       channel,
@@ -186,10 +198,21 @@ export class NotificationService {
       existing?.status === 'SENT' &&
       typeof existing.providerMessageId === 'string' &&
       existing.providerMessageId.startsWith('dry-');
+    const isUnconfiguredSkip =
+      existing?.status === 'SKIPPED' &&
+      typeof existing.errorMessage === 'string' &&
+      (existing.errorMessage.includes('not configured') ||
+        existing.errorMessage.includes('Ready to send via Admin WhatsApp') ||
+        existing.errorMessage.includes('Automated API off'));
+    const adapterReadyNow =
+      channel === 'WHATSAPP' ? whatsappAdapter.isConfigured() : emailAdapter.isConfigured();
+
     if (
       existing &&
-      (existing.status === 'SKIPPED' ||
-        (existing.status === 'SENT' && (dryRun || !isDryRunPlaceholder)))
+      ((existing.status === 'SENT' && (dryRun || !isDryRunPlaceholder) && !allowResendIfSent) ||
+        (existing.status === 'SKIPPED' &&
+          !allowRetrySkipped &&
+          !(isUnconfiguredSkip && adapterReadyNow)))
     ) {
       return { status: 'SKIPPED', reason: 'already_sent_for_cycle', providerMessageId: existing.providerMessageId };
     }
@@ -530,6 +553,8 @@ export class NotificationService {
         emailAdapter,
         dryRun,
         manualWhatsappReady: true,
+        allowRetrySkipped: true,
+        allowResendIfSent: channel === 'WHATSAPP' && !whatsappAdapter.isConfigured(),
       });
       results.push({ channel, milestone: resolvedMilestone, ...outcome });
     }
@@ -548,6 +573,18 @@ export class NotificationService {
         })
       : null;
 
+    const mailtoUrl = buildManualEmailReminderUrl({
+      email: ctx.email,
+      memberName: ctx.memberName,
+      memberCode: ctx.memberCode,
+      branchName: ctx.branchName,
+      planName: ctx.planName,
+      expiryDateFormatted: ctx.expiryDateFormatted,
+      daysLeft: ctx.daysLeft,
+      milestone: ctx.milestone,
+      renewalUrl: ctx.renewalUrl,
+    });
+
     return {
       memberId: profile.id,
       memberCode: profile.memberId,
@@ -556,6 +593,8 @@ export class NotificationService {
       dryRun,
       whatsappNumber: ctx.whatsappNumber,
       whatsappUrl,
+      email: ctx.email,
+      mailtoUrl,
       results,
     };
   }
@@ -623,6 +662,7 @@ export class NotificationService {
       whatsappAdapter,
       emailAdapter,
       dryRun,
+      allowRetrySkipped: true,
     });
 
     return {
@@ -688,6 +728,52 @@ export class NotificationService {
       memberName: ctx.memberName,
       phone: ctx.whatsappNumber,
       waUrl,
+      status: 'SENT' as const,
+    };
+  }
+
+  async generateManualEmailReminderLink(params: {
+    logId: string;
+    tenant?: TenantScope;
+  }) {
+    const { existingLog, branchId, ctx } = await this.resolveLogReminderContext(
+      params.logId,
+      params.tenant
+    );
+
+    const mailtoUrl = buildManualEmailReminderUrl({
+      email: ctx.email,
+      memberName: ctx.memberName,
+      memberCode: ctx.memberCode,
+      branchName: ctx.branchName,
+      planName: ctx.planName,
+      expiryDateFormatted: ctx.expiryDateFormatted,
+      daysLeft: ctx.daysLeft,
+      milestone: ctx.milestone,
+      renewalUrl: ctx.renewalUrl,
+    });
+
+    if (!mailtoUrl) {
+      throw new BadRequestError('Member does not have a valid email address', 'MISSING_MEMBER_EMAIL');
+    }
+
+    const isDryRunRow =
+      typeof existingLog.providerMessageId === 'string' && existingLog.providerMessageId.startsWith('dry-');
+    if (existingLog.status !== 'SENT' || isDryRunRow) {
+      await this.repo.updateNotificationLog(existingLog.id, {
+        status: 'SENT',
+        providerMessageId: 'mailto-manual',
+        errorMessage: null,
+        sentAt: new Date(),
+      });
+    }
+
+    return {
+      logId: existingLog.id,
+      branchId,
+      memberName: ctx.memberName,
+      email: ctx.email,
+      mailtoUrl,
       status: 'SENT' as const,
     };
   }
