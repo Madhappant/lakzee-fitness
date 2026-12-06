@@ -839,7 +839,7 @@ function PaymentsPageContent() {
       {/* Assign Plan Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 safe-modal">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
@@ -1011,7 +1011,7 @@ function PaymentsPageContent() {
       {/* Reject UPI Submission Dialog */}
       <AnimatePresence>
         {rejectTargetId && (
-          <div className="fixed inset-0 z-[105] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[105] flex items-center justify-center p-4 safe-modal">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

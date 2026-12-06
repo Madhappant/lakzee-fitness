@@ -5,7 +5,17 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyProfile, fetchMyAttendance } from "@/lib/api/portal";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
-import { Loader2, CalendarCheck, Clock, ShieldCheck, Dumbbell, ArrowRight, UserCircle } from "lucide-react";
+import {
+  Loader2,
+  CalendarCheck,
+  Clock,
+  ShieldCheck,
+  Dumbbell,
+  ArrowRight,
+  UserCircle,
+  Utensils,
+  CreditCard,
+} from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 
@@ -49,59 +59,174 @@ export default function MemberDashboard() {
     daysRemaining = Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
   }
 
+  // Calculate 7-day rolling attendance pips accurately from logged attendance dates
+  const last7DayFlags = Array.from({ length: 7 }, (_, idx) => {
+    const target = new Date();
+    target.setDate(target.getDate() - (6 - idx));
+    const ymd = target.toISOString().slice(0, 10);
+    return recentAttendance.some((log: any) => {
+      const raw = log?.date || log?.checkIn;
+      return typeof raw === "string" && raw.slice(0, 10) === ymd;
+    });
+  });
+
   return (
-    <div className="space-y-8 pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Welcome Back, {profile?.user?.firstName}!</h1>
-          <p className="text-muted-foreground">Ready to crush your goals today?</p>
+    <div className="space-y-7 pb-12">
+      {/* Editorial Header + Compact Tier Pill */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#DBA12C]" aria-hidden="true" />
+            <p className="font-mono-metric text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              Lakzee Fitness Studio
+            </p>
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Welcome Back, {profile?.user?.firstName}!
+          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {activeSubscription ? (
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/70 border border-border text-xs font-medium text-foreground">
+                <span>Tier: {activeSubscription.plan?.name}</span>
+                <span className="font-mono-metric font-bold text-[#F2C14E]">
+                  {daysRemaining} days left
+                </span>
+              </span>
+            ) : (
+              <p className="text-sm text-muted-foreground">Ready to train on the Obsidian floor today?</p>
+            )}
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: QR Code & Quick Stats */}
-        <div className="lg:col-span-1 space-y-6">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+        {/* Left Column: Rack Tag Check-In Pass & Telemetry + 2x2 Quick Links */}
+        <div className="lg:col-span-1 space-y-5">
+          {/* 2-Column Telemetry Strip */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-card p-6 border border-brand-gold/30 flex flex-col items-center justify-center relative overflow-hidden gold-glow-sm"
+            className="grid grid-cols-2 gap-3.5"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-brand-gold/10 to-transparent pointer-events-none" />
-            
-            <h2 className="text-lg font-bold mb-4 text-center">Your Check-In Pass</h2>
-            
-            <div className="bg-white p-4 rounded-xl shadow-[0_0_20px_rgba(212,175,55,0.3)] mb-4">
-              <QRCodeSVG 
-                value={profile?.qrCode || "invalid"} 
-                size={200}
-                bgColor="#ffffff"
-                fgColor="#000000"
-                level="H"
-              />
+            <div className="glass-panel p-4 border border-border rounded-2xl flex flex-col justify-between gap-3">
+              <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                7-Day Activity
+              </p>
+              <p className="font-display text-3xl font-extrabold font-mono-metric text-foreground">
+                {last7DayFlags.filter(Boolean).length}
+              </p>
+              <div className="flex items-center gap-1.5" aria-label="7 day attendance streak">
+                {last7DayFlags.map((visited, idx) => (
+                  <span
+                    key={idx}
+                    className={`w-2.5 h-2.5 rounded-full border ${
+                      visited
+                        ? "bg-[#DBA12C] border-[#F2C14E]"
+                        : "bg-transparent border-foreground/30"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
-            
-            <p className="text-sm text-brand-gold font-mono tracking-widest bg-brand-gold/10 px-4 py-1.5 rounded-full border border-brand-gold/30">
-              ID: {profile?.memberId}
-            </p>
+            <div className="glass-panel p-4 border border-border rounded-2xl flex flex-col justify-between gap-2">
+              <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                Studio Visits
+              </p>
+              <p className="font-display text-3xl font-extrabold font-mono-metric text-foreground">
+                {recentAttendance.length}
+              </p>
+              <p className="font-mono-metric text-[11px] text-muted-foreground truncate">
+                {profile?.trainer ? `Coach: ${profile.trainer.firstName}` : "Open Gym"}
+              </p>
+            </div>
           </motion.div>
 
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+          {/* Rack Tag QR Pass Hero */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="grid grid-cols-2 gap-4"
+            transition={{ delay: 0.05 }}
+            className="space-y-3"
           >
-            <div className="glass-panel p-4 border border-border hover:border-brand-gold/30 rounded-xl transition-surface">
-              <CalendarCheck className="w-6 h-6 text-brand-gold mb-2" />
-              <p className="text-2xl font-bold">{recentAttendance.length}</p>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Recent Visits</p>
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-display text-base font-bold text-foreground">Your Check-In Pass</h2>
+              <span className="font-mono-metric text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                Studio Tag
+              </span>
             </div>
-            <div className="glass-panel p-4 border border-border hover:border-brand-gold/30 rounded-xl transition-surface">
-              <Dumbbell className="w-6 h-6 text-brand-gold mb-2" />
-              <p className="text-2xl font-bold">{profile?.trainer ? "Yes" : "No"}</p>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Personal Trainer</p>
+
+            <div className="glass-card p-6 rounded-2xl border border-[#DBA12C]/30 flex flex-col items-center justify-center relative overflow-hidden gold-glow-sm">
+              <div className="absolute inset-0 bg-gradient-to-br from-[#DBA12C]/8 to-transparent pointer-events-none" />
+              {/* Rack Tag Grommet Pin */}
+              <span
+                aria-hidden="true"
+                className="w-2.5 h-2.5 rounded-full bg-background/80 border border-border mb-4 relative z-10"
+              />
+
+              <div className="bg-white p-4 rounded-2xl shadow-[0_0_24px_rgba(219,161,44,0.22)] mb-5 relative z-10">
+                <QRCodeSVG
+                  value={profile?.qrCode || "invalid"}
+                  size={196}
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                  level="H"
+                />
+              </div>
+
+              <div className="w-full pt-3 border-t border-border/80 flex items-end justify-between gap-3 relative z-10">
+                <div>
+                  <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                    Member ID
+                  </p>
+                  <p className="text-sm font-bold text-brand-gold font-mono-metric tracking-wider mt-0.5">
+                    ID: {profile?.memberId}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                    Expires
+                  </p>
+                  <p className="text-xs font-semibold font-mono-metric text-[#F2C14E] mt-0.5">
+                    {activeSubscription
+                      ? new Date(activeSubscription.endDate).toLocaleDateString()
+                      : "No Active Plan"}
+                  </p>
+                </div>
+              </div>
             </div>
           </motion.div>
+
+          {/* 2x2 Sleek Quick Access Tiles */}
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/member/workout"
+              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+            >
+              <Dumbbell className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
+              <span className="text-sm font-bold text-foreground mt-3">Workouts</span>
+            </Link>
+            <Link
+              href="/member/diet"
+              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+            >
+              <Utensils className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
+              <span className="text-sm font-bold text-foreground mt-3">Diet Chart</span>
+            </Link>
+            <Link
+              href="/member/attendance"
+              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+            >
+              <CalendarCheck className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
+              <span className="text-sm font-bold text-foreground mt-3">Attendance</span>
+            </Link>
+            <Link
+              href="/member/subscriptions"
+              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+            >
+              <CreditCard className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
+              <span className="text-sm font-bold text-foreground mt-3">Subscriptions</span>
+            </Link>
+          </div>
         </div>
 
         {/* Right Column: Subscription & Activity */}

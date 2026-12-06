@@ -391,7 +391,7 @@ function DietPlanBuilderContent({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 safe-modal bg-black/75 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label={`Diet chart builder for ${memberName}`}

@@ -289,7 +289,7 @@ function ExercisePickerDialogContent({
   );
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 safe-modal">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

@@ -368,11 +368,11 @@ export default function RemindersPage() {
         </div>
       </div>
 
-      {/* Delivery Logs Table */}
+      {/* Delivery Logs Table (Desktop Table + Mobile Card Stack in Single DOM) */}
       <div className="glass-panel overflow-hidden">
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-secondary/50 border-b border-border text-muted-foreground">
+        <div className="md:overflow-x-auto custom-scrollbar">
+          <table className="block md:table w-full text-left text-sm">
+            <thead className="hidden md:table-header-group bg-secondary/50 border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-6 py-4 font-mono-metric text-[11px] uppercase tracking-wider font-medium">
                   Member
@@ -394,18 +394,18 @@ export default function RemindersPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="flex flex-col gap-3 p-3 md:p-0 md:table-row-group md:divide-y md:divide-border">
               {isLoading && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-14 text-center">
+                <tr className="block md:table-row">
+                  <td colSpan={6} className="block md:table-cell px-6 py-14 text-center">
                     <Loader2 className="w-6 h-6 animate-spin text-[#DBA12C] mx-auto" aria-hidden="true" />
                   </td>
                 </tr>
               )}
 
               {!isLoading && filteredLogs.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-muted-foreground">
+                <tr className="block md:table-row">
+                  <td colSpan={6} className="block md:table-cell px-6 py-16 text-center text-muted-foreground">
                     <p className="text-sm font-medium text-foreground">No notification deliveries logged yet</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Trigger a Dry-Run Sweep or send a manual reminder from the Members directory.
@@ -427,17 +427,20 @@ export default function RemindersPage() {
                 const hasMemberEmail = Boolean(log.member?.user?.email);
 
                 return (
-                  <tr key={log.id} className="hover:bg-[#F5F5F7]/[0.03] transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr
+                    key={log.id}
+                    className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 [@media(hover:hover)]:hover:bg-[#F5F5F7]/[0.03] transition-colors"
+                  >
+                    <td className="md:px-6 md:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         {memberNo && (
                           <span className="font-mono-metric text-xs font-bold text-[#F2C14E]">
                             {memberNo}
                           </span>
                         )}
-                        <div>
-                          <p className="font-semibold text-foreground">{fullName}</p>
-                          <p className="font-mono-metric text-[11px] text-muted-foreground">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground truncate">{fullName}</p>
+                          <p className="font-mono-metric text-[11px] text-muted-foreground truncate">
                             {log.channel === "WHATSAPP"
                               ? log.member?.whatsappNumber || log.member?.user?.phone || "No WhatsApp"
                               : log.member?.user?.email || "No Email"}
@@ -446,7 +449,7 @@ export default function RemindersPage() {
                       </div>
                     </td>
 
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="md:px-6 md:py-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5 font-mono-metric text-xs font-semibold text-foreground px-2.5 py-1 rounded-lg bg-secondary border border-border">
                         {log.channel === "WHATSAPP" ? (
                           <MessageSquare className="w-3.5 h-3.5 text-[#DBA12C]" aria-hidden="true" />
@@ -457,7 +460,7 @@ export default function RemindersPage() {
                       </span>
                     </td>
 
-                    <td className="px-6 py-4 whitespace-nowrap font-mono-metric text-xs text-foreground">
+                    <td className="md:px-6 md:py-4 whitespace-nowrap font-mono-metric text-xs text-foreground">
                       <div>
                         <span>{MILESTONE_LABELS[log.milestone] || log.milestone}</span>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -466,28 +469,30 @@ export default function RemindersPage() {
                       </div>
                     </td>
 
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
-                          isSent
-                            ? "bg-[#22C55E]/[0.14] text-[#22C55E] border-[#22C55E]/30"
-                            : isFailed
-                              ? "bg-[#EF4444]/[0.14] text-[#EF4444] border-[#EF4444]/30"
-                              : "bg-[#FACC15]/[0.15] text-[#FACC15] border-[#FACC15]/[0.35]"
-                        }`}
-                      >
-                        {isSent ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" aria-hidden="true" />
-                        ) : isFailed ? (
-                          <ShieldAlert className="w-3.5 h-3.5 text-[#EF4444]" aria-hidden="true" />
-                        ) : null}
-                        {log.status}
-                      </span>
-                      {isDryRun && (
-                        <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full font-mono-metric text-[10px] font-bold border border-border bg-secondary text-muted-foreground">
-                          DRY RUN
+                    <td className="md:px-6 md:py-4">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
+                            isSent
+                              ? "bg-[#22C55E]/[0.14] text-[#22C55E] border-[#22C55E]/30"
+                              : isFailed
+                                ? "bg-[#EF4444]/[0.14] text-[#EF4444] border-[#EF4444]/30"
+                                : "bg-[#FACC15]/[0.15] text-[#FACC15] border-[#FACC15]/[0.35]"
+                          }`}
+                        >
+                          {isSent ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" aria-hidden="true" />
+                          ) : isFailed ? (
+                            <ShieldAlert className="w-3.5 h-3.5 text-[#EF4444]" aria-hidden="true" />
+                          ) : null}
+                          {log.status}
                         </span>
-                      )}
+                        {isDryRun && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-mono-metric text-[10px] font-bold border border-border bg-secondary text-muted-foreground">
+                            DRY RUN
+                          </span>
+                        )}
+                      </div>
                       {log.errorMessage && (
                         <p className="text-[11px] text-muted-foreground mt-1 max-w-xs truncate" title={log.errorMessage}>
                           {log.errorMessage}
@@ -495,18 +500,18 @@ export default function RemindersPage() {
                       )}
                     </td>
 
-                    <td className="px-6 py-4 whitespace-nowrap font-mono-metric text-xs text-muted-foreground">
+                    <td className="md:px-6 md:py-4 whitespace-nowrap font-mono-metric text-xs text-muted-foreground">
                       {new Date(log.sentAt).toLocaleString()}
                     </td>
 
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-2">
+                    <td className="md:px-6 md:py-4 pt-2 border-t border-border/60 md:border-t-0 text-right whitespace-nowrap">
+                      <div className="flex flex-wrap items-center justify-start md:justify-end gap-2">
                         {log.channel === "WHATSAPP" && (
                           <button
                             type="button"
                             disabled={openingWaId === log.id}
                             onClick={() => manualWhatsappMutation.mutate(log.id)}
-                            className={`touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50 ${
+                            className={`touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border font-mono-metric text-xs font-bold transition-surface active:scale-[0.98] focus-gold disabled:opacity-50 ${
                               isManualWaSent
                                 ? "border-[#22C55E]/25 bg-secondary text-[#22C55E] hover:bg-[#22C55E]/15"
                                 : "border-[#22C55E]/40 bg-[#22C55E]/[0.12] text-[#22C55E] hover:bg-[#22C55E]/22"
@@ -526,7 +531,7 @@ export default function RemindersPage() {
                             type="button"
                             disabled={openingEmailId === log.id}
                             onClick={() => manualEmailMutation.mutate(log.id)}
-                            className={`touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50 ${
+                            className={`touch-target inline-flex items-center gap-1.5 px-3 rounded-xl border font-mono-metric text-xs font-bold transition-surface active:scale-[0.98] focus-gold disabled:opacity-50 ${
                               isManualEmailSent || isSent
                                 ? "border-[#DBA12C]/30 bg-secondary text-[#F2C14E] hover:bg-[#DBA12C]/15"
                                 : "border-[#DBA12C]/45 bg-[#DBA12C]/[0.12] text-[#F2C14E] hover:bg-[#DBA12C]/22"
@@ -549,7 +554,7 @@ export default function RemindersPage() {
                             type="button"
                             disabled={retryingId === log.id}
                             onClick={() => retryMutation.mutate(log.id)}
-                            className="touch-target inline-flex items-center gap-1.5 px-3.5 rounded-xl border border-[#DBA12C]/50 bg-[#DBA12C]/12 text-[#F2C14E] hover:bg-[#DBA12C]/22 font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50"
+                            className="touch-target inline-flex items-center gap-1.5 px-3.5 rounded-xl border border-[#DBA12C]/50 bg-[#DBA12C]/12 text-[#F2C14E] hover:bg-[#DBA12C]/22 active:scale-[0.98] font-mono-metric text-xs font-bold transition-surface focus-gold disabled:opacity-50"
                             aria-label={`Retry ${log.channel} reminder`}
                           >
                             {retryingId === log.id ? (

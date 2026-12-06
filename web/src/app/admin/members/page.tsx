@@ -124,14 +124,19 @@ function MembersContent() {
     }
   }, [viewMemberId, data]);
 
-  // Allow closing member drawer via Escape key
+  // Allow closing member drawer via Escape key & lock background scroll on mobile/desktop
   useEffect(() => {
     if (!selectedMember) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelectedMember(null);
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [selectedMember]);
 
   const updateNumberMutation = useMutation({
@@ -324,6 +329,33 @@ function MembersContent() {
     return sortMembers(matched, sortOrder);
   }, [members, deferredSearch, statusFilter, sortOrder]);
 
+  const memberKpiCounts = useMemo(() => {
+    let active = 0;
+    let expiring = 0;
+    for (const member of members) {
+      const hasActive = member.memberProfile?.subscriptions?.some(
+        (sub: any) => sub.status === "ACTIVE"
+      );
+      if (hasActive) active += 1;
+      const latestSub = member.memberProfile?.subscriptions?.[0];
+      if (latestSub?.endDate) {
+        if (latestSub.status === "EXPIRED") {
+          expiring += 1;
+        } else {
+          const daysLeft = Math.ceil(
+            (new Date(latestSub.endDate).getTime() - renderNowMs) / 86_400_000
+          );
+          if (daysLeft <= 7) expiring += 1;
+        }
+      }
+    }
+    return {
+      total: Math.max(totalBranchMembers, members.length),
+      active,
+      expiring,
+    };
+  }, [members, totalBranchMembers, renderNowMs]);
+
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
@@ -354,12 +386,40 @@ function MembersContent() {
 
         <Link
           href="/admin/members/new"
-          className="touch-target gap-2 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold w-full md:w-auto shrink-0"
+          className="touch-target gap-2 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] active:scale-[0.98] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold w-full md:w-auto shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add New Member
         </Link>
       </motion.div>
+
+      {/* Compact 3-Column Studio Roster Telemetry Strip (Sleek Option A) */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-border">
+          <p className="font-mono-metric text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            Active
+          </p>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold font-mono-metric text-foreground mt-1">
+            {memberKpiCounts.active}
+          </p>
+        </div>
+        <div className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-[#DBA12C]/30">
+          <p className="font-mono-metric text-[10px] uppercase tracking-[0.14em] text-[#F2C14E]">
+            Expiring Soon
+          </p>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold font-mono-metric text-[#F2C14E] mt-1">
+            {memberKpiCounts.expiring}
+          </p>
+        </div>
+        <div className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-border">
+          <p className="font-mono-metric text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            Total Roster
+          </p>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold font-mono-metric text-foreground mt-1">
+            {memberKpiCounts.total}
+          </p>
+        </div>
+      </div>
 
       {/* Streamlined Action Bar: Search + Filter Pills + Sort Selector */}
       <div className="glass-panel p-4 flex flex-col xl:flex-row gap-4 items-stretch xl:items-center justify-between">
@@ -438,11 +498,11 @@ function MembersContent() {
         </div>
       </div>
 
-      {/* High-Utility Data Table */}
+      {/* High-Utility Data Table (Desktop Table + Mobile Card Layout in Single DOM Tree) */}
       <div className="glass-panel overflow-hidden">
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-secondary/50 border-b border-border text-muted-foreground">
+        <div className="md:overflow-x-auto custom-scrollbar">
+          <table className="block md:table w-full text-left text-sm">
+            <thead className="hidden md:table-header-group bg-secondary/50 border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-6 py-4 font-mono-metric text-[11px] uppercase tracking-wider font-medium">
                   Member No.
@@ -464,29 +524,32 @@ function MembersContent() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="flex flex-col gap-3 p-3 md:p-0 md:table-row-group md:divide-y md:divide-border">
               {isLoading && (
                 <>
                   {[...Array(6)].map((_, i) => (
-                    <tr key={`skeleton-${i}`}>
-                      <td className="px-6 py-4">
+                    <tr
+                      key={`skeleton-${i}`}
+                      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                    >
+                      <td className="md:px-6 md:py-4">
                         <div className="h-4 w-20 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="px-6 py-4 flex items-center gap-3">
+                      <td className="md:px-6 md:py-4 flex items-center gap-3">
                         <div className="w-9 h-9 bg-secondary animate-pulse rounded-full shrink-0" />
                         <div className="h-4 w-32 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="md:px-6 md:py-4">
                         <div className="h-4 w-40 bg-secondary animate-pulse rounded mb-2" />
                         <div className="h-3 w-24 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="hidden md:table-cell md:px-6 md:py-4">
                         <div className="h-4 w-16 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="md:px-6 md:py-4">
                         <div className="h-6 w-20 bg-secondary animate-pulse rounded-full" />
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="md:px-6 md:py-4 text-right">
                         <div className="flex justify-end gap-2">
                           <div className="h-9 w-9 bg-secondary animate-pulse rounded-xl" />
                           <div className="h-9 w-9 bg-secondary animate-pulse rounded-xl" />
@@ -499,8 +562,8 @@ function MembersContent() {
               )}
 
               {!isLoading && filteredMembers.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-muted-foreground">
+                <tr className="block md:table-row">
+                  <td colSpan={6} className="block md:table-cell px-6 py-16 text-center text-muted-foreground">
                     <p className="text-sm font-medium text-foreground">No members found</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Try clearing your search filter or register a new member.
@@ -520,10 +583,10 @@ function MembersContent() {
                 return (
                   <tr
                     key={member.id}
-                    className="hover:bg-[#F5F5F7]/[0.03] transition-colors duration-200 group"
+                    className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/20 p-4 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 [@media(hover:hover)]:hover:bg-[#F5F5F7]/[0.03] transition-colors duration-200 group"
                   >
-                    {/* Member ID (JetBrains Mono + Inline Edit Preserved) */}
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    {/* Member ID (JetBrains Mono + Inline Edit Visible on Touch) */}
+                    <td className="md:px-6 md:py-4 whitespace-nowrap flex items-center justify-between md:table-cell">
                       {editingMemberId === member.id ? (
                         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                           <input
@@ -546,7 +609,7 @@ function MembersContent() {
                             type="button"
                             onClick={() => handleSaveMemberNo(member.id)}
                             disabled={updateNumberMutation.isPending}
-                            className="p-2 text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
+                            className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
                             title="Save (Enter)"
                             aria-label="Save Member No."
                           >
@@ -560,7 +623,7 @@ function MembersContent() {
                             type="button"
                             onClick={() => setEditingMemberId(null)}
                             disabled={updateNumberMutation.isPending}
-                            className="p-2 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors focus-gold"
+                            className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors focus-gold"
                             title="Cancel (Esc)"
                             aria-label="Cancel editing Member No."
                           >
@@ -575,7 +638,7 @@ function MembersContent() {
                               setEditingMemberId(member.id);
                               setEditNumberValue(member.memberProfile?.memberId || "");
                             }}
-                            className="font-mono-metric font-bold text-xs tracking-wide text-[#F2C14E] hover:underline focus-gold rounded"
+                            className="font-mono-metric font-bold text-xs tracking-wide text-[#F2C14E] hover:underline focus-gold rounded py-1"
                             title="Click to edit Member No."
                           >
                             {member.memberProfile?.memberId || "N/A"}
@@ -587,7 +650,7 @@ function MembersContent() {
                               setEditingMemberId(member.id);
                               setEditNumberValue(member.memberProfile?.memberId || "");
                             }}
-                            className="opacity-0 group-hover/id:opacity-100 focus-visible:opacity-100 p-1.5 text-muted-foreground hover:text-[#F2C14E] hover:bg-[#DBA12C]/10 rounded-lg transition-surface focus-gold"
+                            className="opacity-100 md:opacity-0 [@media(hover:hover)]:md:group-hover/id:opacity-100 focus-visible:opacity-100 p-1.5 min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-muted-foreground hover:text-[#F2C14E] hover:bg-[#DBA12C]/10 rounded-lg transition-surface focus-gold"
                             title="Edit Member No."
                             aria-label={`Edit Member No. for ${member.firstName}`}
                           >
@@ -598,14 +661,14 @@ function MembersContent() {
                     </td>
 
                     {/* Member Name (Plus Jakarta Sans) */}
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="md:px-6 md:py-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => {
                           setDrawerTab("PROFILE");
                           setSelectedMember(member);
                         }}
-                        className="flex items-center gap-3.5 hover:text-[#F2C14E] transition-colors text-left focus-gold rounded-xl pr-2"
+                        className="flex items-center gap-3.5 hover:text-[#F2C14E] active:scale-[0.99] transition-surface text-left focus-gold rounded-xl pr-2 w-full md:w-auto"
                       >
                         {member.memberProfile?.photoUrl ? (
                           <Image
@@ -622,28 +685,28 @@ function MembersContent() {
                             {member.lastName.charAt(0)}
                           </div>
                         )}
-                        <span className="font-semibold text-foreground group-hover:text-[#F2C14E] transition-colors">
+                        <span className="font-semibold text-foreground group-hover:text-[#F2C14E] transition-colors truncate">
                           {member.firstName} {member.lastName}
                         </span>
                       </button>
                     </td>
 
                     {/* Email & Phone */}
-                    <td className="px-6 py-4">
-                      <p className="text-foreground text-sm">{member.email}</p>
+                    <td className="md:px-6 md:py-4">
+                      <p className="text-foreground text-sm break-all md:break-normal">{member.email}</p>
                       <p className="font-mono-metric text-muted-foreground text-xs mt-1">
                         {member.phone || "N/A"}
                       </p>
                     </td>
 
                     {/* Gender */}
-                    <td className="px-6 py-4 text-muted-foreground capitalize whitespace-nowrap">
+                    <td className="hidden md:table-cell md:px-6 md:py-4 text-muted-foreground capitalize whitespace-nowrap">
                       {member.memberProfile?.gender?.toLowerCase() || "N/A"}
                     </td>
 
                     {/* Status & Latest Plan (Strict Semantic Palette + JetBrains Mono) */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
+                    <td className="md:px-6 md:py-4 whitespace-nowrap">
+                      <div className="flex flex-wrap items-center md:flex-col md:items-start gap-2 md:gap-1">
                         <span
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${statusBadgeStyle.badge}`}
                         >
@@ -662,8 +725,8 @@ function MembersContent() {
                     </td>
 
                     {/* Row Actions */}
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="md:px-6 md:py-4 pt-2.5 border-t border-border/60 md:border-t-0 text-right whitespace-nowrap">
+                      <div className="flex flex-wrap items-center justify-start md:justify-end gap-1.5 md:gap-1">
                         {isEligibleForRenewalReminder(member) && (
                           <button
                             type="button"
@@ -788,7 +851,7 @@ function MembersContent() {
               animate={shouldReduceMotion ? { opacity: 1 } : { x: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { x: "100%" }}
               transition={{ duration: 0.25, ease: SUBTLE_EASE }}
-              className="relative z-10 w-full max-w-xl h-full apple-glass-elevated border-l border-border rounded-none p-5 sm:p-7 flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-2xl safe-top safe-bottom"
+              className="relative z-10 w-full max-w-xl h-full apple-glass-elevated border-l border-border rounded-none p-5 sm:p-7 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-2xl"
             >
               <div>
                 {/* Drawer Top Bar */}

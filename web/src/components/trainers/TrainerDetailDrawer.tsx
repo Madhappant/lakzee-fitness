@@ -135,7 +135,7 @@ export function TrainerDetailDrawer({
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "spring", damping: 28, stiffness: 260 }}
-        className="w-full max-w-xl apple-glass-elevated h-full border-l border-border p-4 sm:p-6 flex flex-col justify-between overflow-y-auto"
+        className="w-full max-w-xl apple-glass-elevated h-full border-l border-border p-4 sm:p-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto"
       >
         <div>
           {/* Drawer Top Bar */}

@@ -2,8 +2,8 @@
 import { authService } from "@/lib/api/auth";
 import { resolveMediaUrl } from "@/lib/api/config";
 
-import { useState, useRef } from "react";
-import { UserCircle, Mail, ShieldCheck, CheckCircle2, Phone, X, Loader2, Camera } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { UserCircle, Mail, ShieldCheck, CheckCircle2, Phone, X, Loader2, Camera, Copy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -39,6 +39,21 @@ export default function MemberProfilePage() {
   const [otp, setOtp] = useState("");
   const [isPhoneLoading, setIsPhoneLoading] = useState(false);
   const [error, setError] = useState("");
+  const [copiedId, setCopiedId] = useState(false);
+
+  useEffect(() => {
+    if (phoneStep === "IDLE") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPhoneStep("IDLE");
+        setNewPhone("");
+        setOtp("");
+        setError("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [phoneStep]);
 
   const handlePhotoClick = () => {
     fileInputRef.current?.click();
@@ -130,29 +145,43 @@ export default function MemberProfilePage() {
               <UserCircle className="w-48 h-48 text-brand-gold" />
             </div>
             
-            <div 
+            <button
+              type="button"
               onClick={handlePhotoClick}
-              className="w-32 h-32 rounded-full border-4 border-background overflow-hidden relative bg-muted shadow-xl cursor-pointer group"
+              aria-label="Change profile photo"
+              className="w-32 h-32 rounded-full border-4 border-background overflow-visible relative bg-muted shadow-xl cursor-pointer group active:scale-[0.98] transition-transform focus-gold mb-4"
             >
-              {photoUrl ? (
-                <Image src={photoUrl} alt="Profile" width={128} height={128} className="w-full h-full object-cover" unoptimized />
-              ) : (
-                <div className="flex items-center justify-center h-full w-full">
-                  <UserCircle className="w-16 h-16 text-brand-gold/50" />
-                </div>
-              )}
-              
-              <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                {uploadMutation.isPending ? (
-                  <Loader2 className="w-6 h-6 animate-spin text-brand-gold" />
+              <div className="w-full h-full rounded-full overflow-hidden relative">
+                {photoUrl ? (
+                  <Image src={photoUrl} alt="Profile" width={128} height={128} className="w-full h-full object-cover" unoptimized />
                 ) : (
-                  <>
-                    <Camera className="w-6 h-6 text-foreground mb-1" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Change Photo</span>
-                  </>
+                  <div className="flex items-center justify-center h-full w-full">
+                    <UserCircle className="w-16 h-16 text-brand-gold/50" aria-hidden="true" />
+                  </div>
                 )}
+
+                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
+                  {uploadMutation.isPending ? (
+                    <Loader2 className="w-6 h-6 animate-spin text-brand-gold" aria-hidden="true" />
+                  ) : (
+                    <>
+                      <Camera className="w-6 h-6 text-foreground mb-1" aria-hidden="true" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white">Change Photo</span>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-[#DBA12C] text-[#0A0A0C] border-2 border-background flex items-center justify-center shadow-lg"
+              >
+                {uploadMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4" />
+                )}
+              </span>
+            </button>
             <input 
               type="file" 
               ref={fileInputRef} 
@@ -232,20 +261,22 @@ export default function MemberProfilePage() {
               <div className="flex-1 bg-muted/40 border border-border rounded-xl px-4 py-4 text-foreground font-mono text-sm sm:text-base break-all">
                 {profile.memberId}
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(profile.memberId);
-                  const el = document.getElementById('copy-text');
-                  if (el) {
-                    el.innerText = 'Copied!';
-                    setTimeout(() => { el.innerText = 'Copy'; }, 2000);
-                  }
+                  void navigator.clipboard?.writeText(profile.memberId);
+                  setCopiedId(true);
+                  setTimeout(() => setCopiedId(false), 2000);
                 }}
                 aria-label="Copy User ID to clipboard"
-                className="flex items-center gap-2 px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface shrink-0 gold-glow-sm focus-gold touch-target"
+                className="flex items-center gap-2 px-5 sm:px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface shrink-0 gold-glow-sm focus-gold touch-target"
               >
-                <CheckCircle2 className="w-5 h-5 hidden" id="copy-icon-check" />
-                <span id="copy-text" className="hidden sm:inline">Copy</span>
+                {copiedId ? (
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>{copiedId ? "Copied!" : "Copy"}</span>
               </button>
             </div>
           </div>
@@ -259,7 +290,10 @@ export default function MemberProfilePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) resetPhoneFlow();
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 safe-modal bg-black/80 backdrop-blur-sm"
           >
             <motion.div 
               initial={{ scale: 0.95, opacity: 0 }}
@@ -274,40 +308,43 @@ export default function MemberProfilePage() {
               <div className="absolute inset-0 bg-gradient-to-b from-brand-gold/5 to-transparent pointer-events-none" />
               
               <button 
+                type="button"
                 onClick={resetPhoneFlow}
                 aria-label="Close dialog"
-                className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 rounded-full transition-colors z-10 focus-gold"
+                className="absolute top-3.5 right-3.5 touch-target text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 rounded-full transition-colors z-10 focus-gold"
               >
                 <X className="w-5 h-5" />
               </button>
  
                <div className="relative z-10">
                  {phoneStep === "REQUEST_OTP" && (
-                   <form onSubmit={handleRequestOtp} className="space-y-6">
-                     <div>
-                       <h3 className="text-xl font-bold text-foreground mb-2">Update Phone Number</h3>
-                       <p className="text-sm text-muted-foreground mb-6">Enter your new phone number. We will send an OTP to verify it.</p>
-                     </div>
- 
-                     {error && (
-                       <div className="p-3 bg-foreground/[0.08] border border-foreground/25 rounded-xl text-foreground text-sm text-center">
-                         {error}
+                     <form onSubmit={handleRequestOtp} className="space-y-6">
+                       <div>
+                         <h3 id="member-phone-modal-title" className="text-xl font-bold text-foreground mb-2">Update Phone Number</h3>
+                         <p className="text-sm text-muted-foreground mb-6">Enter your new phone number. We will send an OTP to verify it.</p>
                        </div>
-                     )}
  
-                     <div>
-                       <label className="block text-sm font-medium text-muted-foreground mb-2">
-                         New Phone Number
-                       </label>
-                       <input
-                         type="text"
-                         required
-                         value={newPhone}
-                         onChange={(e) => setNewPhone(e.target.value)}
-                         className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-surface"
-                         placeholder="+1 (555) 000-0000"
-                       />
-                     </div>
+                       {error && (
+                         <div className="p-3 bg-foreground/[0.08] border border-foreground/25 rounded-xl text-foreground text-sm text-center">
+                           {error}
+                         </div>
+                       )}
+ 
+                       <div>
+                         <label className="block text-sm font-medium text-muted-foreground mb-2">
+                           New Phone Number
+                         </label>
+                         <input
+                           type="tel"
+                           inputMode="tel"
+                           enterKeyHint="send"
+                           required
+                           value={newPhone}
+                           onChange={(e) => setNewPhone(e.target.value)}
+                           className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-surface"
+                           placeholder="+91 98765 43210"
+                         />
+                       </div>
  
                      <button
                       type="submit"
@@ -339,6 +376,8 @@ export default function MemberProfilePage() {
                        </label>
                        <input
                          type="text"
+                         inputMode="numeric"
+                         enterKeyHint="done"
                          required
                          maxLength={6}
                          value={otp}

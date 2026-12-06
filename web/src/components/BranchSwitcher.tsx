@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, ChevronDown, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +21,15 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
   const [location, setLocation] = useState("");
 
   const isSuperAdmin = userRole === "SUPER_ADMIN";
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isModalOpen]);
 
   const { data } = useQuery({
     queryKey: ["branches"],
@@ -104,7 +113,7 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
           onClick={() => setIsModalOpen(true)}
           title="Add Branch"
           aria-label="Add new gym branch"
-          className="h-10 w-10 rounded-xl apple-glass hover:border-[#DBA12C]/60 text-muted-foreground hover:text-[#F2C14E] flex items-center justify-center transition-colors focus-gold shrink-0"
+          className="touch-target rounded-xl apple-glass hover:border-[#DBA12C]/60 active:scale-[0.96] text-muted-foreground hover:text-[#F2C14E] flex items-center justify-center transition-surface focus-gold shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -115,7 +124,10 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
           role="dialog"
           aria-modal="true"
           aria-label="Add New Gym Branch"
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#0A0A0C]/75 backdrop-blur-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 safe-modal bg-[#0A0A0C]/75 backdrop-blur-md"
         >
           <div className="w-[calc(100%-1.5rem)] sm:w-full max-w-md rounded-3xl apple-glass-elevated text-foreground p-6 shadow-2xl space-y-5 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-border">

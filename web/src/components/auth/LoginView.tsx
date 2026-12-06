@@ -442,7 +442,7 @@ export function LoginView() {
       </div>
 
       {/* Right Column: Floating Glassmorphic Auth Card */}
-      <div className="relative z-20 lg:col-span-5 flex flex-col justify-center items-center px-4 py-10 sm:px-8 lg:px-10 xl:px-14 bg-transparent lg:bg-[#0A0A0C]/60">
+      <div className="relative z-20 lg:col-span-5 flex flex-col justify-center items-center px-4 py-8 sm:px-8 lg:px-10 xl:px-14 bg-transparent lg:bg-[#0A0A0C]/60 safe-top safe-bottom [--safe-min-top:2rem] [--safe-min-bottom:2rem] lg:[--safe-min-top:0px] lg:[--safe-min-bottom:0px]">
         {/* Subtle Golden Radial Ambient Glow on Auth Edge */}
         <div
           aria-hidden="true"
@@ -547,6 +547,8 @@ export function LoginView() {
                   <input
                     id="login-email"
                     type="email"
+                    inputMode="email"
+                    enterKeyHint="next"
                     value={email}
                     onFocus={() => setFocusedField("email")}
                     onBlur={() => setFocusedField(null)}
@@ -597,6 +599,7 @@ export function LoginView() {
                   <input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
+                    enterKeyHint="go"
                     value={password}
                     onFocus={() => setFocusedField("password")}
                     onBlur={() => setFocusedField(null)}
@@ -647,10 +650,10 @@ export function LoginView() {
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                 className="group relative overflow-hidden h-14 w-full rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm tracking-wide transition-surface hover:shadow-[0_0_32px_rgba(219,161,44,0.4)] focus-gold touch-target disabled:opacity-70"
               >
-                {/* Smooth Chalk White wipe fill overlay on hover */}
+                {/* Smooth Chalk White wipe fill overlay on pointer-hover devices only */}
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 bg-[#F5F5F7] translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"
+                  className="absolute inset-0 bg-[#F5F5F7] translate-y-full [@media(hover:hover)]:group-hover:translate-y-0 transition-transform duration-300 ease-out"
                 />
                 {/* Loading pulse shimmer bar */}
                 {mutation.isPending && (
@@ -681,41 +684,59 @@ export function LoginView() {
 
           {/* Native / Connection Fallback Server Settings */}
           {(isNativeApp || hasServerOverride || networkErrorDetected || isServerPanelOpen) && (
-            <div className="mt-6 rounded-2xl border border-[#F5F5F7]/12 bg-[#0A0A0C]/55 p-4 space-y-3">
+            <div className="mt-6 rounded-2xl border border-[#F5F5F7]/14 bg-[#0A0A0C]/65 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#F5F5F7]/80">
-                  <Server className="w-3.5 h-3.5 text-[#DBA12C] shrink-0" aria-hidden="true" />
-                  <span className="truncate max-w-[230px]">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#F5F5F7]/85 min-w-0">
+                  <Server className="w-4 h-4 text-[#DBA12C] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
                     {isLocalhostApiUrl(activeServerUrl) && isNativeApp
-                      ? "Server: localhost (Configure URL)"
-                      : `Server: ${activeServerUrl.replace(/^https?:\/\//, "").replace(/\/api$/, "")}`}
+                      ? "Server: Configure URL"
+                      : `API · ${activeServerUrl.replace(/^https?:\/\//, "").replace(/\/api$/, "")}`}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsServerPanelOpen((prev) => !prev)}
-                  className="text-[11px] font-mono-metric uppercase tracking-wider text-[#F2C14E] hover:underline focus-gold rounded px-1"
+                  className="min-h-[36px] inline-flex items-center font-mono-metric text-[11px] uppercase tracking-wider text-[#F2C14E] hover:underline focus-gold rounded-lg px-2 shrink-0"
                 >
                   {isServerPanelOpen ? "Hide" : "Configure"}
                 </button>
               </div>
 
               {isServerPanelOpen && (
-                <div className="space-y-2.5 pt-1 border-t border-[#F5F5F7]/10">
-                  <label
-                    htmlFor="native-api-url"
-                    className="block text-[11px] text-[#F5F5F7]/70"
-                  >
-                    Live Backend API URL (e.g. <code className="text-[#F2C14E]">https://your-api.onrender.com/api</code>)
-                  </label>
-                  <input
-                    id="native-api-url"
-                    type="url"
-                    value={serverInput}
-                    onChange={(e) => setServerInput(e.target.value)}
-                    placeholder="https://lakzee-backend.onrender.com/api"
-                    className="h-11 w-full rounded-xl border border-[#F5F5F7]/16 bg-[#0A0A0C]/80 px-3 text-xs font-mono-metric text-[#F5F5F7] placeholder:text-[#F5F5F7]/35 focus-gold outline-none transition-surface"
-                  />
+                <div className="space-y-3 pt-3 border-t border-[#F5F5F7]/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-sm font-bold text-[#F5F5F7]">
+                      API Endpoint
+                    </span>
+                    <span
+                      className={`font-mono-metric text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full border ${
+                        hasServerOverride || !isLocalhostApiUrl(activeServerUrl)
+                          ? "text-[#F2C14E] border-[#DBA12C]/35 bg-[#DBA12C]/12"
+                          : "text-[#F5F5F7]/60 border-[#F5F5F7]/15 bg-white/5"
+                      }`}
+                    >
+                      {hasServerOverride || !isLocalhostApiUrl(activeServerUrl) ? "Configured" : "Default"}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="native-api-url"
+                      className="block font-mono-metric text-[10px] uppercase tracking-wider text-[#F5F5F7]/60"
+                    >
+                      Base URL (e.g. <code className="text-[#F2C14E]">https://api.example.com/api</code>)
+                    </label>
+                    <input
+                      id="native-api-url"
+                      type="url"
+                      inputMode="url"
+                      enterKeyHint="done"
+                      value={serverInput}
+                      onChange={(e) => setServerInput(e.target.value)}
+                      placeholder="https://lakzee-backend.onrender.com/api"
+                      className="h-11 w-full rounded-xl border border-[#F5F5F7]/16 bg-[#0A0A0C]/85 px-3 text-xs font-mono-metric text-[#F5F5F7] placeholder:text-[#F5F5F7]/35 focus-gold outline-none transition-surface"
+                    />
+                  </div>
 
                   {serverStatus && (
                     <div
@@ -734,12 +755,12 @@ export function LoginView() {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       disabled={testingServer || !serverInput.trim()}
                       onClick={handleTestAndSaveServer}
-                      className="touch-target px-3.5 h-10 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-xs transition-surface disabled:opacity-50 focus-gold"
+                      className="touch-target px-3.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] active:scale-[0.98] text-[#0A0A0C] font-bold text-xs transition-surface disabled:opacity-50 focus-gold"
                     >
                       {testingServer ? "Connecting..." : "Test & Connect"}
                     </button>
@@ -747,20 +768,20 @@ export function LoginView() {
                       type="button"
                       disabled={testingServer || !serverInput.trim()}
                       onClick={handleSaveServerWithoutCheck}
-                      className="touch-target px-3 h-10 rounded-xl border border-[#F5F5F7]/15 text-[#F5F5F7]/85 hover:text-[#F5F5F7] text-xs font-semibold transition-surface disabled:opacity-50 focus-gold"
+                      className="touch-target px-3 rounded-xl border border-[#F5F5F7]/16 text-[#F5F5F7]/90 hover:text-[#F5F5F7] active:scale-[0.98] text-xs font-semibold transition-surface disabled:opacity-50 focus-gold"
                     >
                       Save URL
                     </button>
-                    {hasServerOverride && (
-                      <button
-                        type="button"
-                        onClick={handleResetServer}
-                        className="touch-target px-2.5 h-10 text-[11px] text-[#F5F5F7]/60 hover:text-[#F5F5F7] underline focus-gold"
-                      >
-                        Reset
-                      </button>
-                    )}
                   </div>
+                  {hasServerOverride && (
+                    <button
+                      type="button"
+                      onClick={handleResetServer}
+                      className="w-full touch-target text-[11px] font-mono-metric text-[#F5F5F7]/60 hover:text-[#F5F5F7] underline focus-gold rounded-lg"
+                    >
+                      Reset to bundled URL
+                    </button>
+                  )}
                 </div>
               )}
             </div>

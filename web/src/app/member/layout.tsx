@@ -20,7 +20,8 @@ import {
   Menu,
   UserCircle,
   Utensils,
-  CreditCard
+  CreditCard,
+  X
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -30,6 +31,13 @@ const NAV_ITEMS = [
   { name: "Diet Plan", href: "/member/diet", icon: Utensils },
   { name: "Workout Routine", href: "/member/workout", icon: Dumbbell },
   { name: "Profile", href: "/member/profile", icon: UserCircle },
+];
+
+const MOBILE_TAB_ITEMS = [
+  { name: "Home", href: "/member/dashboard", icon: LayoutDashboard },
+  { name: "Workouts", href: "/member/workout", icon: Dumbbell },
+  { name: "Diet", href: "/member/diet", icon: Utensils },
+  { name: "Plans", href: "/member/subscriptions", icon: CreditCard },
 ];
 
 const sidebarGroups = [
@@ -93,6 +101,20 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
     }
   }, [router, isClient]);
 
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isMobileMenuOpen]);
+
   const queryClient = useQueryClient();
 
   const handleLogout = async () => {
@@ -133,22 +155,31 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
 
       {/* Sidebar */}
       <aside
+        aria-label="Member Navigation"
         className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 apple-glass-elevated border-r border-border rounded-none flex flex-col transition-transform duration-300 ease-[var(--ease-drawer)] safe-top safe-bottom ${
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         } md:translate-x-0`}
       >
-        <div className="h-20 flex items-center px-6 border-b border-border shrink-0">
-          <Link href="/member/dashboard" className="flex items-center gap-3 group">
+        <div className="h-20 flex items-center justify-between px-4 sm:px-6 border-b border-border shrink-0">
+          <Link href="/member/dashboard" className="flex items-center gap-3 group focus-gold rounded-xl p-1">
             <Image 
               src="/logo.jpg" 
               alt="Lakzee Fitness Member Logo" 
               width={40}
               height={40}
               priority
-              className="w-10 h-10 object-cover rounded-full bg-white group-hover:scale-105 transition-transform" 
+              className="w-10 h-10 object-cover rounded-full bg-white [@media(hover:hover)]:group-hover:scale-105 transition-transform" 
             />
             <span className="text-xl font-bold tracking-tight">LAKZEE</span>
           </Link>
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="md:hidden touch-target text-muted-foreground hover:text-foreground rounded-xl focus-gold"
+            aria-label="Close mobile navigation menu"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-2 custom-scrollbar">
@@ -197,7 +228,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
       {/* Main Content */}
       <div className="flex flex-col min-h-screen md:pl-64 w-full">
         {/* Topbar */}
-        <header className="min-h-18 sm:min-h-20 py-2 apple-glass border-x-0 border-t-0 rounded-none border-b border-border flex items-center justify-between px-3 sm:px-5 md:px-8 z-40 sticky top-0 shrink-0 safe-top">
+        <header className="min-h-18 sm:min-h-20 py-2 apple-glass border-x-0 border-t-0 rounded-none border-b border-border flex items-center justify-between px-3 sm:px-5 md:px-8 z-40 sticky top-0 shrink-0 safe-top [--safe-min-top:0.5rem]">
           <div className="flex items-center gap-3 sm:gap-4">
             <button 
               className="md:hidden touch-target text-muted-foreground hover:text-foreground rounded-xl focus-gold"
@@ -230,9 +261,43 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-8 overflow-y-auto custom-scrollbar relative safe-bottom">
+        <main className="flex-1 p-4 md:p-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8 overflow-y-auto custom-scrollbar relative">
           {children}
         </main>
+
+        {/* Sleek Mobile Bottom Tab Navigation (md:hidden) */}
+        <nav
+          aria-label="Member quick navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass-elevated border-t border-border border-x-0 border-b-0 rounded-none px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1"
+        >
+          {MOBILE_TAB_ITEMS.map((tab) => {
+            const isActive = pathname === tab.href || pathname.startsWith(tab.href + "/");
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                onTouchStart={() => handlePrefetch(tab.href)}
+                className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-surface active:scale-[0.96] focus-gold ${
+                  isActive
+                    ? "text-[#F2C14E] bg-[#DBA12C]/12"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0.5 w-6 h-[2px] rounded-full bg-[#DBA12C]"
+                  />
+                )}
+                <Icon className="w-[18px] h-[18px] mb-0.5 shrink-0" aria-hidden="true" />
+                <span className="font-mono-metric text-[10px] font-semibold tracking-wide">
+                  {tab.name}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

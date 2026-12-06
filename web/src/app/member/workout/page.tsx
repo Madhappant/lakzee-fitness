@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyWorkoutRoutine } from "@/lib/api/portal";
 import {
@@ -15,6 +16,7 @@ import {
   Calculator,
   Flame,
   Award,
+  Utensils,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import BodyMap from "@/components/BodyMap";
@@ -246,14 +248,29 @@ export default function MemberWorkoutPage() {
       {/* Gym Tools (Plate & 1RM Calculator) Modal */}
       <GymToolsModal isOpen={isToolsOpen} onClose={() => setIsToolsOpen(false)} />
 
+      {/* Segmented Workout Plan / Diet Chart Switcher */}
+      <div className="glass-panel p-1.5 rounded-2xl border border-border grid grid-cols-2 gap-1.5 max-w-md">
+        <span className="min-h-[44px] rounded-xl bg-secondary border border-border/80 text-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2">
+          <Dumbbell className="w-4 h-4 text-[#F2C14E]" aria-hidden="true" />
+          Workout Plan
+        </span>
+        <Link
+          href="/member/diet"
+          className="min-h-[44px] rounded-xl text-muted-foreground hover:text-foreground active:scale-[0.98] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-surface focus-gold"
+        >
+          <Utensils className="w-4 h-4" aria-hidden="true" />
+          Diet Chart
+        </Link>
+      </div>
+
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold text-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-3xl font-bold text-foreground">
               {routine.title || "My Workout Routine"}
             </h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-gold/15 text-brand-gold border border-brand-gold/30 font-semibold">
+            <span className="font-mono-metric text-[11px] px-2.5 py-0.5 rounded-full bg-brand-gold/15 text-brand-gold border border-brand-gold/30 font-semibold">
               Admin Prescribed
             </span>
           </div>
@@ -265,19 +282,21 @@ export default function MemberWorkoutPage() {
         {/* Quick Tools Launchers */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
+            type="button"
             onClick={() => setIsLibraryOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-surface shadow-sm focus-gold"
+            className="touch-target px-3.5 rounded-xl bg-muted/60 hover:bg-muted active:scale-[0.98] text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-surface shadow-sm focus-gold"
           >
-            <BookOpen className="w-4 h-4 text-brand-gold" /> Form Guide
+            <BookOpen className="w-4 h-4 text-brand-gold" aria-hidden="true" /> Form Guide
           </button>
           <button
+            type="button"
             onClick={() => setIsToolsOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-surface shadow-sm focus-gold"
+            className="touch-target px-3.5 rounded-xl bg-muted/60 hover:bg-muted active:scale-[0.98] text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-surface shadow-sm focus-gold"
           >
-            <Calculator className="w-4 h-4 text-brand-gold" /> Plate & 1RM Math
+            <Calculator className="w-4 h-4 text-brand-gold" aria-hidden="true" /> Plate & 1RM Math
           </button>
-          <div className="flex items-center gap-1.5 text-xs text-brand-gold bg-brand-gold/10 px-3.5 py-2 rounded-xl border border-brand-gold/20 font-medium">
-            <Calendar className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 font-mono-metric text-xs text-brand-gold bg-brand-gold/10 px-3.5 min-h-[44px] rounded-xl border border-brand-gold/20 font-medium">
+            <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
             Issued: {new Date(routine.createdAt).toLocaleDateString()}
           </div>
         </div>
@@ -360,26 +379,29 @@ export default function MemberWorkoutPage() {
 
             {!isLiveWorkoutRunning ? (
               <button
+                type="button"
                 onClick={startLiveWorkout}
                 className="px-6 py-3.5 rounded-2xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-sm gold-glow-sm flex items-center justify-center gap-2 transition-surface transform active:scale-95 focus-gold touch-target"
               >
-                <Play className="w-4 h-4 fill-[#0A0A0C]" /> Start Workout
+                <Play className="w-4 h-4 fill-[#0A0A0C]" aria-hidden="true" /> Start Workout
               </button>
             ) : (
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={finishWorkout}
-                  className="px-5 py-2.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-xs gold-glow-sm transition-surface flex items-center gap-1.5 focus-gold"
+                  className="touch-target px-5 py-2.5 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] active:scale-[0.98] text-[#0A0A0C] font-bold text-xs gold-glow-sm transition-surface flex items-center gap-1.5 focus-gold"
                 >
-                  <CheckCircle2 className="w-4 h-4" /> Finish & Log
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Finish & Log
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsLiveWorkoutRunning(false)}
-                  className="p-2.5 rounded-xl bg-muted/60 hover:bg-muted text-muted-foreground transition-surface focus-gold"
+                  className="touch-target p-2.5 rounded-xl bg-muted/60 hover:bg-muted active:scale-[0.98] text-muted-foreground transition-surface focus-gold"
                   title="Reset Workout Session"
                   aria-label="Reset Workout Session"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             )}

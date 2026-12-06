@@ -30,6 +30,20 @@ export default function ProfilePage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (phoneStep === "IDLE") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPhoneStep("IDLE");
+        setNewPhone("");
+        setOtp("");
+        setError("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [phoneStep]);
+
   const copyToClipboard = () => {
     if (user?.id) {
       navigator.clipboard.writeText(user.id);
@@ -189,7 +203,7 @@ export default function ProfilePage() {
                 className="flex items-center gap-2 px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface shrink-0 gold-glow-sm focus-gold touch-target"
               >
                 {copied ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
-                <span className="hidden sm:inline">{copied ? "Copied!" : "Copy"}</span>
+                <span className="inline">{copied ? "Copied!" : "Copy"}</span>
               </button>
             </div>
           </div>
@@ -203,7 +217,10 @@ export default function ProfilePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) resetPhoneFlow();
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 safe-modal bg-black/80 backdrop-blur-sm"
           >
             <motion.div 
               initial={{ scale: 0.95, opacity: 0 }}
@@ -218,9 +235,10 @@ export default function ProfilePage() {
               <div className="absolute inset-0 bg-gradient-to-b from-brand-gold/5 to-transparent pointer-events-none" />
               
               <button 
+                type="button"
                 onClick={resetPhoneFlow}
                 aria-label="Close dialog"
-                className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 rounded-full transition-colors z-10 focus-gold"
+                className="absolute top-3.5 right-3.5 touch-target text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 rounded-full transition-colors z-10 focus-gold"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -244,12 +262,14 @@ export default function ProfilePage() {
                         New Phone Number
                       </label>
                       <input
-                        type="text"
+                        type="tel"
+                        inputMode="tel"
+                        enterKeyHint="send"
                         required
                         value={newPhone}
                         onChange={(e) => setNewPhone(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus-gold outline-none transition-surface"
-                        placeholder="+1 (555) 000-0000"
+                        placeholder="+91 98765 43210"
                       />
                     </div>
 
@@ -289,6 +309,8 @@ export default function ProfilePage() {
                       <input
                         id="otp"
                         type="text"
+                        inputMode="numeric"
+                        enterKeyHint="done"
                         required
                         maxLength={6}
                         value={otp}
