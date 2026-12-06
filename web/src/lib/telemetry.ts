@@ -57,10 +57,24 @@ export function rateWebVital(name: WebVitalMetricName, value: number): WebVitalR
   }
 }
 
+function getTelemetryApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    try {
+      const override = localStorage.getItem("lakzee_api_base_url");
+      if (override && /^https?:\/\//i.test(override.trim())) {
+        return override.trim().replace(/\/+$/, "");
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+  }
+  return API_BASE_URL.replace(/\/+$/, "");
+}
+
 function dispatchBeacon(payload: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
 
-  const endpoint = `${API_BASE_URL}/telemetry/client`;
+  const endpoint = `${getTelemetryApiBaseUrl()}/telemetry/client`;
   const serialized = JSON.stringify(payload);
 
   try {

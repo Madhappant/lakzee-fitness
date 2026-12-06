@@ -7,19 +7,159 @@ import {
 import { isNativeRuntime } from "@/utils/platform";
 import type { ApiResponse, UserSummary } from "./types";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.VITE_API_BASE_URL ||
-  "http://localhost:5000/api";
+export const RUNTIME_API_STORAGE_KEY = "lakzee_api_base_url";
+
+export function normalizeApiBaseUrl(rawUrl?: string | null): string {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return "";
+    }
+    let cleanPath = parsed.pathname.replace(/\/+$/, "");
+    if (cleanPath.endsWith("/api/health")) {
+      cleanPath = cleanPath.slice(0, -"/health".length);
+    } else if (cleanPath.endsWith("/health")) {
+      cleanPath = cleanPath.slice(0, -"/health".length);
+    }
+    if (!cleanPath.endsWith("/api")) {
+      cleanPath = `${cleanPath}/api`;
+    }
+    parsed.pathname = cleanPath;
+    parsed.search = "";
+    parsed.hash = "";
+    return parsed.toString().replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+}
+
+export const DEFAULT_API_URL =
+  normalizeApiBaseUrl(
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      process.env.VITE_API_BASE_URL
+  ) || "http://localhost:5000/api";
+
+export const API_URL = DEFAULT_API_URL;
 export const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
+
+export function getRuntimeApiOverride(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(RUNTIME_API_STORAGE_KEY);
+    if (!raw) return null;
+    const normalized = normalizeApiBaseUrl(raw);
+    return normalized || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setRuntimeApiUrl(rawUrl: string): string {
+  const normalized = normalizeApiBaseUrl(rawUrl);
+  if (!normalized) {
+    throw new Error(
+      "Enter a valid http:// or https:// backend URL (e.g. https://your-backend.onrender.com/api)."
+    );
+  }
+  if (typeof window !== "undefined") {
+    localStorage.setItem(RUNTIME_API_STORAGE_KEY, normalized);
+  }
+  return normalized;
+}
+
+export function clearRuntimeApiUrl(): void {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(RUNTIME_API_STORAGE_KEY);
+  }
+}
+
+export function getApiUrl(): string {
+  return getRuntimeApiOverride() || DEFAULT_API_URL;
+}
+
+export function getApiOrigin(): string {
+  return getApiUrl().replace(/\/api\/?$/, "");
+}
+
+export function isLocalhostApiUrl(url = getApiUrl()): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  } catch {
+    return false;
+  }
+}
+
+export class ApiNetworkError extends Error {
+  readonly targetUrl: string;
+  readonly isLocalhostTarget: boolean;
+
+  constructor(message: string, targetUrl: string) {
+    super(message);
+    this.name = "ApiNetworkError";
+    this.targetUrl = targetUrl;
+    this.isLocalhostTarget = isLocalhostApiUrl(targetUrl);
+  }
+}
+
+export async function testApiConnection(rawUrl: string): Promise<{
+  ok: boolean;
+  normalizedUrl: string;
+  message: string;
+}> {
+  const normalized = normalizeApiBaseUrl(rawUrl);
+  if (!normalized) {
+    return {
+      ok: false,
+      normalizedUrl: "",
+      message: "Enter a valid http:// or https:// backend URL.",
+    };
+  }
+
+  try {
+    const signal =
+      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+        ? AbortSignal.timeout(45_000)
+        : undefined;
+    const res = await fetch(`${normalized}/health`, {
+      method: "GET",
+      credentials: "omit",
+      signal,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        normalizedUrl: normalized,
+        message: `Server replied HTTP ${res.status}. Verify this URL points to your Lakzee backend.`,
+      };
+    }
+    const body = (await res.json().catch(() => null)) as { db?: string } | null;
+    return {
+      ok: true,
+      normalizedUrl: normalized,
+      message:
+        body?.db === "up"
+          ? "Connected to studio API & database."
+          : "Connected to studio API.",
+    };
+  } catch {
+    return {
+      ok: false,
+      normalizedUrl: normalized,
+      message: `Cannot reach ${normalized}/health. Check internet connection or server URL.`,
+    };
+  }
+}
 
 export const resolveMediaUrl = (path?: string | null): string => {
   if (!path) return "";
   if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("blob:")) {
     return path;
   }
-  return `${API_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
+  return `${getApiOrigin()}${path.startsWith("/") ? path : `/${path}`}`;
 };
 
 export const getAuthToken = (): string | null => {
@@ -108,7 +248,7 @@ export async function refreshSessionSingleFlight(): Promise<RefreshedSessionPayl
         requestBody = JSON.stringify({ refreshToken: storedRefreshToken });
       }
 
-      const res = await fetch(`${API_URL}/auth/refresh`, {
+      const res = await fetch(`${getApiUrl()}/auth/refresh`, {
         method: "POST",
         credentials: nativeMode ? "omit" : "include",
         headers: requestHeaders,
@@ -242,16 +382,33 @@ async function fetchWithAutoRefresh(
     }
   }
 
+  const activeApiUrl = getApiUrl();
   const url = path.startsWith("http")
     ? path
-    : `${API_URL}${path.startsWith("/") ? path : `/${path}`}`;
+    : `${activeApiUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  const nativeMode = isNativeRuntime();
+  const requestCredentials: RequestCredentials = nativeMode ? "omit" : "include";
 
-  let res = await fetch(url, {
-    ...rest,
-    credentials: "include",
-    headers: resolvedHeaders,
-    body: resolvedBody,
-  });
+  const performFetch = async (fetchHeaders: Headers): Promise<Response> => {
+    try {
+      return await fetch(url, {
+        ...rest,
+        credentials: requestCredentials,
+        headers: fetchHeaders,
+        body: resolvedBody,
+      });
+    } catch {
+      const origin = getApiOrigin();
+      const diagnostic =
+        nativeMode && isLocalhostApiUrl(activeApiUrl)
+          ? `Cannot reach server at ${activeApiUrl}. Open Server Connection below and enter your live HTTPS backend URL.`
+          : `Unable to reach server (${origin}). Check your internet connection or wait a moment if the backend is waking up.`;
+      addTelemetryBreadcrumb("api", `network_error ${path.split("?")[0]}`);
+      throw new ApiNetworkError(diagnostic, activeApiUrl);
+    }
+  };
+
+  let res = await performFetch(resolvedHeaders);
 
   const canAttemptRefresh =
     res.status === 401 &&
@@ -270,12 +427,7 @@ async function fetchWithAutoRefresh(
       ) {
         retryHeaders.set("Content-Type", "application/json");
       }
-      res = await fetch(url, {
-        ...rest,
-        credentials: "include",
-        headers: retryHeaders,
-        body: resolvedBody,
-      });
+      res = await performFetch(retryHeaders);
     }
   }
 

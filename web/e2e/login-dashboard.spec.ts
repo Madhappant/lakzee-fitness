@@ -74,4 +74,34 @@ test.describe('Authentication & Admin Dashboard E2E Flow', () => {
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('reveals Server Connection recovery panel on network failure and connects after saving valid API URL', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/login');
+    await page.evaluate(() => {
+      localStorage.setItem('lakzee_api_base_url', 'http://127.0.0.1:59999/api');
+    });
+    await page.reload();
+
+    await page.locator('#login-email').fill(E2E_ADMIN_EMAIL);
+    await page.locator('#login-password').fill(E2E_ADMIN_PASS);
+    await page.getByRole('button', { name: /Enter Studio/i }).click();
+
+    await expect(page.getByText(/Unable to reach server/i).first()).toBeVisible();
+    await expect(page.locator('#native-api-url')).toBeVisible();
+
+    await page.locator('#native-api-url').fill('http://127.0.0.1:5055');
+    await page.getByRole('button', { name: /Test & Connect/i }).click();
+    await expect(page.getByText(/Connected to studio API/i)).toBeVisible();
+
+    const storedUrl = await page.evaluate(() => localStorage.getItem('lakzee_api_base_url'));
+    expect(storedUrl).toBe('http://127.0.0.1:5055/api');
+
+    await page.getByRole('button', { name: /Enter Studio/i }).click();
+    await page.waitForURL('**/admin/dashboard');
+    await expect(page.getByRole('heading', { name: 'Admin Dashboard' })).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
 });

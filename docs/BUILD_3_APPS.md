@@ -79,7 +79,7 @@ Configure these under **GitHub Repository -> Settings -> Secrets and variables -
 
 | Name | Kind | Required? | Purpose |
 | :--- | :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_BASE_URL` | Variable (or Secret) | **Recommended** | Live backend API base URL (e.g., `https://lakzee-api.onrender.com/api`). |
+| `NEXT_PUBLIC_API_BASE_URL` | Variable (or Secret) | **Recommended** | Live backend API base URL (also accepts `NEXT_PUBLIC_API_URL`, `BACKEND_BASE_URL`, or `BACKEND_HEALTH_URL`; `/api` is auto-appended). Apps also support configuring Server URL directly on `/login`. |
 | `ANDROID_KEYSTORE_BASE64` | Secret | Optional | Base64-encoded `.jks` keystore (`base64 -w0 release.jks`). Without it, CI builds debug & unsigned APKs cleanly. |
 | `ANDROID_KEYSTORE_PASSWORD` | Secret | Optional | Keystore password. |
 | `ANDROID_KEY_ALIAS` | Secret | Optional | Key alias inside keystore. |

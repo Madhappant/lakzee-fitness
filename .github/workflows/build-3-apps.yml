@@ -21,8 +21,8 @@ concurrency:
 env:
   NODE_VERSION: "22"
   JAVA_VERSION: "21"
-  NEXT_PUBLIC_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || '' }}
-  NEXT_PUBLIC_API_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || '' }}
+  NEXT_PUBLIC_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || vars.BACKEND_BASE_URL || secrets.BACKEND_BASE_URL || vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL || '' }}
+  NEXT_PUBLIC_API_URL: ${{ github.event.inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || secrets.NEXT_PUBLIC_API_BASE_URL || vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || vars.BACKEND_BASE_URL || secrets.BACKEND_BASE_URL || vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL || '' }}
 
 jobs:
   build-android:

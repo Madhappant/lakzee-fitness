@@ -4,11 +4,31 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, Eye, EyeOff, Loader2, ArrowUpRight, ArrowLeft } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  Eye,
+  EyeOff,
+  Loader2,
+  ArrowUpRight,
+  ArrowLeft,
+  Server,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loginUser } from "@/lib/api/auth";
+import {
+  ApiNetworkError,
+  clearRuntimeApiUrl,
+  getApiUrl,
+  getRuntimeApiOverride,
+  isLocalhostApiUrl,
+  setRuntimeApiUrl,
+  testApiConnection,
+} from "@/lib/api/config";
 import { setSecureRefreshToken } from "@/lib/native/secure-storage";
-import { isNativeRuntime } from "@/utils/platform";
+import { isNativeRuntime, usePlatform } from "@/utils/platform";
 import { fetchDashboardStats } from "@/lib/api/dashboard";
 import { fetchMembers } from "@/lib/api/members";
 import { fetchMyProfile, fetchMyAttendance } from "@/lib/api/portal";
@@ -41,6 +61,26 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<"email" | "password" | null>(null);
+  const { isNative } = usePlatform();
+  const [activeServerUrl, setActiveServerUrl] = useState("");
+  const [serverInput, setServerInput] = useState("");
+  const [hasServerOverride, setHasServerOverride] = useState(false);
+  const [isServerPanelOpen, setIsServerPanelOpen] = useState(false);
+  const [networkErrorDetected, setNetworkErrorDetected] = useState(false);
+  const [testingServer, setTestingServer] = useState(false);
+  const [serverStatus, setServerStatus] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    const resolved = getApiUrl();
+    const override = getRuntimeApiOverride();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setActiveServerUrl(resolved);
+    setServerInput(override || (isLocalhostApiUrl(resolved) ? "" : resolved));
+    setHasServerOverride(Boolean(override));
+    if (isNative && isLocalhostApiUrl(resolved)) {
+      setIsServerPanelOpen(true);
+    }
+  }, [isNative]);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
@@ -129,6 +169,10 @@ export default function LoginPage() {
       }
     },
     onError: (error: Error) => {
+      if (error instanceof ApiNetworkError) {
+        setNetworkErrorDetected(true);
+        setIsServerPanelOpen(true);
+      }
       toast.error(error.message || "Sign in failed. Check your email and password.");
     },
   });
@@ -136,6 +180,48 @@ export default function LoginPage() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     mutation.mutate({ email, password });
+  };
+
+  const handleTestAndSaveServer = async () => {
+    setTestingServer(true);
+    setServerStatus(null);
+    const result = await testApiConnection(serverInput);
+    setTestingServer(false);
+
+    if (result.ok) {
+      const saved = setRuntimeApiUrl(result.normalizedUrl);
+      setActiveServerUrl(saved);
+      setServerInput(saved);
+      setHasServerOverride(true);
+      setNetworkErrorDetected(false);
+      setServerStatus({ ok: true, message: result.message });
+      toast.success("Server URL verified and saved.");
+    } else {
+      setServerStatus({ ok: false, message: result.message });
+    }
+  };
+
+  const handleSaveServerWithoutCheck = () => {
+    try {
+      const saved = setRuntimeApiUrl(serverInput);
+      setActiveServerUrl(saved);
+      setServerInput(saved);
+      setHasServerOverride(true);
+      setServerStatus({ ok: true, message: `Saved ${saved}. Ready to sign in.` });
+      toast.success("Server URL saved.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Invalid URL.";
+      setServerStatus({ ok: false, message });
+    }
+  };
+
+  const handleResetServer = () => {
+    clearRuntimeApiUrl();
+    const resolved = getApiUrl();
+    setActiveServerUrl(resolved);
+    setServerInput(isLocalhostApiUrl(resolved) ? "" : resolved);
+    setHasServerOverride(false);
+    setServerStatus(null);
   };
 
   const isEmailFloating = focusedField === "email" || email.length > 0;
@@ -557,6 +643,97 @@ export default function LoginPage() {
               </motion.button>
             </motion.div>
           </form>
+
+          {/* Native / Connection Fallback Server Settings */}
+          {(isNative || hasServerOverride || networkErrorDetected || isServerPanelOpen) && (
+            <div className="mt-6 rounded-2xl border border-[#F5F5F7]/12 bg-[#0A0A0C]/55 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsServerPanelOpen((prev) => !prev)}
+                  className="flex items-center gap-2 text-xs font-medium text-[#F5F5F7]/80 hover:text-[#F2C14E] transition-colors focus-gold rounded"
+                >
+                  <Server className="w-3.5 h-3.5 text-[#DBA12C] shrink-0" aria-hidden="true" />
+                  <span className="truncate max-w-[230px]">
+                    {isLocalhostApiUrl(activeServerUrl) && isNative
+                      ? "Server: localhost (Configure URL)"
+                      : `Server: ${activeServerUrl.replace(/^https?:\/\//, "").replace(/\/api$/, "")}`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsServerPanelOpen((prev) => !prev)}
+                  className="text-[11px] font-mono-metric uppercase tracking-wider text-[#F2C14E] hover:underline focus-gold rounded px-1"
+                >
+                  {isServerPanelOpen ? "Hide" : "Configure"}
+                </button>
+              </div>
+
+              {isServerPanelOpen && (
+                <div className="space-y-2.5 pt-1 border-t border-[#F5F5F7]/10">
+                  <label
+                    htmlFor="native-api-url"
+                    className="block text-[11px] text-[#F5F5F7]/70"
+                  >
+                    Live Backend API URL (e.g. <code className="text-[#F2C14E]">https://your-api.onrender.com/api</code>)
+                  </label>
+                  <input
+                    id="native-api-url"
+                    type="url"
+                    value={serverInput}
+                    onChange={(e) => setServerInput(e.target.value)}
+                    placeholder="https://lakzee-backend.onrender.com/api"
+                    className="h-11 w-full rounded-xl border border-[#F5F5F7]/16 bg-[#0A0A0C]/80 px-3 text-xs font-mono-metric text-[#F5F5F7] placeholder:text-[#F5F5F7]/35 focus-gold outline-none transition-surface"
+                  />
+
+                  {serverStatus && (
+                    <div
+                      className={`flex items-start gap-2 rounded-lg px-2.5 py-2 text-[11px] ${
+                        serverStatus.ok
+                          ? "bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/30"
+                          : "bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30"
+                      }`}
+                    >
+                      {serverStatus.ok ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      )}
+                      <span>{serverStatus.message}</span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={testingServer || !serverInput.trim()}
+                      onClick={handleTestAndSaveServer}
+                      className="touch-target px-3.5 h-10 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold text-xs transition-surface disabled:opacity-50 focus-gold"
+                    >
+                      {testingServer ? "Connecting..." : "Test & Connect"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={testingServer || !serverInput.trim()}
+                      onClick={handleSaveServerWithoutCheck}
+                      className="touch-target px-3 h-10 rounded-xl border border-[#F5F5F7]/15 text-[#F5F5F7]/85 hover:text-[#F5F5F7] text-xs font-semibold transition-surface disabled:opacity-50 focus-gold"
+                    >
+                      Save URL
+                    </button>
+                    {hasServerOverride && (
+                      <button
+                        type="button"
+                        onClick={handleResetServer}
+                        className="touch-target px-2.5 h-10 text-[11px] text-[#F5F5F7]/60 hover:text-[#F5F5F7] underline focus-gold"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Footer Back Navigation */}
           <motion.div

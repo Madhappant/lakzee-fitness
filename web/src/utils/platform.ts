@@ -8,13 +8,19 @@ export type RuntimePlatform = "web" | "android" | "ios" | "windows";
 
 function detectTauriWindows(): boolean {
   if (typeof window === "undefined") return false;
+  let runningInTauri = false;
   try {
-    if (!isTauri()) return false;
+    runningInTauri = Boolean(isTauri());
   } catch {
-    if (!("__TAURI_INTERNALS__" in window) && !("__TAURI__" in window)) {
-      return false;
-    }
+    runningInTauri = false;
   }
+  if (!runningInTauri) {
+    runningInTauri =
+      "__TAURI_INTERNALS__" in window ||
+      "__TAURI__" in window ||
+      window.location?.hostname === "tauri.localhost";
+  }
+  if (!runningInTauri) return false;
   const ua = typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "";
   return /win/i.test(ua);
 }
