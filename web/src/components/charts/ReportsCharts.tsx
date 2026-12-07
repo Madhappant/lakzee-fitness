@@ -2,36 +2,53 @@
 "use client";
 
 import { useState } from "react";
+import { useTheme } from "next-themes";
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Maximize2 } from "lucide-react";
 import { EntireDailyRevenueModal } from "@/components/reports/EntireDailyRevenueModal";
 
-const COLORS = ['#DBA12C', '#F2C14E', '#F5F5F7', 'rgba(245, 245, 247, 0.45)'];
+const DARK_COLORS = ['#DBA12C', '#F2C14E', '#F5F5F7', 'rgba(245, 245, 247, 0.45)'];
+const LIGHT_COLORS = ['#946308', '#DBA12C', '#18181B', '#52525B'];
 
-const getGenderColor = (name: string, index: number) => {
-  if (name === 'Male') return '#DBA12C';
-  if (name === 'Female') return '#F5F5F7';
-  return COLORS[index % COLORS.length];
+const getGenderColor = (name: string, index: number, isLight: boolean) => {
+  const palette = isLight ? LIGHT_COLORS : DARK_COLORS;
+  if (name === 'Male') return isLight ? '#946308' : '#DBA12C';
+  if (name === 'Female') return isLight ? '#18181B' : '#F5F5F7';
+  return palette[index % palette.length];
 };
 
-const getPaymentColor = (name: string, index: number) => {
+const getPaymentColor = (name: string, index: number, isLight: boolean) => {
+  const palette = isLight ? LIGHT_COLORS : DARK_COLORS;
   const upper = name?.toUpperCase();
-  if (upper === 'CASH') return '#F5F5F7';
-  if (upper === 'UPI') return '#DBA12C';
-  if (upper === 'CARD') return '#F2C14E';
-  return COLORS[index % COLORS.length];
+  if (upper === 'CASH') return isLight ? '#18181B' : '#F5F5F7';
+  if (upper === 'UPI') return isLight ? '#946308' : '#DBA12C';
+  if (upper === 'CARD') return isLight ? '#B47A0C' : '#F2C14E';
+  return palette[index % palette.length];
 };
 
-const GLASS_TOOLTIP_STYLE = {
-  backgroundColor: 'rgba(18, 18, 22, 0.88)',
-  backdropFilter: 'blur(16px)',
-  borderColor: 'rgba(245, 245, 247, 0.16)',
-  borderRadius: '14px',
-  color: '#F5F5F7',
-};
+const getTooltipStyle = (isLight: boolean) =>
+  isLight
+    ? {
+        backgroundColor: 'rgba(255, 255, 255, 0.96)',
+        backdropFilter: 'blur(16px)',
+        borderColor: 'rgba(10, 10, 12, 0.14)',
+        borderRadius: '14px',
+        color: '#0A0A0C',
+      }
+    : {
+        backgroundColor: 'rgba(18, 18, 22, 0.88)',
+        backdropFilter: 'blur(16px)',
+        borderColor: 'rgba(245, 245, 247, 0.16)',
+        borderRadius: '14px',
+        color: '#F5F5F7',
+      };
 
 export default function ReportsCharts({ stats }: { stats: Record<string, any> }) {
   const [isEntireRevenueModalOpen, setIsEntireRevenueModalOpen] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
+  const tooltipStyle = getTooltipStyle(isLight);
+  const accentLabelColor = isLight ? '#8F5E06' : '#F2C14E';
 
   return (
     <>
@@ -54,10 +71,10 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
                 e.stopPropagation();
                 setIsEntireRevenueModalOpen(true);
               }} 
-              className="flex items-center gap-1.5 text-xs text-[#F2C14E] bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 px-3 py-1.5 rounded-xl border border-[#DBA12C]/30 transition-surface cursor-pointer shrink-0 focus-gold"
+              className="touch-target flex items-center gap-1.5 text-xs text-[color:var(--brand-accent-text)] bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 px-3.5 rounded-xl border border-[#DBA12C]/35 transition-surface cursor-pointer shrink-0 focus-gold font-semibold"
               title="View entire revenue earliest to latest"
             >
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Entire Timeline</span>
             </button>
           </div>
@@ -74,10 +91,10 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
               <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis width={56} stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `₹${value}`} />
               <Tooltip 
-                contentStyle={GLASS_TOOLTIP_STYLE}
-                itemStyle={{ color: '#F2C14E', fontWeight: 700 }}
+                contentStyle={tooltipStyle}
+                itemStyle={{ color: accentLabelColor, fontWeight: 700 }}
               />
-              <Area type="monotone" dataKey="revenue" stroke="#DBA12C" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+              <Area type="monotone" dataKey="revenue" stroke={isLight ? '#946308' : '#DBA12C'} strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -93,11 +110,11 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
               <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis width={42} stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip 
-                contentStyle={GLASS_TOOLTIP_STYLE}
-                itemStyle={{ color: '#F2C14E', fontWeight: 700 }}
-                cursor={{ fill: 'rgba(245, 245, 247, 0.05)' }}
+                contentStyle={tooltipStyle}
+                itemStyle={{ color: accentLabelColor, fontWeight: 700 }}
+                cursor={{ fill: isLight ? 'rgba(10, 10, 12, 0.05)' : 'rgba(245, 245, 247, 0.05)' }}
               />
-              <Bar dataKey="visits" fill="#DBA12C" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="visits" fill={isLight ? '#946308' : '#DBA12C'} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -121,10 +138,10 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
                   stroke="none"
                 >
                   {stats.paymentMix.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={getPaymentColor(entry.name, index)} />
+                    <Cell key={`cell-${index}`} fill={getPaymentColor(entry.name, index, isLight)} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={GLASS_TOOLTIP_STYLE} itemStyle={{ color: '#F5F5F7', fontWeight: 600 }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: isLight ? '#0A0A0C' : '#F5F5F7', fontWeight: 600 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -138,7 +155,7 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className="w-3 h-3 rounded-full shrink-0"
-                    style={{ backgroundColor: getPaymentColor(item.name, i) }}
+                    style={{ backgroundColor: getPaymentColor(item.name, i, isLight) }}
                   />
                   <span className="text-muted-foreground truncate">{item.name}</span>
                 </div>
@@ -169,10 +186,10 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
                   stroke="none"
                 >
                   {stats.genderMix.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={getGenderColor(entry.name, index)} />
+                    <Cell key={`cell-${index}`} fill={getGenderColor(entry.name, index, isLight)} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={GLASS_TOOLTIP_STYLE} itemStyle={{ color: '#F5F5F7', fontWeight: 600 }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: isLight ? '#0A0A0C' : '#F5F5F7', fontWeight: 600 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -185,7 +202,7 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className="w-3 h-3 rounded-full shrink-0"
-                    style={{ backgroundColor: getGenderColor(item.name, i) }}
+                    style={{ backgroundColor: getGenderColor(item.name, i, isLight) }}
                   />
                   <span className="text-muted-foreground truncate">{item.name}</span>
                 </div>

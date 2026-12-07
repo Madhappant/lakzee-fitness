@@ -380,7 +380,7 @@ export default function StorePosPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Product Grid */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col gap-3">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -388,7 +388,7 @@ export default function StorePosPage() {
                   aria-label="Search store products"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search product name or SKU..."
+                  placeholder="Search products or SKU..."
                   className="w-full rounded-xl border border-border bg-background pl-10 pr-4 py-2.5 text-sm outline-none focus-gold"
                 />
               </div>
@@ -398,7 +398,7 @@ export default function StorePosPage() {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-surface focus-gold ${
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-surface focus-gold ${
                       selectedCategory === cat
                         ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[#F2C14E]"
                         : "border-border bg-foreground/[0.03] text-muted-foreground hover:text-foreground"
@@ -495,7 +495,7 @@ export default function StorePosPage() {
                   <button
                     type="button"
                     onClick={() => setLastReceipt(null)}
-                    className="text-xs text-muted-foreground hover:text-foreground px-2 py-1"
+                    className="touch-target text-xs text-muted-foreground hover:text-foreground px-2.5 rounded-lg focus-gold"
                   >
                     Dismiss
                   </button>
@@ -573,9 +573,9 @@ export default function StorePosPage() {
                           type="button"
                           aria-label={`Decrease quantity of ${product.name}`}
                           onClick={() => updateCartQty(product.id, -1)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border border-border hover:bg-muted focus-gold"
+                          className="touch-target sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg border border-border hover:bg-muted focus-gold"
                         >
-                          <Minus className="w-3.5 h-3.5" />
+                          <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <span className="w-6 text-center text-xs font-mono-metric font-bold">
                           {qty}
@@ -585,17 +585,17 @@ export default function StorePosPage() {
                           aria-label={`Increase quantity of ${product.name}`}
                           disabled={qty >= product.stockQty}
                           onClick={() => updateCartQty(product.id, 1)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 focus-gold"
+                          className="touch-target sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 focus-gold"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           aria-label={`Remove ${product.name} from cart`}
                           onClick={() => removeFromCart(product.id)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-[#EF4444] focus-gold"
+                          className="touch-target sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg text-muted-foreground hover:text-[#EF4444] focus-gold"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -670,7 +670,7 @@ export default function StorePosPage() {
                           key={method}
                           type="button"
                           onClick={() => setPaymentMethod(method)}
-                          className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-surface focus-gold ${
+                          className={`min-h-[44px] rounded-xl text-[11px] font-bold border transition-surface focus-gold ${
                             paymentMethod === method
                               ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[#F2C14E]"
                               : "border-border bg-foreground/[0.03] text-muted-foreground hover:text-foreground"

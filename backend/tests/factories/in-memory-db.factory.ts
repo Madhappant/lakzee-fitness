@@ -1378,8 +1378,102 @@ export class InMemoryPrismaDatabase {
         },
       },
 
-      dietPlan: { deleteMany: async () => ({ count: 0 }) },
-      workoutRoutine: { deleteMany: async () => ({ count: 0 }) },
+      dietPlan: {
+        findFirst: async ({ where, orderBy }: any = {}) => {
+          let rows = db.dietPlans.filter((d) => {
+            if (where?.memberId !== undefined && d.memberId !== where.memberId) return false;
+            if (where?.isActive !== undefined && d.isActive !== where.isActive) return false;
+            return true;
+          });
+          if (orderBy?.createdAt === 'desc') {
+            rows = [...rows].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          }
+          return rows[0] ? { ...rows[0] } : null;
+        },
+        updateMany: async ({ where, data }: any = {}) => {
+          let count = 0;
+          for (const d of db.dietPlans) {
+            if (where?.memberId !== undefined && d.memberId !== where.memberId) continue;
+            if (where?.isActive !== undefined && d.isActive !== where.isActive) continue;
+            Object.assign(d, data, { updatedAt: new Date() });
+            count++;
+          }
+          return { count };
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `dp-${crypto.randomUUID().slice(0, 8)}`,
+            memberId: data.memberId,
+            assignedBy: data.assignedBy ?? null,
+            title: data.title ?? 'Personalized Diet Plan',
+            notes: data.notes ?? null,
+            mealsData: data.mealsData,
+            isActive: data.isActive ?? true,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.dietPlans.push(rec);
+          return { ...rec };
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.dietPlans.length;
+          if (where?.memberId) {
+            db.dietPlans = db.dietPlans.filter((d) => d.memberId !== where.memberId);
+          } else {
+            db.dietPlans = [];
+          }
+          return { count: before - db.dietPlans.length };
+        },
+      },
+      workoutRoutine: {
+        findFirst: async ({ where, orderBy }: any = {}) => {
+          let rows = db.workoutRoutines.filter((w) => {
+            if (where?.memberId !== undefined && w.memberId !== where.memberId) return false;
+            if (where?.isActive !== undefined && w.isActive !== where.isActive) return false;
+            return true;
+          });
+          if (orderBy?.createdAt === 'desc') {
+            rows = [...rows].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          }
+          return rows[0] ? { ...rows[0] } : null;
+        },
+        updateMany: async ({ where, data }: any = {}) => {
+          let count = 0;
+          for (const w of db.workoutRoutines) {
+            if (where?.memberId !== undefined && w.memberId !== where.memberId) continue;
+            if (where?.isActive !== undefined && w.isActive !== where.isActive) continue;
+            Object.assign(w, data, { updatedAt: new Date() });
+            count++;
+          }
+          return { count };
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: data.id ?? `wr-${crypto.randomUUID().slice(0, 8)}`,
+            memberId: data.memberId,
+            assignedBy: data.assignedBy ?? null,
+            title: data.title ?? 'Personalized Workout Routine',
+            notes: data.notes ?? null,
+            exercisesData: data.exercisesData,
+            isActive: data.isActive ?? true,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.workoutRoutines.push(rec);
+          return { ...rec };
+        },
+        deleteMany: async ({ where }: any = {}) => {
+          const before = db.workoutRoutines.length;
+          if (where?.memberId) {
+            db.workoutRoutines = db.workoutRoutines.filter((w) => w.memberId !== where.memberId);
+          } else {
+            db.workoutRoutines = [];
+          }
+          return { count: before - db.workoutRoutines.length };
+        },
+      },
       announcement: {
         findMany: async (args: any = {}) =>
           db.announcements.filter((a) => matchesBranchWhere(a.branchId, args?.where)),

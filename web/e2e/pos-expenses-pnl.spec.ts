@@ -93,7 +93,7 @@ test.describe('Store / POS, Expenses Tracker & Net Monthly Profit Analytics', ()
     // Whey stock dropped from 4 -> 2, triggering Yellow "Low: 2 left" alert badge
     await expect(wheyCard).toContainText('Low: 2 left');
     const lowStockBadge = wheyCard.locator('span', { hasText: 'Low: 2 left' });
-    await expect(lowStockBadge).toHaveClass(/text-\[#FACC15\]/);
+    await expect(lowStockBadge).toHaveCSS('color', 'rgb(250, 204, 21)');
 
     // Verify Sales History tab displays completed bill
     await page.getByRole('button', { name: /Sales History/i }).click();

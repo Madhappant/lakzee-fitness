@@ -212,7 +212,7 @@ export default function DashboardOverview() {
         initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: SUBTLE_EASE }}
-        className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-border"
+        className="flex flex-col xl:flex-row xl:items-end justify-between gap-5 pb-6 border-b border-border"
       >
         <div className="space-y-1.5">
           <p className="font-mono-metric text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -226,7 +226,7 @@ export default function DashboardOverview() {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-wrap items-stretch sm:items-center gap-3">
           <Link
             href="/admin/attendance"
             className="touch-target gap-2 px-5 rounded-xl border border-border bg-secondary/40 text-foreground hover:border-[#DBA12C]/50 hover:bg-secondary font-semibold text-sm transition-colors duration-200 focus-gold w-full sm:w-auto"

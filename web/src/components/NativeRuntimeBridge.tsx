@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { App } from "@capacitor/app";
 import { Network } from "@capacitor/network";
 import { SplashScreen } from "@capacitor/splash-screen";
@@ -18,8 +19,25 @@ const ROOT_EXIT_ROUTES = new Set(["/", "/login", "/admin/dashboard", "/member/da
 export function NativeRuntimeBridge() {
   const router = useRouter();
   const pathname = usePathname();
+  const { resolvedTheme } = useTheme();
   const pathnameRef = useRef(pathname);
   const wasOfflineRef = useRef(false);
+
+  useEffect(() => {
+    const isMobileNative = isAndroidRuntime() || isIOSRuntime();
+    if (!isMobileNative || !resolvedTheme) return;
+    const isLight = resolvedTheme === "light";
+    void (async () => {
+      try {
+        await StatusBar.setStyle({ style: isLight ? Style.Light : Style.Dark });
+        if (isAndroidRuntime()) {
+          await StatusBar.setBackgroundColor({ color: isLight ? "#F5F5F7" : "#0A0A0C" });
+        }
+      } catch {
+        // Ignore status bar style updates in unsupported WebViews
+      }
+    })();
+  }, [resolvedTheme]);
 
   useEffect(() => {
     pathnameRef.current = pathname;

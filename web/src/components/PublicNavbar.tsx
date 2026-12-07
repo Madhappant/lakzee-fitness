@@ -41,14 +41,14 @@ export function PublicNavbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1 text-sm font-medium">
+          <div className="hidden lg:flex items-center gap-1 text-sm font-medium">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`px-3.5 py-2 rounded-lg transition-colors focus-gold ${
+                  className={`min-h-[44px] inline-flex items-center px-3.5 rounded-lg transition-colors focus-gold ${
                     isActive
                       ? "text-brand-gold font-semibold bg-brand-gold/10"
                       : "text-muted-foreground hover:text-foreground"
@@ -61,7 +61,7 @@ export function PublicNavbar() {
           </div>
 
           {/* Actions */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             <ThemeToggle />
             <Link
               href="/login"
@@ -77,10 +77,11 @@ export function PublicNavbar() {
             </Link>
           </div>
 
-          {/* Mobile Menu Trigger */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* Mobile & Tablet Menu Trigger */}
+          <div className="flex lg:hidden items-center gap-2">
             <ThemeToggle />
             <button
+              type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
               className="touch-target rounded-lg border border-border text-foreground hover:bg-muted/50 transition-colors focus-gold"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -96,9 +97,9 @@ export function PublicNavbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-b border-border apple-glass-elevated border-x-0 rounded-none px-4 pt-3 pb-6 safe-bottom space-y-1">
+        <div className="lg:hidden border-b border-border apple-glass-elevated border-x-0 rounded-none px-4 pt-3 pb-6 safe-bottom space-y-1">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (

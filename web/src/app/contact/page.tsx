@@ -72,7 +72,7 @@ export default function ContactPage() {
                     <div className="space-y-2">
                       <div>
                         <p className="font-semibold text-foreground">Phone and WhatsApp</p>
-                        <a href="tel:+918072360246" className="text-brand-gold hover:underline font-medium focus-gold rounded">
+                        <a href="tel:+918072360246" className="min-h-[44px] min-w-[44px] inline-flex items-center px-1 -mx-1 text-brand-gold hover:underline font-medium focus-gold rounded">
                           +91 80723 60246
                         </a>
                       </div>
@@ -80,7 +80,7 @@ export default function ContactPage() {
                         href="https://wa.me/918072360246?text=Hi%20Lakzee%20Fitness%20Team%2C%20I%20would%20like%20to%20enquire%20about%20joining%20the%20gym."
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#22C55E]/35 bg-[#22C55E]/[0.12] px-3 py-1.5 text-xs font-bold text-[#22C55E] hover:bg-[#22C55E]/20 transition-colors focus-gold"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--sem-success-border)] bg-[color:var(--sem-success-bg)] px-3.5 py-2 text-xs font-bold text-[color:var(--sem-success-text)] hover:opacity-90 transition-surface focus-gold"
                       >
                         <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                         Chat on WhatsApp (+91 80723 60246)
@@ -92,7 +92,7 @@ export default function ContactPage() {
                     <Mail className="w-5 h-5 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <p className="font-semibold text-foreground">Email</p>
-                      <a href="mailto:support@lakzeefitness.com" className="text-brand-gold hover:underline font-medium focus-gold rounded">
+                      <a href="mailto:support@lakzeefitness.com" className="min-h-[44px] min-w-[44px] inline-flex items-center px-1 -mx-1 text-brand-gold hover:underline font-medium focus-gold rounded">
                         support@lakzeefitness.com
                       </a>
                     </div>

@@ -201,7 +201,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
                   className={`flex items-center gap-3 px-4 min-h-[44px] rounded-xl transition-surface text-sm focus-gold ${
                     isActive 
                       ? "bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] font-bold gold-glow-sm" 
-                      : "text-muted-foreground hover:text-foreground hover:bg-white/5 active:scale-[0.98]"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80 active:scale-[0.98]"
                   }`}
                 >
                   <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -280,7 +280,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
                 onTouchStart={() => handlePrefetch(tab.href)}
                 className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-surface active:scale-[0.96] focus-gold ${
                   isActive
-                    ? "text-[#F2C14E] bg-[#DBA12C]/12"
+                    ? "text-[color:var(--brand-accent-text)] bg-[#DBA12C]/14"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

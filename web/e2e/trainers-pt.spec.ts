@@ -84,9 +84,9 @@ test.describe('Trainer Management, PT Session Tracking & Monthly Commission Engi
     }
 
     await expect(clientsList).toContainText('3 left');
-    // Assert Yellow (#FACC15) warning text class is applied on 3 remaining badge
+    // Assert Yellow (#FACC15) warning ink is rendered on 3 remaining badge
     const lowBadge = clientsList.locator('span', { hasText: '3 left' }).first();
-    await expect(lowBadge).toHaveClass(/text-\[#FACC15\]/);
+    await expect(lowBadge).toHaveCSS('color', 'rgb(250, 204, 21)');
 
     // Check Session History Tab shows logged sessions
     await drawer.getByRole('tab', { name: /Session History/i }).click();
@@ -99,12 +99,12 @@ test.describe('Trainer Management, PT Session Tracking & Monthly Commission Engi
     await expect(commTab).toContainText('3,400');
     await expect(drawer.getByTestId('trainer-total-payable')).toContainText('18,400');
     await expect(drawer.getByTestId('trainer-payout-status-badge')).toContainText('PENDING');
-    await expect(drawer.getByTestId('trainer-payout-status-badge')).toHaveClass(/text-\[#EF4444\]/);
+    await expect(drawer.getByTestId('trainer-payout-status-badge')).toHaveCSS('color', 'rgb(239, 68, 68)');
 
     // Mark as Paid -> Status turns Green PAID and Pending KPI clears to ₹0
     await drawer.getByRole('button', { name: /Mark as Paid/i }).click();
     await expect(drawer.getByTestId('trainer-payout-status-badge')).toContainText('PAID');
-    await expect(drawer.getByTestId('trainer-payout-status-badge')).toHaveClass(/text-\[#22C55E\]/);
+    await expect(drawer.getByTestId('trainer-payout-status-badge')).toHaveCSS('color', 'rgb(34, 197, 94)');
 
     await drawer.getByRole('button', { name: /Close trainer details drawer/i }).click();
     await expect(page.getByTestId('kpi-pending-commissions')).toContainText('₹0');

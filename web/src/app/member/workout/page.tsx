@@ -213,12 +213,29 @@ export default function MemberWorkoutPage() {
     );
   }
 
+  const switcher = (
+    <div className="glass-panel p-1.5 rounded-2xl border border-border grid grid-cols-2 gap-1.5 max-w-md">
+      <span className="min-h-[44px] rounded-xl bg-secondary border border-border/80 text-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2">
+        <Dumbbell className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+        Workout Plan
+      </span>
+      <Link
+        href="/member/diet"
+        className="min-h-[44px] rounded-xl text-muted-foreground hover:text-foreground active:scale-[0.98] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-surface focus-gold"
+      >
+        <Utensils className="w-4 h-4" aria-hidden="true" />
+        Diet Chart
+      </Link>
+    </div>
+  );
+
   if (isError || !routine) {
     return (
-      <div className="max-w-4xl mx-auto space-y-8 pb-12">
-        <h1 className="text-3xl font-bold mb-2">My Workout Routine</h1>
-        <div className="glass-panel p-12 text-center border-t-4 border-brand-gold rounded-3xl">
-          <Dumbbell className="w-16 h-16 text-white/20 mx-auto mb-4" />
+      <div className="max-w-4xl mx-auto space-y-6 pb-12">
+        {switcher}
+        <h1 className="font-display text-3xl font-bold mb-2">My Workout Routine</h1>
+        <div className="glass-panel p-10 sm:p-12 text-center border border-[#DBA12C]/35 rounded-3xl overflow-hidden">
+          <Dumbbell className="w-16 h-16 text-muted-foreground/40 mx-auto mb-4" aria-hidden="true" />
           <h2 className="text-xl font-bold text-foreground mb-2">No Active Workout Routine</h2>
           <p className="text-muted-foreground max-w-md mx-auto">
             You do not have an active workout routine assigned. Your trainer or admin will prescribe a personalized routine for you.
@@ -249,19 +266,7 @@ export default function MemberWorkoutPage() {
       <GymToolsModal isOpen={isToolsOpen} onClose={() => setIsToolsOpen(false)} />
 
       {/* Segmented Workout Plan / Diet Chart Switcher */}
-      <div className="glass-panel p-1.5 rounded-2xl border border-border grid grid-cols-2 gap-1.5 max-w-md">
-        <span className="min-h-[44px] rounded-xl bg-secondary border border-border/80 text-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2">
-          <Dumbbell className="w-4 h-4 text-[#F2C14E]" aria-hidden="true" />
-          Workout Plan
-        </span>
-        <Link
-          href="/member/diet"
-          className="min-h-[44px] rounded-xl text-muted-foreground hover:text-foreground active:scale-[0.98] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-surface focus-gold"
-        >
-          <Utensils className="w-4 h-4" aria-hidden="true" />
-          Diet Chart
-        </Link>
-      </div>
+      {switcher}
 
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

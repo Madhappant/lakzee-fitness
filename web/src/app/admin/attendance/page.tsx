@@ -275,13 +275,13 @@ export default function AttendancePage() {
         <div className="flex items-center gap-3">
           <div className="apple-glass rounded-xl px-4 py-2 text-xs">
             <span className="text-muted-foreground">Active on Floor: </span>
-            <span className="font-mono-metric font-bold text-[#22C55E]">
+            <span className="font-mono-metric font-bold text-[color:var(--sem-success-text)]">
               {activeInsideCount}
             </span>
           </div>
           <div className="apple-glass rounded-xl px-4 py-2 text-xs">
             <span className="text-muted-foreground">Today: </span>
-            <span data-testid="attendance-today-count" className="font-mono-metric font-bold text-[#F2C14E]">
+            <span data-testid="attendance-today-count" className="font-mono-metric font-bold text-[color:var(--brand-accent-text)]">
               {logs.length}
             </span>
           </div>
@@ -289,19 +289,19 @@ export default function AttendancePage() {
       </div>
 
       {/* Quick Check-in & Check-out Modules */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 sm:gap-8">
         {/* Check-In Panel */}
-        <div className="apple-glass rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div className="apple-glass rounded-2xl p-5 sm:p-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
             <LogIn className="w-40 h-40 text-brand-gold" />
           </div>
 
-          <div className="flex items-center justify-between relative z-10 mb-6 gap-3">
+          <div className="flex flex-wrap items-center justify-between relative z-10 mb-6 gap-3">
             <h2 className="text-xl font-bold text-brand-gold font-display">Check-in Scanner</h2>
             <button
               type="button"
               onClick={() => toggleScanner("IN")}
-              className="min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl bg-muted/50 border border-border hover:bg-muted transition-colors text-sm font-medium focus-gold"
+              className="touch-target flex items-center gap-2 px-4 rounded-xl bg-muted/50 border border-border hover:bg-muted transition-colors text-sm font-medium focus-gold shrink-0"
             >
               {activeScanner === "IN" ? (
                 <>
@@ -374,17 +374,17 @@ export default function AttendancePage() {
         </div>
 
         {/* Check-Out Panel */}
-        <div className="apple-glass rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div className="apple-glass rounded-2xl p-5 sm:p-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
             <LogOut className="w-40 h-40 text-foreground" />
           </div>
 
-          <div className="flex items-center justify-between relative z-10 mb-6 gap-3">
+          <div className="flex flex-wrap items-center justify-between relative z-10 mb-6 gap-3">
             <h2 className="text-xl font-bold text-foreground font-display">Check-out Scanner</h2>
             <button
               type="button"
               onClick={() => toggleScanner("OUT")}
-              className="min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl bg-muted/50 border border-border hover:bg-muted transition-colors text-sm font-medium focus-gold"
+              className="touch-target flex items-center gap-2 px-4 rounded-xl bg-muted/50 border border-border hover:bg-muted transition-colors text-sm font-medium focus-gold shrink-0"
             >
               {activeScanner === "OUT" ? (
                 <>
@@ -436,7 +436,7 @@ export default function AttendancePage() {
             <button
               type="submit"
               disabled={checkoutMut.isPending}
-              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#F5F5F7] hover:bg-white font-bold transition-surface shadow-lg disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
+              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#F5F5F7] hover:bg-white border border-border font-bold transition-surface shadow-sm disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
             >
               {checkoutMut.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />

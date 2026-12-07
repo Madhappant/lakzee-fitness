@@ -509,9 +509,9 @@ function PaymentsPageContent() {
           </div>
 
           <div className="glass-panel overflow-hidden border border-border">
-            <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
+            <div className="xl:overflow-x-auto custom-scrollbar">
+              <table className="block xl:table w-full text-left text-sm">
+                <thead className="hidden xl:table-header-group bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4 font-medium">Invoice No.</th>
                     <th className="px-6 py-4 font-medium">Member</th>
@@ -522,17 +522,17 @@ function PaymentsPageContent() {
                     <th className="px-6 py-4 font-medium text-right">Actions / Receipt</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="flex flex-col gap-3 p-3 xl:p-0 xl:table-row-group xl:divide-y xl:divide-border">
                   {loadingOnline && (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center">
+                    <tr className="block xl:table-row">
+                      <td colSpan={7} className="block xl:table-cell px-6 py-12 text-center">
                         <Loader2 className="w-7 h-7 animate-spin text-[#DBA12C] mx-auto" />
                       </td>
                     </tr>
                   )}
                   {!loadingOnline && filteredOnlineTransactions.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <tr className="block xl:table-row">
+                      <td colSpan={7} className="block xl:table-cell px-6 py-12 text-center text-muted-foreground">
                         No payment transactions match your current filter.
                       </td>
                     </tr>
@@ -542,11 +542,14 @@ function PaymentsPageContent() {
                     const isAwaitingUtr = pay.status === "PENDING_VERIFICATION";
                     const refValue = pay.utrNumber || pay.razorpayPaymentId || pay.razorpayOrderId || pay.transactionId;
                     return (
-                      <tr key={pay.id} className="hover:bg-muted/40 transition-colors">
-                        <td className="px-6 py-4 font-mono-metric text-xs font-bold text-[#F2C14E]">
+                      <tr
+                        key={pay.id}
+                        className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 xl:table-row xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 hover:bg-muted/40 transition-colors"
+                      >
+                        <td className="xl:px-6 xl:py-4 font-mono-metric text-xs font-bold text-[#F2C14E]">
                           {pay.invoiceNumber || (isAwaitingUtr ? "AWAITING" : "PENDING")}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="xl:px-6 xl:py-4">
                           <p className="font-semibold text-foreground">
                             {pay.member?.user?.firstName} {pay.member?.user?.lastName}
                           </p>
@@ -554,7 +557,7 @@ function PaymentsPageContent() {
                             #{pay.member?.memberId || "N/A"}
                           </p>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="xl:px-6 xl:py-4">
                           <p className="font-medium text-foreground">{pay.plan?.name || "Membership"}</p>
                           {pay.newExpiryDate && (
                             <p className="font-mono-metric text-xs text-muted-foreground mt-0.5">
@@ -565,7 +568,7 @@ function PaymentsPageContent() {
                             <p className="text-[11px] text-[#EF4444] mt-0.5">{pay.rejectionReason}</p>
                           )}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="xl:px-6 xl:py-4">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono-metric text-xs font-bold uppercase text-foreground">
                               {pay.method}
@@ -588,17 +591,17 @@ function PaymentsPageContent() {
                                   toast.success(`Copied ref: ${refValue}`);
                                 }}
                                 aria-label={`Copy reference ${refValue}`}
-                                className="text-muted-foreground hover:text-[#F2C14E]"
+                                className="touch-target text-muted-foreground hover:text-[#F2C14E] rounded-lg"
                               >
-                                <Copy className="w-3 h-3" aria-hidden="true" />
+                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
                             )}
                           </div>
                         </td>
-                        <td className={`px-6 py-4 font-mono-metric font-bold ${isSettled ? "text-[#22C55E]" : isAwaitingUtr ? "text-[#FACC15]" : "text-[#EF4444]"}`}>
+                        <td className={`xl:px-6 xl:py-4 font-mono-metric font-bold ${isSettled ? "text-[#22C55E]" : isAwaitingUtr ? "text-[#FACC15]" : "text-[#EF4444]"}`}>
                           ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="xl:px-6 xl:py-4">
                           <span
                             className={`inline-flex items-center px-3 py-1 rounded-full font-mono-metric text-xs font-bold border ${
                               isSettled
@@ -611,14 +614,14 @@ function PaymentsPageContent() {
                             {isSettled ? "Captured" : isAwaitingUtr ? "Verify UTR" : pay.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="xl:px-6 xl:py-4 pt-2 border-t border-border/60 xl:border-t-0 text-right">
                           {isAwaitingUtr ? (
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2">
                               <button
                                 type="button"
                                 disabled={verifyingPaymentId === pay.id}
                                 onClick={() => approveUpiMut.mutate(pay.id)}
-                                className="inline-flex items-center gap-1 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/15 px-3 py-1.5 text-xs font-bold text-[#22C55E] hover:bg-[#22C55E]/25 transition-colors disabled:opacity-50"
+                                className="touch-target inline-flex items-center gap-1 rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/15 px-3 text-xs font-bold text-[#22C55E] hover:bg-[#22C55E]/25 transition-colors disabled:opacity-50"
                               >
                                 {verifyingPaymentId === pay.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -634,7 +637,7 @@ function PaymentsPageContent() {
                                   setRejectTargetId(pay.id);
                                   setRejectReason("Payment not received in UPI / Bank statement");
                                 }}
-                                className="inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 px-3 py-1.5 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/25 transition-colors disabled:opacity-50"
+                                className="touch-target inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 px-3 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/25 transition-colors disabled:opacity-50"
                               >
                                 <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                                 Reject
@@ -645,7 +648,7 @@ function PaymentsPageContent() {
                               type="button"
                               disabled={downloadingReceiptId === pay.id}
                               onClick={() => handleDownloadReceipt(pay.id, pay.invoiceNumber)}
-                              className="touch-target inline-flex items-center gap-1.5 rounded-xl border border-[#DBA12C]/40 bg-[#DBA12C]/15 px-3 py-1.5 text-xs font-bold text-[#F2C14E] hover:bg-[#DBA12C]/25 transition-colors disabled:opacity-50"
+                              className="touch-target inline-flex items-center gap-1.5 rounded-xl border border-[#DBA12C]/40 bg-[#DBA12C]/15 px-3 text-xs font-bold text-[#F2C14E] hover:bg-[#DBA12C]/25 transition-colors disabled:opacity-50"
                               title="Download PDF Receipt"
                             >
                               {downloadingReceiptId === pay.id ? (
@@ -668,11 +671,11 @@ function PaymentsPageContent() {
           </div>
         </div>
       ) : (
-      /* Subscriptions Table */
+      /* Subscriptions Table (Single-DOM Responsive Cards <xl -> Table >=xl) */
       <div className="glass-panel overflow-hidden">
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b border-border text-muted-foreground">
+        <div className="xl:overflow-x-auto custom-scrollbar">
+          <table className="block xl:table w-full text-left text-sm">
+            <thead className="hidden xl:table-header-group bg-muted/50 border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-6 py-4 font-medium">Member</th>
                 <th className="px-6 py-4 font-medium">Plan Name</th>
@@ -684,43 +687,44 @@ function PaymentsPageContent() {
                 <th className="px-6 py-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="flex flex-col gap-3 p-3 xl:p-0 xl:table-row-group xl:divide-y xl:divide-border">
               {loadingSubs && (
-                <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center">
+                <tr className="block xl:table-row">
+                  <td colSpan={8} className="block xl:table-cell px-6 py-12 text-center">
                     <Loader2 className="w-8 h-8 animate-spin text-brand-gold mx-auto mb-4" />
                   </td>
                 </tr>
               )}
 
               {subsError && (
-                <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
+                <tr className="block xl:table-row">
+                  <td colSpan={8} className="block xl:table-cell px-6 py-12 text-center text-muted-foreground">
                     Failed to load subscription records. Please refresh or sign in again.
                   </td>
                 </tr>
               )}
 
               {!loadingSubs && !subsError && subscriptions.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
+                <tr className="block xl:table-row">
+                  <td colSpan={8} className="block xl:table-cell px-6 py-12 text-center text-muted-foreground">
                     No active subscriptions found.
                   </td>
                 </tr>
               )}
 
               {!loadingSubs && subscriptions.length > 0 && filteredSubscriptions.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
+                <tr className="block xl:table-row">
+                  <td colSpan={8} className="block xl:table-cell px-6 py-12 text-center text-muted-foreground">
                     <p className="text-base font-semibold mb-1 text-foreground">No matching subscriptions found</p>
                     <p className="text-xs mb-3 text-muted-foreground">Try adjusting your search query or filter criteria.</p>
                     <button
+                      type="button"
                       onClick={() => {
                         setSearchQuery("");
                         setStatusFilter("All Status");
                         setPaymentFilter("All Payments");
                       }}
-                      className="px-4 py-1.5 rounded-lg border border-brand-gold text-brand-gold hover:bg-brand-gold/10 text-xs font-semibold transition-colors"
+                      className="touch-target px-4 rounded-lg border border-brand-gold text-brand-gold hover:bg-brand-gold/10 text-xs font-semibold transition-colors focus-gold"
                     >
                       Clear Filters
                     </button>
@@ -746,42 +750,43 @@ function PaymentsPageContent() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.05 }}
                     key={sub.id} 
-                    className="hover:bg-muted/50 transition-colors"
+                    className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 xl:table-row xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 hover:bg-muted/50 transition-colors"
                   >
-                    <td className="px-6 py-4 font-medium">
+                    <td className="xl:px-6 xl:py-4 font-medium">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-brand-gold/10 text-brand-gold flex items-center justify-center font-bold text-xs border border-brand-gold/20">
+                        <div className="w-8 h-8 rounded-full bg-brand-gold/10 text-brand-gold flex items-center justify-center font-bold text-xs border border-brand-gold/20 shrink-0">
                           {sub.member?.user?.firstName?.charAt(0)}{sub.member?.user?.lastName?.charAt(0)}
                         </div>
-                        <div>
-                          <p className="text-foreground">{sub.member?.user?.firstName} {sub.member?.user?.lastName}</p>
-                          <p className="text-brand-gold text-xs">{sub.member?.memberId}</p>
+                        <div className="min-w-0">
+                          <p className="text-foreground truncate">{sub.member?.user?.firstName} {sub.member?.user?.lastName}</p>
+                          <p className="text-brand-gold text-xs font-mono-metric">{sub.member?.memberId}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-foreground">{sub.plan?.name}</td>
-                    <td className="px-6 py-4 font-medium">
+                    <td className="xl:px-6 xl:py-4 text-foreground font-medium">{sub.plan?.name}</td>
+                    <td className="xl:px-6 xl:py-4 font-mono-metric font-bold">
                       <span className={isPaid ? "text-[#22C55E]" : "text-[#EF4444]"}>
                         ₹{sub.plan?.price}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <CalendarIcon className="w-4 h-4 text-muted-foreground" />
-                        {new Date(sub.startDate).toLocaleDateString()}
+                    <td className="xl:px-6 xl:py-4 text-muted-foreground">
+                      <div className="flex items-center gap-2 text-xs xl:text-sm">
+                        <CalendarIcon className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                        <span>Start: {new Date(sub.startDate).toLocaleDateString()}</span>
                       </div>
                     </td>
-                    <td className={`px-6 py-4 font-medium ${
+                    <td className={`xl:px-6 xl:py-4 font-medium text-xs xl:text-sm ${
                       subSemantic.tone === "warning"
                         ? "text-[#FACC15]"
                         : subSemantic.tone === "danger"
                         ? "text-[#EF4444]"
                         : "text-foreground"
                     }`}>
+                      <span className="xl:hidden text-muted-foreground font-normal">Expires: </span>
                       {new Date(sub.endDate).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col items-start gap-1">
+                    <td className="xl:px-6 xl:py-4">
+                      <div className="flex flex-wrap items-center xl:flex-col xl:items-start gap-2 xl:gap-1">
                         <span
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
                             !hasBalanceDue
@@ -803,27 +808,31 @@ function PaymentsPageContent() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="xl:px-6 xl:py-4">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${subToneStyle.badge}`}>
-                        {subSemantic.tone === "success" && <CheckCircle2 className="w-3 h-3" />}
+                        {subSemantic.tone === "success" && <CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
                         {subSemantic.label}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className="xl:px-6 xl:py-4 pt-2 border-t border-border/60 xl:border-t-0 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button 
+                          type="button"
                           onClick={() => handleEdit(sub)}
-                          className="p-2 text-muted-foreground hover:text-brand-gold transition-colors rounded-lg hover:bg-brand-gold/10"
+                          className="touch-target text-muted-foreground hover:text-brand-gold transition-colors rounded-xl hover:bg-brand-gold/10 focus-gold"
                           title="Edit Subscription"
+                          aria-label={`Edit subscription for ${sub.member?.user?.firstName || "member"}`}
                         >
-                          <Edit2 className="w-4 h-4" />
+                          <Edit2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                         <button 
+                          type="button"
                           onClick={() => handleDelete(sub.id)}
-                          className="p-2 text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-foreground/10"
+                          className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold"
                           title="Delete Subscription"
+                          aria-label={`Delete subscription for ${sub.member?.user?.firstName || "member"}`}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </td>

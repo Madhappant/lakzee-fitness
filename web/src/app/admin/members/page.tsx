@@ -363,7 +363,7 @@ function MembersContent() {
         initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: SUBTLE_EASE }}
-        className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-border"
+        className="flex flex-col xl:flex-row xl:items-end justify-between gap-5 pb-6 border-b border-border"
       >
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
@@ -386,7 +386,7 @@ function MembersContent() {
 
         <Link
           href="/admin/members/new"
-          className="touch-target gap-2 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] active:scale-[0.98] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold w-full md:w-auto shrink-0"
+          className="touch-target gap-2 px-6 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] active:scale-[0.98] text-[#0A0A0C] font-bold text-sm transition-surface gold-glow-sm focus-gold w-full xl:w-auto shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add New Member
@@ -498,11 +498,11 @@ function MembersContent() {
         </div>
       </div>
 
-      {/* High-Utility Data Table (Desktop Table + Mobile Card Layout in Single DOM Tree) */}
+      {/* High-Utility Data Table (Desktop Table + Mobile/Tablet Card Layout in Single DOM Tree) */}
       <div className="glass-panel overflow-hidden">
-        <div className="md:overflow-x-auto custom-scrollbar">
-          <table className="block md:table w-full text-left text-sm">
-            <thead className="hidden md:table-header-group bg-secondary/50 border-b border-border text-muted-foreground">
+        <div className="xl:overflow-x-auto custom-scrollbar">
+          <table className="block xl:table w-full text-left text-sm">
+            <thead className="hidden xl:table-header-group bg-secondary/50 border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-6 py-4 font-mono-metric text-[11px] uppercase tracking-wider font-medium">
                   Member No.
@@ -524,32 +524,32 @@ function MembersContent() {
                 </th>
               </tr>
             </thead>
-            <tbody className="flex flex-col gap-3 p-3 md:p-0 md:table-row-group md:divide-y md:divide-border">
+            <tbody className="flex flex-col gap-3 p-3 xl:p-0 xl:table-row-group xl:divide-y xl:divide-border">
               {isLoading && (
                 <>
                   {[...Array(6)].map((_, i) => (
                     <tr
                       key={`skeleton-${i}`}
-                      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 xl:table-row xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0"
                     >
-                      <td className="md:px-6 md:py-4">
+                      <td className="xl:px-6 xl:py-4">
                         <div className="h-4 w-20 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="md:px-6 md:py-4 flex items-center gap-3">
+                      <td className="xl:px-6 xl:py-4 flex items-center gap-3">
                         <div className="w-9 h-9 bg-secondary animate-pulse rounded-full shrink-0" />
                         <div className="h-4 w-32 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="md:px-6 md:py-4">
+                      <td className="xl:px-6 xl:py-4">
                         <div className="h-4 w-40 bg-secondary animate-pulse rounded mb-2" />
                         <div className="h-3 w-24 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="hidden md:table-cell md:px-6 md:py-4">
+                      <td className="hidden xl:table-cell xl:px-6 xl:py-4">
                         <div className="h-4 w-16 bg-secondary animate-pulse rounded" />
                       </td>
-                      <td className="md:px-6 md:py-4">
+                      <td className="xl:px-6 xl:py-4">
                         <div className="h-6 w-20 bg-secondary animate-pulse rounded-full" />
                       </td>
-                      <td className="md:px-6 md:py-4 text-right">
+                      <td className="xl:px-6 xl:py-4 text-right">
                         <div className="flex justify-end gap-2">
                           <div className="h-9 w-9 bg-secondary animate-pulse rounded-xl" />
                           <div className="h-9 w-9 bg-secondary animate-pulse rounded-xl" />
@@ -562,8 +562,8 @@ function MembersContent() {
               )}
 
               {!isLoading && filteredMembers.length === 0 && (
-                <tr className="block md:table-row">
-                  <td colSpan={6} className="block md:table-cell px-6 py-16 text-center text-muted-foreground">
+                <tr className="block xl:table-row">
+                  <td colSpan={6} className="block xl:table-cell px-6 py-16 text-center text-muted-foreground">
                     <p className="text-sm font-medium text-foreground">No members found</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Try clearing your search filter or register a new member.
@@ -583,10 +583,10 @@ function MembersContent() {
                 return (
                   <tr
                     key={member.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/20 p-4 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 [@media(hover:hover)]:hover:bg-[#F5F5F7]/[0.03] transition-colors duration-200 group"
+                    className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/20 p-4 xl:table-row xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 [@media(hover:hover)]:hover:bg-[#F5F5F7]/[0.03] transition-colors duration-200 group"
                   >
                     {/* Member ID (JetBrains Mono + Inline Edit Visible on Touch) */}
-                    <td className="md:px-6 md:py-4 whitespace-nowrap flex items-center justify-between md:table-cell">
+                    <td className="xl:px-6 xl:py-4 whitespace-nowrap flex items-center justify-between xl:table-cell">
                       {editingMemberId === member.id ? (
                         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                           <input
@@ -609,7 +609,7 @@ function MembersContent() {
                             type="button"
                             onClick={() => handleSaveMemberNo(member.id)}
                             disabled={updateNumberMutation.isPending}
-                            className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
+                            className="touch-target p-2 text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
                             title="Save (Enter)"
                             aria-label="Save Member No."
                           >
@@ -623,7 +623,7 @@ function MembersContent() {
                             type="button"
                             onClick={() => setEditingMemberId(null)}
                             disabled={updateNumberMutation.isPending}
-                            className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors focus-gold"
+                            className="touch-target p-2 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors focus-gold"
                             title="Cancel (Esc)"
                             aria-label="Cancel editing Member No."
                           >
@@ -631,14 +631,14 @@ function MembersContent() {
                           </button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 group/id">
+                        <div className="flex items-center gap-1.5 group/id">
                           <button
                             type="button"
                             onClick={() => {
                               setEditingMemberId(member.id);
                               setEditNumberValue(member.memberProfile?.memberId || "");
                             }}
-                            className="font-mono-metric font-bold text-xs tracking-wide text-[#F2C14E] hover:underline focus-gold rounded py-1"
+                            className="touch-target xl:min-h-0 xl:min-w-0 font-mono-metric font-bold text-xs tracking-wide text-[#F2C14E] hover:underline focus-gold rounded-lg px-1"
                             title="Click to edit Member No."
                           >
                             {member.memberProfile?.memberId || "N/A"}
@@ -650,7 +650,7 @@ function MembersContent() {
                               setEditingMemberId(member.id);
                               setEditNumberValue(member.memberProfile?.memberId || "");
                             }}
-                            className="opacity-100 md:opacity-0 [@media(hover:hover)]:md:group-hover/id:opacity-100 focus-visible:opacity-100 p-1.5 min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-muted-foreground hover:text-[#F2C14E] hover:bg-[#DBA12C]/10 rounded-lg transition-surface focus-gold"
+                            className="opacity-100 xl:opacity-0 [@media(hover:hover)]:xl:group-hover/id:opacity-100 focus-visible:opacity-100 touch-target xl:min-h-[32px] xl:min-w-[32px] text-muted-foreground hover:text-[#F2C14E] hover:bg-[#DBA12C]/10 rounded-lg transition-surface focus-gold"
                             title="Edit Member No."
                             aria-label={`Edit Member No. for ${member.firstName}`}
                           >
@@ -661,14 +661,14 @@ function MembersContent() {
                     </td>
 
                     {/* Member Name (Plus Jakarta Sans) */}
-                    <td className="md:px-6 md:py-4 whitespace-nowrap">
+                    <td className="xl:px-6 xl:py-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => {
                           setDrawerTab("PROFILE");
                           setSelectedMember(member);
                         }}
-                        className="flex items-center gap-3.5 hover:text-[#F2C14E] active:scale-[0.99] transition-surface text-left focus-gold rounded-xl pr-2 w-full md:w-auto"
+                        className="min-h-[44px] flex items-center gap-3.5 hover:text-[#F2C14E] active:scale-[0.99] transition-surface text-left focus-gold rounded-xl pr-2 w-full xl:w-auto"
                       >
                         {member.memberProfile?.photoUrl ? (
                           <Image
@@ -685,28 +685,28 @@ function MembersContent() {
                             {member.lastName.charAt(0)}
                           </div>
                         )}
-                        <span className="font-semibold text-foreground group-hover:text-[#F2C14E] transition-colors truncate">
+                        <span className="font-semibold text-foreground group-hover:text-[color:var(--brand-accent-text)] transition-colors truncate">
                           {member.firstName} {member.lastName}
                         </span>
                       </button>
                     </td>
 
                     {/* Email & Phone */}
-                    <td className="md:px-6 md:py-4">
-                      <p className="text-foreground text-sm break-all md:break-normal">{member.email}</p>
+                    <td className="xl:px-6 xl:py-4">
+                      <p className="text-foreground text-sm break-all xl:break-normal">{member.email}</p>
                       <p className="font-mono-metric text-muted-foreground text-xs mt-1">
                         {member.phone || "N/A"}
                       </p>
                     </td>
 
                     {/* Gender */}
-                    <td className="hidden md:table-cell md:px-6 md:py-4 text-muted-foreground capitalize whitespace-nowrap">
+                    <td className="hidden xl:table-cell xl:px-6 xl:py-4 text-muted-foreground capitalize whitespace-nowrap">
                       {member.memberProfile?.gender?.toLowerCase() || "N/A"}
                     </td>
 
                     {/* Status & Latest Plan (Strict Semantic Palette + JetBrains Mono) */}
-                    <td className="md:px-6 md:py-4 whitespace-nowrap">
-                      <div className="flex flex-wrap items-center md:flex-col md:items-start gap-2 md:gap-1">
+                    <td className="xl:px-6 xl:py-4 whitespace-nowrap">
+                      <div className="flex flex-wrap items-center xl:flex-col xl:items-start gap-2 xl:gap-1">
                         <span
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${statusBadgeStyle.badge}`}
                         >
@@ -725,8 +725,8 @@ function MembersContent() {
                     </td>
 
                     {/* Row Actions */}
-                    <td className="md:px-6 md:py-4 pt-2.5 border-t border-border/60 md:border-t-0 text-right whitespace-nowrap">
-                      <div className="flex flex-wrap items-center justify-start md:justify-end gap-1.5 md:gap-1">
+                    <td className="xl:px-6 xl:py-4 pt-2.5 border-t border-border/60 xl:border-t-0 text-right whitespace-nowrap">
+                      <div className="flex flex-wrap items-center justify-start xl:justify-end gap-1.5 xl:gap-1">
                         {isEligibleForRenewalReminder(member) && (
                           <button
                             type="button"
@@ -1084,7 +1084,7 @@ function MembersContent() {
                             </div>
                             <Link
                               href="/admin/trainers"
-                              className="text-xs font-bold text-[#F2C14E] hover:underline focus-gold shrink-0"
+                              className="min-h-[44px] inline-flex items-center px-2 -mx-2 text-xs font-bold text-[color:var(--brand-accent-text)] hover:underline focus-gold shrink-0 rounded-lg"
                             >
                               Assign Trainer
                             </Link>

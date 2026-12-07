@@ -258,8 +258,8 @@ export default function RemindersPage() {
               </span>
             </div>
             {(!channelStatus.whatsappAutoConfigured || !channelStatus.emailAutoConfigured) && (
-              <p className="text-xs text-muted-foreground">
-                Tap <strong className="text-foreground">WhatsApp</strong> or <strong className="text-foreground">Email</strong> on any log row to open your device&apos;s WhatsApp or Email app pre-filled with the renewal message and link.
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Tap <strong className="text-foreground font-semibold">WhatsApp</strong>{" "}or{" "}<strong className="text-foreground font-semibold">Email</strong>{" "}on any log row to open your device&apos;s WhatsApp or Email app pre-filled with the renewal message and link.
               </p>
             )}
           </div>

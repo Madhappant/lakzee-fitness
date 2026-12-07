@@ -301,8 +301,8 @@ export default function MemberDashboard() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold">Recent Visits</h2>
-                <Link href="/member/attendance" className="text-xs text-brand-gold hover:underline flex items-center gap-1 focus-gold rounded-lg px-2 py-1">
-                  View All <ArrowRight className="w-3 h-3" />
+                <Link href="/member/attendance" className="touch-target text-xs text-brand-gold hover:underline flex items-center gap-1 focus-gold rounded-lg px-2.5">
+                  View All <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </Link>
               </div>
               
@@ -313,7 +313,7 @@ export default function MemberDashboard() {
                   recentAttendance.slice(0, 5).map((log: any) => {
                     const checkIn = new Date(log.checkIn);
                     return (
-                      <div key={log.id} className="p-3 bg-white/5 rounded-xl border border-border flex items-center justify-between">
+                      <div key={log.id} className="p-3 bg-secondary/50 rounded-xl border border-border flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-brand-gold/10 flex items-center justify-center">
                             <Clock className="w-4 h-4 text-brand-gold" />
@@ -351,7 +351,7 @@ export default function MemberDashboard() {
                   </>
                 ) : (
                   <>
-                    <Dumbbell className="w-12 h-12 text-white/20 mb-4" />
+                    <Dumbbell className="w-12 h-12 text-muted-foreground/40 mb-4" aria-hidden="true" />
                     <p className="text-sm text-muted-foreground max-w-[200px]">
                       You don&apos;t have a personal trainer assigned. Contact the front desk to upgrade your plan!
                     </p>

@@ -95,7 +95,7 @@ export default function ActivityHeatmap({
 
   const getLevelClass = (count: number, isFuture: boolean) => {
     if (isFuture) return "bg-transparent opacity-0 pointer-events-none";
-    if (count === 0) return "bg-white/5 dark:bg-white/10 hover:bg-white/20";
+    if (count === 0) return "bg-secondary border border-border/80 dark:bg-white/10 dark:border-white/10 hover:border-brand-gold/50";
     if (count === 1) return "bg-brand-gold/40 border border-brand-gold/50";
     if (count === 2) return "bg-brand-gold/70 border border-brand-gold/80";
     return "bg-[#DBA12C] border border-[#F2C14E] shadow-[0_0_8px_rgba(219,161,44,0.65)]";
@@ -173,7 +173,7 @@ export default function ActivityHeatmap({
           {/* Legend */}
           <div className="flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground mt-3 pr-2">
             <span>Less</span>
-            <div className="w-2.5 h-2.5 rounded-sm bg-white/10" />
+            <div className="w-2.5 h-2.5 rounded-sm bg-secondary border border-border/80 dark:bg-white/10" />
             <div className="w-2.5 h-2.5 rounded-sm bg-brand-gold/40" />
             <div className="w-2.5 h-2.5 rounded-sm bg-brand-gold/70" />
             <div className="w-2.5 h-2.5 rounded-sm bg-brand-gold" />

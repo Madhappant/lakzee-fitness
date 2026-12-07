@@ -297,9 +297,10 @@ export function LoginView() {
   return (
     <main
       ref={stageRef}
+      data-always-dark="true"
       onMouseMove={handleStageMouseMove}
       onMouseLeave={handleStageMouseLeave}
-      className="relative min-h-screen w-full overflow-hidden bg-transparent text-[#F5F5F7] grid grid-cols-1 lg:grid-cols-12"
+      className="relative min-h-screen w-full overflow-hidden bg-[#0A0A0C] text-[#F5F5F7] grid grid-cols-1 lg:grid-cols-12"
     >
       {/* Background Immersive Gym Stage (Full-bleed on mobile behind card, 7 cols asymmetric visual left on desktop) */}
       <div className="absolute inset-0 lg:relative lg:col-span-7 overflow-hidden">
@@ -626,7 +627,7 @@ export function LoginView() {
               <div className="flex justify-end">
                 <Link
                   href="/forgot-password"
-                  className="text-xs font-medium text-[#F5F5F7]/65 hover:text-[#F2C14E] transition-colors focus-gold rounded py-1"
+                  className="min-h-[44px] inline-flex items-center px-2 text-xs font-medium text-[#F5F5F7]/70 hover:text-[#F2C14E] transition-colors focus-gold rounded-lg"
                 >
                   Forgot password?
                 </Link>
@@ -697,7 +698,7 @@ export function LoginView() {
                 <button
                   type="button"
                   onClick={() => setIsServerPanelOpen((prev) => !prev)}
-                  className="min-h-[36px] inline-flex items-center font-mono-metric text-[11px] uppercase tracking-wider text-[#F2C14E] hover:underline focus-gold rounded-lg px-2 shrink-0"
+                  className="min-h-[44px] inline-flex items-center font-mono-metric text-[11px] uppercase tracking-wider text-[#F2C14E] hover:underline focus-gold rounded-lg px-2.5 shrink-0"
                 >
                   {isServerPanelOpen ? "Hide" : "Configure"}
                 </button>
@@ -801,7 +802,7 @@ export function LoginView() {
             ) : (
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-[#F5F5F7]/65 hover:text-[#F5F5F7] transition-colors focus-gold rounded py-1"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-2 text-[#F5F5F7]/70 hover:text-[#F5F5F7] transition-colors focus-gold rounded-lg"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back to studio home

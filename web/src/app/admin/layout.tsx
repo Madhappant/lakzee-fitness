@@ -344,14 +344,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         {/* Nav Groups */}
-        <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-5 custom-scrollbar">
+        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-3.5 custom-scrollbar">
           {sidebarGroups.map((group) => {
             const visibleItems = group.items.filter((item) => hasUiRole(userRole, item.roles));
             if (visibleItems.length === 0) return null;
             return (
-              <div key={group.title} className="space-y-1">
+              <div key={group.title} className="space-y-0.5">
                 <p
-                  className={`font-mono-metric text-[10px] font-medium text-muted-foreground/70 uppercase tracking-[0.16em] mb-2 px-3 ${
+                  className={`font-mono-metric text-[10px] font-medium text-muted-foreground/70 uppercase tracking-[0.16em] mb-1 px-3 ${
                     isSidebarCollapsed ? "md:hidden" : ""
                   }`}
                 >

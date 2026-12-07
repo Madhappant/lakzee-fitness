@@ -86,11 +86,11 @@ export default function StaffPage() {
         </button>
       </form>
 
-      {/* Staff Table */}
+      {/* Staff Table (Single-DOM Responsive Card on Mobile/Tablet -> Table on Desktop) */}
       <div className="glass-panel overflow-hidden border border-border">
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b border-border text-muted-foreground">
+        <div className="lg:overflow-x-auto custom-scrollbar">
+          <table className="block lg:table w-full text-left text-sm">
+            <thead className="hidden lg:table-header-group bg-muted/50 border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-6 py-4 font-medium">User</th>
                 <th className="px-6 py-4 font-medium">Role</th>
@@ -98,28 +98,32 @@ export default function StaffPage() {
                 <th className="px-6 py-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="flex flex-col gap-3 p-3 lg:p-0 lg:table-row-group lg:divide-y lg:divide-border">
               {isLoading && (
-                <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" /></td>
+                <tr className="block lg:table-row">
+                  <td colSpan={4} className="block lg:table-cell px-6 py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" /></td>
                 </tr>
               )}
               {staff.map((user: any) => (
-                <tr key={user.id} className="hover:bg-muted/50 transition-colors group">
-                  <td className="px-6 py-4 font-mono text-muted-foreground">{user.id}</td>
-                  <td className="px-6 py-4">
+                <tr
+                  key={user.id}
+                  className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 lg:table-row lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 hover:bg-muted/50 transition-colors group"
+                >
+                  <td className="lg:px-6 lg:py-4 font-mono text-muted-foreground break-all lg:break-normal">{user.id}</td>
+                  <td className="lg:px-6 lg:py-4">
                     <span className="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-brand-gold/20 text-brand-gold border border-brand-gold/30 lowercase">
                       {user.role}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-muted-foreground">{new Date(user.roleAssignedAt || user.updatedAt).toLocaleDateString()}</td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="lg:px-6 lg:py-4 text-muted-foreground">{new Date(user.roleAssignedAt || user.updatedAt).toLocaleDateString()}</td>
+                  <td className="lg:px-6 lg:py-4 pt-2 border-t border-border/60 lg:border-t-0 text-right">
                     <button 
+                      type="button"
                       onClick={() => revokeMutation.mutate(user.id)}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors focus-gold"
+                      className="touch-target inline-flex items-center gap-2 px-4 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-[0.98] transition-colors focus-gold"
                       aria-label={`Revoke role for user ${user.id}`}
                     >
-                      <UserMinus className="w-4 h-4" /> Revoke
+                      <UserMinus className="w-4 h-4" aria-hidden="true" /> Revoke
                     </button>
                   </td>
                 </tr>

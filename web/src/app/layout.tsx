@@ -99,9 +99,9 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`h-full antialiased dark ${syne.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`min-h-full antialiased dark ${syne.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="h-full bg-transparent text-foreground selection:bg-[#DBA12C]/30 selection:text-foreground">
+      <body className="min-h-full bg-transparent text-foreground selection:bg-[#DBA12C]/30 selection:text-foreground">
         <AmbientMotionBackground />
         <Providers>
           <ServiceWorkerRegister />

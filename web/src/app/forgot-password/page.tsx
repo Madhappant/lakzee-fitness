@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-transparent text-[#F5F5F7] p-4 overflow-hidden">
+    <main className="relative flex min-h-screen items-center justify-center bg-transparent text-foreground p-4 safe-modal overflow-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-[#DBA12C]/15 blur-[110px]"
@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
               {step !== "SUCCESS" && (
                 <p className="text-sm text-muted-foreground mt-1">
                   Remembered your password?{" "}
-                  <Link href="/login" className="font-semibold text-brand-gold hover:underline focus-gold rounded">
+                  <Link href="/login" className="min-h-[44px] inline-flex items-center px-1.5 font-semibold text-brand-gold hover:underline focus-gold rounded-lg">
                     Sign in
                   </Link>
                 </p>
@@ -103,7 +103,7 @@ export default function ForgotPasswordPage() {
                 onSubmit={handleRequestOtp}
               >
                 {error && (
-                  <div role="alert" className="p-3 bg-[#F5F5F7]/[0.08] border border-[#F5F5F7]/25 rounded-xl text-[#F5F5F7] text-sm text-center">
+                  <div role="alert" className="p-3 bg-secondary border border-border rounded-xl text-foreground text-sm text-center">
                     {error}
                   </div>
                 )}
@@ -149,7 +149,7 @@ export default function ForgotPasswordPage() {
                 onSubmit={handleResetPassword}
               >
                 {error && (
-                  <div role="alert" className="p-3 bg-[#F5F5F7]/[0.08] border border-[#F5F5F7]/25 rounded-xl text-[#F5F5F7] text-sm text-center">
+                  <div role="alert" className="p-3 bg-secondary border border-border rounded-xl text-foreground text-sm text-center">
                     {error}
                   </div>
                 )}
@@ -210,7 +210,7 @@ export default function ForgotPasswordPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center space-y-5"
               >
-                <div className="w-14 h-14 bg-[#DBA12C]/15 border border-[#DBA12C]/35 rounded-full flex items-center justify-center mx-auto text-[#F2C14E]">
+                <div className="w-14 h-14 bg-[#DBA12C]/15 border border-[#DBA12C]/35 rounded-full flex items-center justify-center mx-auto text-[color:var(--brand-accent-text)]">
                   <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
                 </div>
                 <p className="text-muted-foreground text-sm leading-relaxed">
@@ -231,11 +231,11 @@ export default function ForgotPasswordPage() {
               <button
                 type="button"
                 onClick={() => setStep("REQUEST_OTP")}
-                className={`text-sm font-medium text-brand-gold hover:underline focus-gold rounded ${step === "REQUEST_OTP" ? "invisible" : ""}`}
+                className={`min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-brand-gold hover:underline focus-gold rounded-lg ${step === "REQUEST_OTP" ? "invisible" : ""}`}
               >
                 Start over
               </button>
-              <Link href="/login" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors focus-gold rounded">
+              <Link href="/login" className="min-h-[44px] inline-flex items-center gap-2 px-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors focus-gold rounded-lg">
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to sign in
               </Link>
             </div>

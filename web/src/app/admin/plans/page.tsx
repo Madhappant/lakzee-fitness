@@ -151,18 +151,20 @@ export default function PlansPage() {
               key={plan.id}
               className="glass-panel p-8 relative overflow-hidden group hover:border-brand-gold/50 transition-colors"
             >
-              <div className="absolute top-4 right-4 flex items-center gap-1.5 z-10">
+              <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-10">
                 <button 
+                  type="button"
                   onClick={() => handleEdit(plan)} 
-                  className="w-9 h-9 flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-brand-gold/50 hover:bg-brand-gold/20 text-foreground/80 hover:text-brand-gold rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
+                  className="touch-target flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-brand-gold/50 hover:bg-brand-gold/20 text-foreground/80 hover:text-brand-gold rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
                   title="Edit Plan"
                   aria-label={`Edit ${plan.name} plan`}
                 >
                   <Edit2 className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <button 
+                  type="button"
                   onClick={() => handleDelete(plan.id)} 
-                  className="w-9 h-9 flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-foreground/40 hover:bg-foreground/10 text-foreground/80 hover:text-foreground rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
+                  className="touch-target flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-foreground/40 hover:bg-foreground/10 text-foreground/80 hover:text-foreground rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
                   title="Delete Plan"
                   aria-label={`Delete ${plan.name} plan`}
                 >

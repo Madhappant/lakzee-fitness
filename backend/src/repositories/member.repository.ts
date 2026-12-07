@@ -281,6 +281,7 @@ export class MemberRepository {
             lastName: true,
             email: true,
             phone: true,
+            role: true,
           },
         },
         trainer: {

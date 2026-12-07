@@ -1,27 +1,33 @@
 export const SEMANTIC_STYLES = {
   danger: {
-    text: "text-[#EF4444]",
-    icon: "text-[#EF4444]",
-    badge: "text-[#EF4444] bg-[#EF4444]/[0.14] border-[#EF4444]/30",
-    dot: "bg-[#EF4444]",
-    iconBox: "bg-[#EF4444]/[0.14] border-[#EF4444]/30 text-[#EF4444]",
-    cardBorder: "border-[#EF4444]/30 hover:border-[#EF4444]/55",
+    text: "text-[color:var(--sem-danger-text)]",
+    icon: "text-[color:var(--sem-danger-text)]",
+    badge:
+      "text-[color:var(--sem-danger-text)] bg-[color:var(--sem-danger-bg)] border-[color:var(--sem-danger-border)]",
+    dot: "bg-[color:var(--sem-danger-text)]",
+    iconBox:
+      "bg-[color:var(--sem-danger-bg)] border-[color:var(--sem-danger-border)] text-[color:var(--sem-danger-text)]",
+    cardBorder: "border-[color:var(--sem-danger-border)] hover:border-[color:var(--sem-danger-text)]/60",
   },
   warning: {
-    text: "text-[#FACC15]",
-    icon: "text-[#FACC15]",
-    badge: "text-[#FACC15] bg-[#FACC15]/[0.15] border-[#FACC15]/[0.35]",
-    dot: "bg-[#FACC15]",
-    iconBox: "bg-[#FACC15]/[0.15] border-[#FACC15]/[0.35] text-[#FACC15]",
-    cardBorder: "border-[#FACC15]/[0.35] hover:border-[#FACC15]/60",
+    text: "text-[color:var(--sem-warning-text)]",
+    icon: "text-[color:var(--sem-warning-text)]",
+    badge:
+      "text-[color:var(--sem-warning-text)] bg-[color:var(--sem-warning-bg)] border-[color:var(--sem-warning-border)]",
+    dot: "bg-[color:var(--sem-warning-text)]",
+    iconBox:
+      "bg-[color:var(--sem-warning-bg)] border-[color:var(--sem-warning-border)] text-[color:var(--sem-warning-text)]",
+    cardBorder: "border-[color:var(--sem-warning-border)] hover:border-[color:var(--sem-warning-text)]/60",
   },
   success: {
-    text: "text-[#22C55E]",
-    icon: "text-[#22C55E]",
-    badge: "text-[#22C55E] bg-[#22C55E]/[0.14] border-[#22C55E]/30",
-    dot: "bg-[#22C55E]",
-    iconBox: "bg-[#22C55E]/[0.14] border-[#22C55E]/30 text-[#22C55E]",
-    cardBorder: "border-[#22C55E]/30 hover:border-[#22C55E]/55",
+    text: "text-[color:var(--sem-success-text)]",
+    icon: "text-[color:var(--sem-success-text)]",
+    badge:
+      "text-[color:var(--sem-success-text)] bg-[color:var(--sem-success-bg)] border-[color:var(--sem-success-border)]",
+    dot: "bg-[color:var(--sem-success-text)]",
+    iconBox:
+      "bg-[color:var(--sem-success-bg)] border-[color:var(--sem-success-border)] text-[color:var(--sem-success-text)]",
+    cardBorder: "border-[color:var(--sem-success-border)] hover:border-[color:var(--sem-success-text)]/60",
   },
   neutral: {
     text: "text-muted-foreground",

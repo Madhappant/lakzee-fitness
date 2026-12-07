@@ -160,13 +160,13 @@ export default function MemberProfilePage() {
                   </div>
                 )}
 
-                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
+                <div className="absolute inset-0 bg-[#0A0A0C]/85 flex flex-col items-center justify-center opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
                   {uploadMutation.isPending ? (
-                    <Loader2 className="w-6 h-6 animate-spin text-brand-gold" aria-hidden="true" />
+                    <Loader2 className="w-6 h-6 animate-spin text-[#F2C14E]" aria-hidden="true" />
                   ) : (
                     <>
-                      <Camera className="w-6 h-6 text-foreground mb-1" aria-hidden="true" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-white">Change Photo</span>
+                      <Camera className="w-6 h-6 text-[#F5F5F7] mb-1" aria-hidden="true" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#F5F5F7]">Change Photo</span>
                     </>
                   )}
                 </div>
@@ -192,8 +192,8 @@ export default function MemberProfilePage() {
             
             <h2 className="text-2xl font-bold text-foreground relative z-10">{user.firstName} {user.lastName}</h2>
             <div className="flex items-center gap-2 mt-2 text-brand-gold bg-brand-gold/10 px-4 py-1.5 rounded-full border border-brand-gold/20 relative z-10">
-              <ShieldCheck className="w-4 h-4" />
-              <span className="text-xs font-bold tracking-wider uppercase">{user.role}</span>
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span className="text-xs font-bold tracking-wider uppercase">{user.role || "MEMBER"}</span>
             </div>
           </div>
         </div>
