@@ -146,16 +146,27 @@ export default function BodyMap({
               No muscles detected in routine yet.
             </span>
           ) : (
-            highlightedMuscles.map((m) => (
-              <span
-                key={m}
-                onClick={onMuscleClick ? () => onMuscleClick(m) : undefined}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-gold/15 text-brand-gold border border-brand-gold/30 flex items-center gap-1 cursor-pointer hover:bg-brand-gold hover:text-white transition-colors"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
-                {MUSCLE_NAME[m] || m}
-              </span>
-            ))
+            highlightedMuscles.map((m) =>
+              onMuscleClick ? (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => onMuscleClick(m)}
+                  className="text-[11px] font-semibold px-2.5 py-1 min-h-[32px] rounded-md bg-brand-gold/15 text-brand-gold border border-brand-gold/30 inline-flex items-center gap-1 cursor-pointer hover:bg-[#DBA12C] hover:text-[#0A0A0C] transition-colors focus-gold"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" aria-hidden="true" />
+                  {MUSCLE_NAME[m] || m}
+                </button>
+              ) : (
+                <span
+                  key={m}
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-gold/15 text-brand-gold border border-brand-gold/30 inline-flex items-center gap-1"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" aria-hidden="true" />
+                  {MUSCLE_NAME[m] || m}
+                </span>
+              )
+            )
           )}
         </div>
       )}

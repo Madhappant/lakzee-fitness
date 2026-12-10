@@ -146,21 +146,23 @@ export default function ExerciseLibraryModal({
         {/* Search & Filter Bar */}
         <div className="p-4 border-b border-border/60 bg-card/60 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Search exercise library"
               placeholder="Search exercise (e.g. bench press, squat, pull up)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-muted/40 border border-border/70 rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground focus:border-brand-gold/60 outline-none transition-colors"
+              className="w-full bg-muted/40 border border-border/70 rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground focus-gold transition-colors"
             />
           </div>
 
           <div className="flex items-center gap-2">
             <select
+              aria-label="Filter by muscle group"
               value={selectedBodyPart}
               onChange={(e) => setSelectedBodyPart(e.target.value)}
-              className="bg-muted/40 border border-border/70 rounded-xl px-3 py-2.5 text-xs text-foreground focus:border-brand-gold/60 outline-none capitalize"
+              className="bg-muted/40 border border-border/70 rounded-xl px-3 py-2.5 text-xs text-foreground focus-gold capitalize"
             >
               <option value="all">All Muscles</option>
               {bodyParts.filter((b) => b !== "all").map((bp) => (
@@ -171,9 +173,10 @@ export default function ExerciseLibraryModal({
             </select>
 
             <select
+              aria-label="Filter by equipment"
               value={selectedEquipment}
               onChange={(e) => setSelectedEquipment(e.target.value)}
-              className="bg-muted/40 border border-border/70 rounded-xl px-3 py-2.5 text-xs text-foreground focus:border-brand-gold/60 outline-none capitalize"
+              className="bg-muted/40 border border-border/70 rounded-xl px-3 py-2.5 text-xs text-foreground focus-gold capitalize"
             >
               <option value="all">All Equipment</option>
               {equipmentList.filter((e) => e !== "all").map((eq) => (
@@ -197,10 +200,11 @@ export default function ExerciseLibraryModal({
               filtered.map((item) => {
                 const isActive = activeExercise?.id === item.id;
                 return (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
                     onClick={() => setActiveExercise(item)}
-                    className={`p-3 rounded-xl cursor-pointer flex items-center gap-3.5 transition-surface ${
+                    className={`w-full text-left p-3 rounded-xl cursor-pointer flex items-center gap-3.5 transition-surface focus-gold ${
                       isActive
                         ? "bg-brand-gold/15 border border-brand-gold/40 shadow-sm"
                         : "hover:bg-muted/40"
@@ -211,11 +215,13 @@ export default function ExerciseLibraryModal({
                         <img
                           src={`${IMG_BASE}${item.img}`}
                           alt={item.n}
+                          width={48}
+                          height={48}
                           className="w-full h-full object-cover"
                           loading="lazy"
                         />
                       ) : (
-                        <Dumbbell className="w-5 h-5 text-muted-foreground" />
+                        <Dumbbell className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -232,11 +238,12 @@ export default function ExerciseLibraryModal({
                       </div>
                     </div>
                     <ChevronRight
+                      aria-hidden="true"
                       className={`w-4 h-4 transition-transform ${
                         isActive ? "text-brand-gold translate-x-1" : "text-muted-foreground"
                       }`}
                     />
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -309,13 +316,14 @@ export default function ExerciseLibraryModal({
                     </h4>
                     <div className="grid grid-cols-3 gap-3">
                       <div>
-                        <label className="text-xs text-muted-foreground font-medium">
+                        <label htmlFor="ex-lib-day" className="text-xs text-muted-foreground font-medium">
                           Target Day
                         </label>
                         <select
+                          id="ex-lib-day"
                           value={dayToAssign}
                           onChange={(e) => setDayToAssign(e.target.value)}
-                          className="w-full bg-card border border-border rounded-xl px-2.5 py-2 text-xs text-foreground mt-1 capitalize outline-none"
+                          className="w-full bg-card border border-border rounded-xl px-2.5 py-2 text-xs text-foreground mt-1 capitalize focus-gold"
                         >
                           {["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map(
                             (d) => (
@@ -328,25 +336,27 @@ export default function ExerciseLibraryModal({
                       </div>
 
                       <div>
-                        <label className="text-xs text-muted-foreground font-medium">Sets</label>
+                        <label htmlFor="ex-lib-sets" className="text-xs text-muted-foreground font-medium">Sets</label>
                         <input
+                          id="ex-lib-sets"
                           type="number"
                           min={1}
                           max={10}
                           value={setsCount}
                           onChange={(e) => setSetsCount(Number(e.target.value))}
-                          className="w-full bg-card border border-border rounded-xl px-3 py-2 text-xs text-foreground mt-1 outline-none"
+                          className="w-full bg-card border border-border rounded-xl px-3 py-2 text-xs text-foreground mt-1 focus-gold"
                         />
                       </div>
 
                       <div>
-                        <label className="text-xs text-muted-foreground font-medium">Reps / Time</label>
+                        <label htmlFor="ex-lib-reps" className="text-xs text-muted-foreground font-medium">Reps / Time</label>
                         <input
+                          id="ex-lib-reps"
                           type="text"
                           value={repsValue}
                           onChange={(e) => setRepsValue(e.target.value)}
                           placeholder="e.g. 10-12 or 45s"
-                          className="w-full bg-card border border-border rounded-xl px-3 py-2 text-xs text-foreground mt-1 outline-none"
+                          className="w-full bg-card border border-border rounded-xl px-3 py-2 text-xs text-foreground mt-1 focus-gold"
                         />
                       </div>
                     </div>

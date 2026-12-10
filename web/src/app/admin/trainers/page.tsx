@@ -245,7 +245,7 @@ export default function TrainersPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search trainer name, certification, or specialty..."
             aria-label="Search trainers"
-            className="w-full h-11 pl-10 pr-4 rounded-xl apple-glass border border-border text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-[#DBA12C] focus:outline-none"
+            className="w-full h-11 pl-10 pr-4 rounded-xl apple-glass border border-border text-sm text-foreground placeholder:text-muted-foreground/60 focus-gold"
           />
         </div>
 

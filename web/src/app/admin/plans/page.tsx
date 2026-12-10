@@ -218,7 +218,7 @@ export default function PlansPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }} 
               animate={{ opacity: 1, scale: 1, y: 0 }} 
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-[calc(100%-1.5rem)] sm:w-full max-w-lg apple-glass-elevated p-5 sm:p-8 rounded-3xl shadow-2xl max-h-[90dvh] overflow-y-auto"
+              className="relative w-[calc(100%-1.5rem)] sm:w-full max-w-lg apple-glass-elevated p-5 sm:p-8 rounded-3xl shadow-2xl max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
               <button 
                 onClick={() => setIsModalOpen(false)}
@@ -240,28 +240,28 @@ export default function PlansPage() {
               
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Plan Name</label>
-                  <input required name="name" value={formData.name} onChange={e => setFormData(p => ({...p, name: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none" placeholder="e.g. Premium Annual" />
+                  <label htmlFor="plan-name-input" className="text-sm font-medium text-muted-foreground">Plan Name</label>
+                  <input id="plan-name-input" required name="name" value={formData.name} onChange={e => setFormData(p => ({...p, name: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold" placeholder="e.g. Premium Annual" />
                 </div>
                 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Description</label>
-                  <textarea name="description" value={formData.description} onChange={e => setFormData(p => ({...p, description: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none resize-none" rows={2} placeholder="Brief description of perks..." />
+                  <label htmlFor="plan-desc-input" className="text-sm font-medium text-muted-foreground">Description</label>
+                  <textarea id="plan-desc-input" name="description" value={formData.description} onChange={e => setFormData(p => ({...p, description: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold resize-none" rows={2} placeholder="Brief description of perks..." />
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-muted-foreground">Price (₹)</label>
-                    <input required type="number" step="0.01" name="price" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none" placeholder="0.00" />
+                    <label htmlFor="plan-price-input" className="text-sm font-medium text-muted-foreground">Price (₹)</label>
+                    <input id="plan-price-input" required type="number" step="0.01" name="price" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold" placeholder="0.00" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-muted-foreground">Duration (Days)</label>
-                    <input required type="number" name="durationDays" value={formData.durationDays} onChange={e => setFormData(p => ({...p, durationDays: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none" />
+                    <label htmlFor="plan-duration-input" className="text-sm font-medium text-muted-foreground">Duration (Days)</label>
+                    <input id="plan-duration-input" required type="number" name="durationDays" value={formData.durationDays} onChange={e => setFormData(p => ({...p, durationDays: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold" />
                   </div>
                 </div>
 
                 <div className="pt-4 border-t border-border flex justify-end gap-3">
-                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-foreground hover:bg-white/5 transition-colors">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 min-h-[44px] rounded-xl font-medium text-foreground hover:bg-secondary transition-colors focus-gold">
                     Cancel
                   </button>
                   <button type="submit" disabled={mutation.isPending || updateMut.isPending} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm disabled:opacity-50">

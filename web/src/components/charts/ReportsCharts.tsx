@@ -2,10 +2,15 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Maximize2 } from "lucide-react";
-import { EntireDailyRevenueModal } from "@/components/reports/EntireDailyRevenueModal";
+
+const EntireDailyRevenueModal = dynamic(
+  () => import("@/components/reports/EntireDailyRevenueModal").then((m) => m.EntireDailyRevenueModal),
+  { ssr: false }
+);
 
 const DARK_COLORS = ['#DBA12C', '#F2C14E', '#F5F5F7', 'rgba(245, 245, 247, 0.45)'];
 const LIGHT_COLORS = ['#946308', '#DBA12C', '#18181B', '#52525B'];
@@ -54,23 +59,17 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
     <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
         {/* Daily Revenue Chart */}
-        <div 
-          onClick={() => setIsEntireRevenueModalOpen(true)}
-          className="apple-glass rounded-2xl p-5 sm:p-6 min-h-[340px] flex flex-col cursor-pointer hover:border-[#DBA12C]/50 transition-surface group"
-        >
+        <div className="apple-glass rounded-2xl p-5 sm:p-6 min-h-[340px] flex flex-col">
           <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-lg font-bold group-hover:text-[#F2C14E] transition-colors">Daily Revenue</h2>
-              <span className="hidden sm:inline text-[10px] uppercase font-semibold tracking-wider text-muted-foreground group-hover:text-[#DBA12C] transition-colors">
-                (Click to expand)
+              <h2 className="text-lg font-bold">Daily Revenue</h2>
+              <span className="hidden sm:inline text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">
+                (14-Day Curve)
               </span>
             </div>
             <button 
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsEntireRevenueModalOpen(true);
-              }} 
+              onClick={() => setIsEntireRevenueModalOpen(true)} 
               className="touch-target flex items-center gap-1.5 text-xs text-[color:var(--brand-accent-text)] bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 px-3.5 rounded-xl border border-[#DBA12C]/35 transition-surface cursor-pointer shrink-0 focus-gold font-semibold"
               title="View entire revenue earliest to latest"
             >
@@ -216,11 +215,13 @@ export default function ReportsCharts({ stats }: { stats: Record<string, any> })
       </div>
     </div>
 
-    <EntireDailyRevenueModal
-      isOpen={isEntireRevenueModalOpen}
-      onClose={() => setIsEntireRevenueModalOpen(false)}
-      data={stats.entireDailyRevenue || []}
-    />
+    {isEntireRevenueModalOpen && (
+      <EntireDailyRevenueModal
+        isOpen={isEntireRevenueModalOpen}
+        onClose={() => setIsEntireRevenueModalOpen(false)}
+        data={stats.entireDailyRevenue || []}
+      />
+    )}
   </>
 );
 }

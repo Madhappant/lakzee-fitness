@@ -129,7 +129,7 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
           }}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 safe-modal bg-[#0A0A0C]/75 backdrop-blur-md"
         >
-          <div className="w-[calc(100%-1.5rem)] sm:w-full max-w-md rounded-3xl apple-glass-elevated text-foreground p-6 shadow-2xl space-y-5 max-h-[90dvh] overflow-y-auto">
+          <div className="w-[calc(100%-1.5rem)] sm:w-full max-w-md rounded-3xl apple-glass-elevated text-foreground p-6 shadow-2xl space-y-5 max-h-[90dvh] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
                 <p className="font-mono-metric text-[10px] uppercase tracking-[0.18em] text-[#DBA12C]">
@@ -159,7 +159,7 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Anna Nagar Flagship"
-                  className="w-full h-11 rounded-xl border border-border bg-secondary/40 px-3.5 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-11 rounded-xl border border-border bg-secondary/40 px-3.5 text-sm text-foreground focus-gold"
                 />
               </div>
 
@@ -170,9 +170,10 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
                   </label>
                   <input
                     value={code}
+                    spellCheck={false}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="Auto (e.g. BR-002)"
-                    className="w-full h-11 rounded-xl border border-border bg-secondary/40 px-3.5 font-mono-metric text-sm text-foreground focus:border-[#DBA12C] focus:outline-none uppercase"
+                    className="w-full h-11 rounded-xl border border-border bg-secondary/40 px-3.5 font-mono-metric text-sm text-foreground focus-gold uppercase"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -184,7 +185,7 @@ export function BranchSwitcher({ userRole }: { userRole: string | null }) {
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder="e.g. Chennai West"
-                    className="w-full h-11 rounded-xl border border-border bg-secondary/40 px-3.5 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="w-full h-11 rounded-xl border border-border bg-secondary/40 px-3.5 text-sm text-foreground focus-gold"
                   />
                 </div>
               </div>

@@ -147,6 +147,15 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-syne), var(--font-body), sans-serif;
   }
+  button, a, [role="button"], input, select, textarea, summary {
+    touch-action: manipulation;
+  }
+  select,
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
 }
 
 /* Apple Liquid Glass Surface Architecture (Light crisp frosted chalk by default, Obsidian glass in .dark) */

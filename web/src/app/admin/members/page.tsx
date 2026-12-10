@@ -433,7 +433,7 @@ function MembersContent() {
             placeholder="Search by name, email, or Member No..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-11 bg-background border border-border rounded-xl pl-10 pr-16 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-[#DBA12C] focus:outline-none transition-colors"
+            className="w-full h-11 bg-background border border-border rounded-xl pl-10 pr-16 text-sm text-foreground placeholder:text-muted-foreground/60 focus-gold transition-colors"
             aria-label="Search members by name, email, or Member No."
           />
           {searchQuery && (
@@ -602,7 +602,7 @@ function MembersContent() {
                             }}
                             autoFocus
                             disabled={updateNumberMutation.isPending}
-                            className="w-28 bg-background border border-[#DBA12C] rounded-lg px-2.5 py-1.5 font-mono-metric text-xs text-foreground focus:outline-none"
+                            className="w-28 bg-background border border-[#DBA12C] rounded-lg px-2.5 py-1.5 font-mono-metric text-xs text-foreground focus-gold"
                             placeholder="e.g. 101"
                           />
                           <button
@@ -851,7 +851,7 @@ function MembersContent() {
               animate={shouldReduceMotion ? { opacity: 1 } : { x: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { x: "100%" }}
               transition={{ duration: 0.25, ease: SUBTLE_EASE }}
-              className="relative z-10 w-full max-w-xl h-full apple-glass-elevated border-l border-border rounded-none p-5 sm:p-7 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-2xl"
+              className="relative z-10 w-full max-w-xl h-full apple-glass-elevated border-l border-border rounded-none p-5 sm:p-7 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto overscroll-contain custom-scrollbar shadow-2xl"
             >
               <div>
                 {/* Drawer Top Bar */}

@@ -139,22 +139,22 @@ export default function AddMemberPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">First Name <span className="text-brand-gold">*</span></label>
-              <input {...register("firstName")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input {...register("firstName")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
               {errors.firstName && <p className="font-mono-metric text-foreground/90 text-xs">{errors.firstName.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Last Name <span className="text-brand-gold">*</span></label>
-              <input {...register("lastName")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input {...register("lastName")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
               {errors.lastName && <p className="font-mono-metric text-foreground/90 text-xs">{errors.lastName.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Email Address <span className="text-brand-gold">*</span></label>
-              <input type="email" {...register("email")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input type="email" spellCheck={false} autoComplete="email" {...register("email")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
               {errors.email && <p className="font-mono-metric text-foreground/90 text-xs">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Password <span className="text-brand-gold">*</span></label>
-              <input type="password" {...register("password")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input type="password" autoComplete="new-password" {...register("password")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
               {errors.password && <p className="font-mono-metric text-foreground/90 text-xs">{errors.password.message}</p>}
             </div>
           </div>
@@ -166,16 +166,16 @@ export default function AddMemberPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
-              <input type="tel" {...register("phone")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input type="tel" spellCheck={false} {...register("phone")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">WhatsApp Number (E.164)</label>
-              <input type="tel" placeholder="+919876543210" {...register("whatsappNumber")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input type="tel" spellCheck={false} placeholder="+919876543210" {...register("whatsappNumber")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus-gold transition-colors" />
               {errors.whatsappNumber && <p className="font-mono-metric text-foreground/90 text-xs">{errors.whatsappNumber.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Gender</label>
-              <select {...register("gender")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors appearance-none">
+              <select {...register("gender")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors appearance-none">
                 <option value="MALE">Male</option>
                 <option value="FEMALE">Female</option>
                 <option value="OTHER">Other</option>
@@ -183,23 +183,23 @@ export default function AddMemberPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
-              <input type="date" {...register("dob")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input type="date" {...register("dob")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Blood Group</label>
-              <input placeholder="e.g. O+" {...register("bloodGroup")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input placeholder="e.g. O+" {...register("bloodGroup")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Height (cm, optional)</label>
-              <input type="number" step="0.1" min="50" max="280" placeholder="e.g. 176" {...register("heightCm")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input type="number" step="0.1" min="50" max="280" placeholder="e.g. 176" {...register("heightCm")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus-gold transition-colors" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Emergency Contact</label>
-              <input {...register("emergencyContact")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors" />
+              <input {...register("emergencyContact")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
             </div>
             <div className="space-y-2 sm:col-span-2">
               <label className="text-sm font-medium text-muted-foreground">Address</label>
-              <textarea rows={3} {...register("address")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors resize-none"></textarea>
+              <textarea rows={3} {...register("address")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors resize-none"></textarea>
             </div>
             <div className="sm:col-span-2 flex items-center justify-between p-4 rounded-xl bg-secondary/40 border border-border">
               <div>

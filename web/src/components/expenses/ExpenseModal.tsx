@@ -128,7 +128,7 @@ function ExpenseModalContent({
         role="dialog"
         aria-modal="true"
         aria-labelledby="expense-modal-title"
-        className="fixed left-[50%] top-[50%] z-50 w-[calc(100%-1.5rem)] sm:w-full max-w-lg translate-x-[-50%] translate-y-[-50%] p-5 sm:p-6 rounded-3xl apple-glass-elevated shadow-2xl max-h-[90dvh] overflow-y-auto"
+        className="fixed left-[50%] top-[50%] z-50 w-[calc(100%-1.5rem)] sm:w-full max-w-lg translate-x-[-50%] translate-y-[-50%] p-5 sm:p-6 rounded-3xl apple-glass-elevated shadow-2xl max-h-[90dvh] overflow-y-auto overscroll-contain"
       >
         <div className="flex justify-between items-center mb-6">
           <h2 id="expense-modal-title" className="text-xl font-bold font-display">

@@ -118,7 +118,7 @@ function ProductFormModalContent({
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-modal-title"
-        className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-3xl apple-glass-elevated p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto"
+        className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-3xl apple-glass-elevated p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto overscroll-contain"
       >
         <div className="flex items-center justify-between gap-4 mb-5">
           <div>

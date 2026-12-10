@@ -302,7 +302,7 @@ export default function MemberProfilePage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="member-phone-modal-title"
-              className="apple-glass-elevated rounded-3xl p-6 md:p-8 w-[calc(100%-1.5rem)] sm:w-full max-w-md shadow-2xl relative overflow-hidden max-h-[90dvh] overflow-y-auto"
+              className="apple-glass-elevated rounded-3xl p-6 md:p-8 w-[calc(100%-1.5rem)] sm:w-full max-w-md shadow-2xl relative overflow-hidden max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
               {/* Dynamic Background for Modal */}
               <div className="absolute inset-0 bg-gradient-to-b from-brand-gold/5 to-transparent pointer-events-none" />

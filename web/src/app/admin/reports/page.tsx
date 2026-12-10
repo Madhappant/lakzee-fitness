@@ -168,19 +168,21 @@ export default function ReportsPage() {
                   <CalendarCheck className="w-5 h-5 text-[#DBA12C]" aria-hidden="true" />
                 </div>
               </div>
-              <p className="font-mono-metric text-3xl font-bold text-[#F2C14E]">{stats.visits30d.toLocaleString()}</p>
+              <p className="font-mono-metric text-3xl font-bold text-[color:var(--brand-accent-text)]">{stats.visits30d.toLocaleString()}</p>
             </div>
           </div>
 
           <ReportsCharts stats={stats} />
 
           {/* Popups */}
-          <Revenue30dModal
-            isOpen={isRevenue30dModalOpen}
-            onClose={() => setIsRevenue30dModalOpen(false)}
-            data={stats.dailyRevenue30d || []}
-            totalRevenue={stats.revenue30d || 0}
-          />
+          {isRevenue30dModalOpen && (
+            <Revenue30dModal
+              isOpen={isRevenue30dModalOpen}
+              onClose={() => setIsRevenue30dModalOpen(false)}
+              data={stats.dailyRevenue30d || []}
+              totalRevenue={stats.revenue30d || 0}
+            />
+          )}
 
           <ThisMonthPaymentsModal
             isOpen={isThisMonthModalOpen}

@@ -78,7 +78,7 @@ export function EntireDailyRevenueModal({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed left-[50%] top-[50%] z-50 w-[calc(100%-1.5rem)] sm:w-full max-w-5xl translate-x-[-50%] translate-y-[-50%] p-5 sm:p-6 md:p-8 rounded-3xl apple-glass-elevated shadow-2xl overflow-y-auto custom-scrollbar flex flex-col max-h-[92dvh]"
+            className="fixed left-[50%] top-[50%] z-50 w-[calc(100%-1.5rem)] sm:w-full max-w-5xl translate-x-[-50%] translate-y-[-50%] p-5 sm:p-6 md:p-8 rounded-3xl apple-glass-elevated shadow-2xl overflow-y-auto overscroll-contain custom-scrollbar flex flex-col max-h-[92dvh]"
           >
             {/* Header */}
             <div className="flex justify-between items-center mb-6 shrink-0">
