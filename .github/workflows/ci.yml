@@ -115,7 +115,7 @@ jobs:
       - name: Install backend & web dependencies
         run: |
           npm --prefix backend ci
-          npm --prefix backend exec prisma generate
+          (cd backend && npx prisma generate)
           npm --prefix web ci
 
       - name: Install Playwright Chromium & system dependencies
