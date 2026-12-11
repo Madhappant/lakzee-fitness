@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { telemetry } from '../utils/telemetry';
 
 const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_THRESHOLD_MS || 200);
-const DEFAULT_CONNECTION_LIMIT = Math.max(5, Number(process.env.PRISMA_CONNECTION_LIMIT || 15));
+const DEFAULT_CONNECTION_LIMIT = Math.max(5, Number(process.env.PRISMA_CONNECTION_LIMIT || 20));
 const DEFAULT_POOL_TIMEOUT = Math.max(5, Number(process.env.PRISMA_POOL_TIMEOUT || 15));
 
 /**

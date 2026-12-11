@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -36,6 +36,7 @@ export default function ExpensesPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["expenses", activeBranchId, selectedMonth, selectedCategory],
     queryFn: () => fetchExpenses(selectedMonth, selectedCategory),
+    placeholderData: keepPreviousData,
   });
 
   const expenses: ExpenseItem[] = useMemo(() => data?.data || [], [data]);
@@ -248,93 +249,163 @@ export default function ExpensesPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase">
-                <tr>
-                  <th className="px-6 py-4 font-semibold">Date</th>
-                  <th className="px-6 py-4 font-semibold">Title</th>
-                  <th className="px-6 py-4 font-semibold">Category</th>
-                  <th className="px-6 py-4 font-semibold">Amount</th>
-                  <th className="px-6 py-4 font-semibold">Payment Method</th>
-                  <th className="px-6 py-4 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {expenses.map((exp) => {
-                  const paise =
-                    typeof exp.amountInPaise === "number"
-                      ? Math.trunc(exp.amountInPaise)
-                      : Math.round(Number(exp.amount || 0) * 100);
+          <>
+            {/* Mobile Stacked Cards (< md) */}
+            <div className="md:hidden divide-y divide-border">
+              {expenses.map((exp) => {
+                const paise =
+                  typeof exp.amountInPaise === "number"
+                    ? Math.trunc(exp.amountInPaise)
+                    : Math.round(Number(exp.amount || 0) * 100);
 
-                  return (
-                    <motion.tr
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      key={exp.id}
-                      className="hover:bg-muted/30 transition-colors"
-                    >
-                      <td className="px-6 py-4 whitespace-nowrap text-muted-foreground font-mono-metric text-xs">
-                        {new Date(exp.date).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-foreground">
+                return (
+                  <div key={exp.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span>{exp.title}</span>
+                          <span className="font-semibold text-sm text-foreground break-words">
+                            {exp.title}
+                          </span>
                           {exp.isRecurring && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DBA12C]/15 border border-[#DBA12C]/35 text-[#F2C14E]">
-                              <Repeat className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DBA12C]/15 border border-[#DBA12C]/35 text-[color:var(--brand-accent-text)]">
+                              <Repeat className="w-3 h-3" aria-hidden="true" />
                               Recurring
                             </span>
                           )}
                         </div>
-                        {exp.notes && (
-                          <p className="text-xs text-muted-foreground font-normal mt-1">
-                            {exp.notes}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border">
-                          {exp.category}
-                        </span>
-                      </td>
-                      <td
-                        className={`px-6 py-4 font-bold font-mono-metric ${SEMANTIC_STYLES.danger.text}`}
-                      >
+                        <p className="font-mono-metric text-xs text-muted-foreground mt-1">
+                          {new Date(exp.date).toLocaleDateString()} · {exp.paymentMethod.replace("_", " ")}
+                        </p>
+                      </div>
+                      <span className={`font-bold font-mono-metric text-base shrink-0 ${SEMANTIC_STYLES.danger.text}`}>
                         {formatInrFromPaise(paise)}
-                      </td>
-                      <td className="px-6 py-4 text-muted-foreground text-xs">
-                        {exp.paymentMethod.replace("_", " ")}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleEdit(exp)}
-                            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
-                            title="Edit"
-                            aria-label={`Edit expense ${exp.title}`}
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(exp.id)}
-                            disabled={deleteMut.isPending}
-                            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-[#EF4444] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
-                            title="Delete"
-                            aria-label={`Delete expense ${exp.title}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </div>
+
+                    {exp.notes && (
+                      <p className="text-xs text-muted-foreground">{exp.notes}</p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border">
+                        {exp.category}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(exp)}
+                          className="touch-target text-muted-foreground hover:text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
+                          title="Edit"
+                          aria-label={`Edit expense ${exp.title}`}
+                        >
+                          <Edit2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(exp.id)}
+                          disabled={deleteMut.isPending}
+                          className="touch-target text-muted-foreground hover:text-[color:var(--sem-danger-text)] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
+                          title="Delete"
+                          aria-label={`Delete expense ${exp.title}`}
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase">
+                  <tr>
+                    <th className="px-6 py-4 font-semibold">Date</th>
+                    <th className="px-6 py-4 font-semibold">Title</th>
+                    <th className="px-6 py-4 font-semibold">Category</th>
+                    <th className="px-6 py-4 font-semibold">Amount</th>
+                    <th className="px-6 py-4 font-semibold">Payment Method</th>
+                    <th className="px-6 py-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {expenses.map((exp) => {
+                    const paise =
+                      typeof exp.amountInPaise === "number"
+                        ? Math.trunc(exp.amountInPaise)
+                        : Math.round(Number(exp.amount || 0) * 100);
+
+                    return (
+                      <motion.tr
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        key={exp.id}
+                        className="hover:bg-muted/30 transition-colors"
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap text-muted-foreground font-mono-metric text-xs">
+                          {new Date(exp.date).toLocaleDateString()}
+                        </td>
+                        <td className="px-6 py-4 font-medium text-foreground">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span>{exp.title}</span>
+                            {exp.isRecurring && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DBA12C]/15 border border-[#DBA12C]/35 text-[color:var(--brand-accent-text)]">
+                                <Repeat className="w-3 h-3" />
+                                Recurring
+                              </span>
+                            )}
+                          </div>
+                          {exp.notes && (
+                            <p className="text-xs text-muted-foreground font-normal mt-1">
+                              {exp.notes}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border">
+                            {exp.category}
+                          </span>
+                        </td>
+                        <td
+                          className={`px-6 py-4 font-bold font-mono-metric ${SEMANTIC_STYLES.danger.text}`}
+                        >
+                          {formatInrFromPaise(paise)}
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground text-xs">
+                          {exp.paymentMethod.replace("_", " ")}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(exp)}
+                              className="touch-target text-muted-foreground hover:text-[#DBA12C] hover:bg-[#DBA12C]/10 rounded-lg transition-colors focus-gold"
+                              title="Edit"
+                              aria-label={`Edit expense ${exp.title}`}
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(exp.id)}
+                              disabled={deleteMut.isPending}
+                              className="touch-target text-muted-foreground hover:text-[color:var(--sem-danger-text)] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
+                              title="Delete"
+                              aria-label={`Delete expense ${exp.title}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

@@ -347,13 +347,13 @@ export function LoginView() {
           style={shouldReduceMotion ? undefined : { x: kineticX }}
           animate={
             shouldReduceMotion
-              ? undefined
+              ? { opacity: 0.04 }
               : { opacity: [0.03, 0.055, 0.03] }
           }
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-          className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[24%] select-none overflow-hidden justify-center"
+          className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[26%] select-none overflow-hidden justify-center opacity-[0.04]"
         >
-          <span className="font-display text-[11rem] xl:text-[14rem] font-extrabold uppercase tracking-[-0.04em] leading-none text-[#F5F5F7] whitespace-nowrap">
+          <span className="font-display text-[clamp(4.75rem,8.5vw,9.25rem)] font-extrabold uppercase tracking-[0.02em] leading-none text-[#F5F5F7] whitespace-nowrap">
             LAKZEE
           </span>
         </motion.div>

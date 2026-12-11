@@ -50,7 +50,7 @@ interface CachedAuthUser {
   branchId: string;
 }
 
-const AUTH_CACHE_TTL_SECONDS = 5;
+const AUTH_CACHE_TTL_SECONDS = 45;
 
 export function roleHasPermission(userRole: string, requiredRoles: readonly string[]): boolean {
   const effective = ROLE_IMPLIED_PERMISSIONS[userRole] ?? new Set([userRole]);

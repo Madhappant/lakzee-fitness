@@ -8,7 +8,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { fetchDashboardStats } from "@/lib/api/dashboard";
 import { fetchMembers } from "@/lib/api/members";
 import { fetchPlans } from "@/lib/api/plans";
-import { fetchSubscriptions } from "@/lib/api/subscriptions";
+import { fetchSubscriptions, fetchPaymentStats } from "@/lib/api/subscriptions";
+import { fetchTodayAttendance } from "@/lib/api/attendance";
 import { fetchReports } from "@/lib/api/reports";
 import { fetchExpenses } from "@/lib/api/expenses";
 import { fetchNotificationLogs } from "@/lib/api/notifications";
@@ -244,6 +245,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
       if (shouldPrefetch(["plans", activeBranchId])) {
         void queryClient.prefetchQuery({ queryKey: ["plans", activeBranchId], queryFn: fetchPlans });
+      }
+      if (pathname !== "/admin/attendance" && shouldPrefetch(["attendance", activeBranchId])) {
+        void queryClient.prefetchQuery({ queryKey: ["attendance", activeBranchId], queryFn: fetchTodayAttendance });
+      }
+      if (hasUiRole(userRole, ["ADMIN", "RECEPTIONIST"])) {
+        if (pathname !== "/admin/payments" && shouldPrefetch(["subscriptions", activeBranchId])) {
+          void queryClient.prefetchQuery({ queryKey: ["subscriptions", activeBranchId], queryFn: () => fetchSubscriptions() });
+        }
+        if (pathname !== "/admin/payments" && shouldPrefetch(["paymentStats", activeBranchId])) {
+          void queryClient.prefetchQuery({ queryKey: ["paymentStats", activeBranchId], queryFn: fetchPaymentStats });
+        }
       }
     }, 800);
     return () => clearTimeout(timer);

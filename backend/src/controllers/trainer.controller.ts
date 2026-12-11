@@ -7,6 +7,7 @@ import { sendSuccess } from '../utils/response';
 
 export const getTrainers = asyncHandler(async (req: AuthRequest, res: Response) => {
   const result = await trainerService.listTrainers(req.user, req.tenant);
+  res.setHeader('Cache-Control', 'private, no-cache');
   return sendSuccess(res, { data: result });
 });
 

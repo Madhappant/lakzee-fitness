@@ -7,7 +7,7 @@ import { fetchSettings, updateSettings } from "@/lib/api/settings";
 import { fetchBranchUpiConfig } from "@/lib/api/payments";
 import type { OnlinePaymentMode } from "@/lib/api/types";
 import { useBranchScope } from "@/lib/branch-context";
-import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone, ShieldCheck, AlertTriangle, ChevronDown } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 const MILESTONE_OPTIONS = [
@@ -263,22 +263,25 @@ export default function SettingsPage() {
             <label htmlFor="onlinePaymentMode" className="text-sm font-medium text-muted-foreground">
               Active Checkout Mode
             </label>
-            <select
-              id="onlinePaymentMode"
-              name="onlinePaymentMode"
-              value={formData.onlinePaymentMode}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  onlinePaymentMode: e.target.value as OnlinePaymentMode,
-                }))
-              }
-              className="w-full sm:max-w-md bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold outline-none transition-surface"
-            >
-              <option value="BOTH">Both Direct UPI QR &amp; Razorpay (Recommended)</option>
-              <option value="UPI_DIRECT">Direct UPI QR / UPI App Redirect (₹0 Fee Only)</option>
-              <option value="RAZORPAY">Razorpay Gateway Only</option>
-            </select>
+            <div className="relative w-full sm:max-w-md">
+              <select
+                id="onlinePaymentMode"
+                name="onlinePaymentMode"
+                value={formData.onlinePaymentMode}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    onlinePaymentMode: e.target.value as OnlinePaymentMode,
+                  }))
+                }
+                className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold transition-surface appearance-none"
+              >
+                <option value="BOTH">Both Direct UPI QR &amp; Razorpay (Recommended)</option>
+                <option value="UPI_DIRECT">Direct UPI QR / UPI App Redirect (₹0 Fee Only)</option>
+                <option value="RAZORPAY">Razorpay Gateway Only</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            </div>
 
             {razorpayStatus && (
               <div className="pt-2">

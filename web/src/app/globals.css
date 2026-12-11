@@ -298,6 +298,12 @@
       backdrop-filter: none;
     }
   }
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px] inline-flex items-center justify-center;
+  }
+  .touch-press {
+    @apply active:scale-[0.98] transition-transform duration-150;
+  }
 }
 
 /* Light-Mode Semantic & Gold Readable Ink Adapters (Keeps exact Dark Mode colors & E2E RGB contracts intact) */
@@ -373,12 +379,6 @@ html.light .bg-\[\#DBA12C\].text-\[\#DBA12C\] {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right));
-  }
-  .touch-target {
-    @apply min-h-[44px] min-w-[44px] inline-flex items-center justify-center;
-  }
-  .touch-press {
-    @apply active:scale-[0.98] transition-transform duration-150;
   }
   .custom-scrollbar::-webkit-scrollbar {
     width: 6px;

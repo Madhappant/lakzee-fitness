@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
 import {
@@ -52,11 +52,13 @@ export default function TrainersPage() {
   const { data: trainersRes, isLoading: loadingTrainers } = useQuery({
     queryKey: ["trainers", activeBranchId],
     queryFn: fetchTrainers,
+    placeholderData: keepPreviousData,
   });
 
   const { data: commissionsRes } = useQuery({
     queryKey: ["trainerCommissions", activeBranchId, selectedMonth],
     queryFn: () => fetchTrainerCommissions(selectedMonth),
+    placeholderData: keepPreviousData,
   });
 
   const trainers = useMemo(() => trainersRes?.data?.trainers ?? [], [trainersRes]);

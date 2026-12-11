@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Boxes,
   CheckCircle2,
+  ChevronDown,
   Edit2,
   History,
   Loader2,
@@ -609,23 +610,26 @@ export default function StorePosPage() {
                   <label htmlFor="pos-member-select" className="block text-xs font-medium text-muted-foreground mb-1">
                     Member (Optional)
                   </label>
-                  <select
-                    id="pos-member-select"
-                    value={selectedMemberId}
-                    onChange={(e) => setSelectedMemberId(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-gold"
-                  >
-                    <option value="">Walk-in Customer</option>
-                    {membersList.map((m) => {
-                      const profileId = m.memberProfile?.id;
-                      if (!profileId) return null;
-                      return (
-                        <option key={profileId} value={profileId}>
-                          {m.memberProfile?.memberId} — {m.firstName} {m.lastName}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="pos-member-select"
+                      value={selectedMemberId}
+                      onChange={(e) => setSelectedMemberId(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-background pl-3 pr-9 py-2 text-sm focus-gold appearance-none"
+                    >
+                      <option value="">Walk-in Customer</option>
+                      {membersList.map((m) => {
+                        const profileId = m.memberProfile?.id;
+                        if (!profileId) return null;
+                        return (
+                          <option key={profileId} value={profileId}>
+                            {m.memberProfile?.memberId} — {m.firstName} {m.lastName}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
 
                 {!selectedMemberId && (
@@ -877,21 +881,24 @@ export default function StorePosPage() {
                 onChange={(e) => setSalesMonth(e.target.value)}
                 className="rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-mono-metric outline-none focus-gold"
               />
-              <select
-                aria-label="Filter POS sales payment method"
-                value={salesPaymentFilter}
-                onChange={(e) =>
-                  setSalesPaymentFilter(e.target.value as PosPaymentMethod | "ALL")
-                }
-                className="rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus-gold"
-              >
-                <option value="ALL">All Payment Methods</option>
-                {POS_PAYMENT_METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Filter POS sales payment method"
+                  value={salesPaymentFilter}
+                  onChange={(e) =>
+                    setSalesPaymentFilter(e.target.value as PosPaymentMethod | "ALL")
+                  }
+                  className="w-full rounded-xl border border-border bg-background pl-3.5 pr-9 py-2.5 text-sm focus-gold appearance-none"
+                >
+                  <option value="ALL">All Payment Methods</option>
+                  {POS_PAYMENT_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
 
             <div className="relative w-full md:w-72">

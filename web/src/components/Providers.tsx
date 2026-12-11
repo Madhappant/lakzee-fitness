@@ -12,7 +12,7 @@ import {
   subscribeQueryCachePersistence,
 } from "@/lib/query-persistence";
 
-const SWR_STALE_TIME_MS = 45 * 1000;
+const SWR_STALE_TIME_MS = 60 * 1000;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function makeQueryClient() {
@@ -49,7 +49,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   useIsomorphicLayoutEffect(() => {
     if (!hasHydratedRef.current) {
-      hydrateQueryCacheFromStorage(queryClient, SWR_STALE_TIME_MS + 45_000);
+      hydrateQueryCacheFromStorage(queryClient, SWR_STALE_TIME_MS + 60_000);
       hasHydratedRef.current = true;
     }
     return subscribeQueryCachePersistence(queryClient);

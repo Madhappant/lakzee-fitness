@@ -17,12 +17,17 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         String savedTheme = prefs.getString(KEY_UI_THEME, "dark");
+        boolean isLight = "light".equalsIgnoreCase(savedTheme);
         AppCompatDelegate.setDefaultNightMode(
-            "light".equalsIgnoreCase(savedTheme)
+            isLight
                 ? AppCompatDelegate.MODE_NIGHT_NO
                 : AppCompatDelegate.MODE_NIGHT_YES
         );
         super.onCreate(savedInstanceState);
+        getTheme().applyStyle(
+            isLight ? R.style.LakzeeThemeOverlayLight : R.style.LakzeeThemeOverlayDark,
+            true
+        );
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(
                 new LakzeeExternalLauncher(),
@@ -43,18 +48,22 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void setUiTheme(String mode) {
             String normalized = "light".equalsIgnoreCase(mode) ? "light" : "dark";
+            boolean isLight = "light".equals(normalized);
             getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                 .edit()
                 .putString(KEY_UI_THEME, normalized)
                 .apply();
-            int targetNightMode = "light".equals(normalized)
+            int targetNightMode = isLight
                 ? AppCompatDelegate.MODE_NIGHT_NO
                 : AppCompatDelegate.MODE_NIGHT_YES;
             runOnUiThread(() -> {
                 if (AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
                     AppCompatDelegate.setDefaultNightMode(targetNightMode);
-                    getTheme().applyStyle(R.style.AppTheme_NoActionBar, true);
                 }
+                getTheme().applyStyle(
+                    isLight ? R.style.LakzeeThemeOverlayLight : R.style.LakzeeThemeOverlayDark,
+                    true
+                );
             });
         }
     }

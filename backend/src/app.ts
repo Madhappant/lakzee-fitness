@@ -48,6 +48,7 @@ import posRoutes from './routes/pos.routes';
 import ptSessionRoutes from './routes/pt-session.routes';
 
 const app: Application = express();
+app.set('etag', 'weak');
 export { prisma };
 
 // Strict CORS Allowlist — never wildcard `*` in production
@@ -99,7 +100,7 @@ app.use(
     },
   })
 );
-app.use(compression({ level: 6, threshold: 512 }));
+app.use(compression({ level: 6, threshold: 256 }));
 app.use(apmMiddleware);
 if (securityEnv.isProduction) {
   app.use((req, res, next) => {

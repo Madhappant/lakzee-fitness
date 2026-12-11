@@ -24,6 +24,7 @@ export const getSubscriptions = asyncHandler(async (req: AuthRequest, res: Respo
     { search, status, paymentStatus },
     req.tenant?.branchId
   );
+  res.setHeader('Cache-Control', 'private, no-cache');
   return sendSuccess(res, {
     data: subscriptions,
     meta: { total: subscriptions.length, branchId: req.tenant?.branchId ?? 'all' },
@@ -32,6 +33,7 @@ export const getSubscriptions = asyncHandler(async (req: AuthRequest, res: Respo
 
 export const getPaymentStats = asyncHandler(async (req: AuthRequest, res: Response) => {
   const stats = await billingService.getPaymentStats(req.tenant?.branchId);
+  res.setHeader('Cache-Control', 'private, no-cache');
   return sendSuccess(res, { data: stats, meta: { branchId: req.tenant?.branchId ?? 'all' } });
 });
 

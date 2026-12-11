@@ -42,6 +42,7 @@ export const createExpense = asyncHandler(async (req: AuthRequest, res: Response
 export const getExpenses = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { month, year, category } = req.validated?.query ?? req.query;
   const expenses = await billingService.listExpenses(month, year, req.tenant?.branchId, category);
+  res.setHeader('Cache-Control', 'private, no-cache');
   return sendSuccess(res, {
     data: expenses,
     meta: { total: expenses.length, branchId: req.tenant?.branchId ?? 'all' },

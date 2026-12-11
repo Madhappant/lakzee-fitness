@@ -93,6 +93,25 @@ export class BillingService {
     filters: { search?: unknown; status?: unknown; paymentStatus?: unknown },
     branchId?: string | null
   ) {
+    const canUseCache = this.repo === billingRepository;
+    const statusKey =
+      filters.status && filters.status !== 'All Status' && filters.status !== 'ALL'
+        ? String(filters.status).toUpperCase()
+        : 'ALL';
+    const paymentStatusKey =
+      filters.paymentStatus && filters.paymentStatus !== 'All Payments' && filters.paymentStatus !== 'ALL'
+        ? String(filters.paymentStatus).toUpperCase()
+        : 'ALL';
+    const searchStr = filters.search ? String(filters.search).trim() : '';
+    const cacheKey = `${scopedCacheKey(CACHE_KEYS.SUBSCRIPTIONS_LIST, branchId)}:${statusKey}:${paymentStatusKey}`;
+
+    if (canUseCache && !searchStr) {
+      const cached = await memoryCache.getDistributed<any[]>(cacheKey, 30);
+      if (cached) {
+        return cached;
+      }
+    }
+
     await syncExpiredWithRepository(this.repo, 300, branchId);
 
     const andFilters: Record<string, any>[] = [];
@@ -102,14 +121,13 @@ export class BillingService {
     }
 
     const where: Record<string, any> = {};
-    if (filters.status && filters.status !== 'All Status' && filters.status !== 'ALL') {
-      where.status = String(filters.status).toUpperCase();
+    if (statusKey !== 'ALL') {
+      where.status = statusKey;
     }
-    if (filters.paymentStatus && filters.paymentStatus !== 'All Payments' && filters.paymentStatus !== 'ALL') {
-      where.paymentStatus = String(filters.paymentStatus).toUpperCase();
+    if (paymentStatusKey !== 'ALL') {
+      where.paymentStatus = paymentStatusKey;
     }
-    if (filters.search) {
-      const searchStr = String(filters.search).trim();
+    if (searchStr) {
       andFilters.push({
         OR: [
           { member: { memberId: { contains: searchStr, mode: 'insensitive' } } },
@@ -126,10 +144,23 @@ export class BillingService {
     }
 
     const subs = await this.repo.listSubscriptions(where);
-    return subs.map((sub: any) => normalizeSubscriptionBalanceRead(sub));
+    const normalized = subs.map((sub: any) => normalizeSubscriptionBalanceRead(sub));
+    if (canUseCache && !searchStr) {
+      memoryCache.set(cacheKey, normalized, 30);
+    }
+    return normalized;
   }
 
   async getPaymentStats(branchId?: string | null) {
+    const canUseCache = this.repo === billingRepository;
+    const cacheKey = scopedCacheKey(CACHE_KEYS.PAYMENT_STATS, branchId);
+    if (canUseCache) {
+      const cached = await memoryCache.getDistributed<any>(cacheKey, 45);
+      if (cached) {
+        return cached;
+      }
+    }
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -153,12 +184,16 @@ export class BillingService {
       pendingSubs.reduce((sum, sub) => sum + computePendingBalance(sub), 0)
     );
 
-    return {
+    const stats = {
       todaysCollection: roundCurrency(todaysCollection),
       thisMonth: roundCurrency(thisMonth),
       totalRecords,
       totalPending,
     };
+    if (canUseCache) {
+      memoryCache.set(cacheKey, stats, 45);
+    }
+    return stats;
   }
 
   async updateSubscription(
@@ -388,8 +423,25 @@ export class BillingService {
       whereClause.category = values.length === 1 ? values[0] : { in: values };
     }
 
+    const monthKey = monthParam ? String(monthParam).trim() : 'ALL';
+    const yearKey = yearParam ? String(yearParam).trim() : 'ALL';
+    const categoryKey =
+      typeof categoryParam === 'string' && categoryParam.trim() ? categoryParam.trim() : 'ALL';
+    const canUseCache = this.repo === billingRepository;
+    const cacheKey = `${scopedCacheKey(CACHE_KEYS.EXPENSES_LIST, branchId)}:${monthKey}:${yearKey}:${categoryKey}`;
+    if (canUseCache) {
+      const cached = await memoryCache.getDistributed<any[]>(cacheKey, 45);
+      if (cached) {
+        return cached;
+      }
+    }
+
     const expenses = await this.repo.listExpenses(whereClause);
-    return expenses.map((e: any) => this.enrichExpenseRecord(e));
+    const enriched = expenses.map((e: any) => this.enrichExpenseRecord(e));
+    if (canUseCache) {
+      memoryCache.set(cacheKey, enriched, 45);
+    }
+    return enriched;
   }
 
   async updateExpense(

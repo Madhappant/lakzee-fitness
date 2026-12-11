@@ -380,7 +380,7 @@ export class AnalyticsService {
 
   async getDashboardStats(branchId?: string | null) {
     const cacheKey = scopedCacheKey(CACHE_KEYS.DASHBOARD_STATS, branchId);
-    const cached = await memoryCache.getDistributed<any>(cacheKey, 30);
+    const cached = await memoryCache.getDistributed<any>(cacheKey, 60);
     if (cached) {
       return { data: cached, cached: true };
     }
@@ -560,13 +560,13 @@ export class AnalyticsService {
       operationalAnalytics,
     };
 
-    memoryCache.set(cacheKey, dashboardData, 30);
+    memoryCache.set(cacheKey, dashboardData, 60);
     return { data: dashboardData, cached: false };
   }
 
   async getReportsOverview(branchId?: string | null) {
     const cacheKey = scopedCacheKey(CACHE_KEYS.REPORTS_OVERVIEW, branchId);
-    const cached = await memoryCache.getDistributed<any>(cacheKey, 30);
+    const cached = await memoryCache.getDistributed<any>(cacheKey, 60);
     if (cached) {
       return { data: cached, cached: true };
     }
@@ -773,7 +773,7 @@ export class AnalyticsService {
       entireDailyRevenue: Object.values(entireDailyMap),
     };
 
-    memoryCache.set(cacheKey, reportsData, 30);
+    memoryCache.set(cacheKey, reportsData, 60);
     return { data: reportsData, cached: false };
   }
 
@@ -1010,7 +1010,7 @@ export class AnalyticsService {
 
   async getOperationalAnalytics(branchId?: string | null) {
     const cacheKey = scopedCacheKey(CACHE_KEYS.OPERATIONAL_ANALYTICS, branchId);
-    const cached = await memoryCache.getDistributed<any>(cacheKey, 30);
+    const cached = await memoryCache.getDistributed<any>(cacheKey, 60);
     if (cached) return cached;
 
     if (typeof this.repo.fetchOperationalAnalyticsInputs !== 'function') {
@@ -1095,7 +1095,7 @@ export class AnalyticsService {
       peakUsageHours,
     };
 
-    memoryCache.set(cacheKey, analyticsPayload, 30);
+    memoryCache.set(cacheKey, analyticsPayload, 60);
     return analyticsPayload;
   }
 

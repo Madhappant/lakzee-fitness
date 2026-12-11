@@ -6,6 +6,7 @@ const MAX_CACHE_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 const PERSISTABLE_ROOT_KEYS = new Set([
   "dashboardStats",
+  "operationalAnalytics",
   "members",
   "plans",
   "subscriptions",
@@ -13,13 +14,23 @@ const PERSISTABLE_ROOT_KEYS = new Set([
   "expenses",
   "reports",
   "attendance",
+  "trainers",
+  "trainerCommissions",
+  "products",
+  "posSales",
+  "staff",
+  "branches",
+  "exercises",
+  "foods",
   "settings",
   "announcements",
+  "notificationLogs",
   "myProfile",
   "myAttendance",
   "mySubscriptions",
   "myWorkoutRoutine",
   "myDietPlan",
+  "myProgress",
 ]);
 
 const PUBLIC_ROOT_KEYS = new Set(["plans", "settings"]);

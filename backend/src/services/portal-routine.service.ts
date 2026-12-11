@@ -1,10 +1,26 @@
 import { MemberRepository, memberRepository } from '../repositories/member.repository';
+import { CACHE_KEYS, memoryCache } from '../utils/cache';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors';
 import { assertBranchOwnership, type TenantScope } from '../utils/tenant';
 import { normalizeSubscriptionBalanceRead } from './subscription-ledger.service';
 
 export class PortalRoutineService {
   constructor(private readonly repo: MemberRepository = memberRepository) {}
+
+  private async getProfileContext(userId: string) {
+    if (this.repo === memberRepository) {
+      const cacheKey = `${CACHE_KEYS.PORTAL_PROFILE_PREFIX}${userId}`;
+      const cached = await memoryCache.getDistributed<{ id: string; branchId: string | null }>(cacheKey, 300);
+      if (cached) return cached;
+      const profile = await this.repo.findProfileIdByUserId(userId);
+      if (!profile) throw new NotFoundError('Member not found');
+      memoryCache.set(cacheKey, profile, 300);
+      return profile;
+    }
+    const profile = await this.repo.findProfileIdByUserId(userId);
+    if (!profile) throw new NotFoundError('Member not found');
+    return profile;
+  }
 
   async getMyProfile(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
@@ -18,15 +34,13 @@ export class PortalRoutineService {
 
   async getMyAttendance(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
-    const profile = await this.repo.findProfileIdByUserId(userId);
-    if (!profile) throw new NotFoundError('Member not found');
+    const profile = await this.getProfileContext(userId);
     return this.repo.listMemberAttendance(profile.id, 30);
   }
 
   async getMySubscriptions(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
-    const profile = await this.repo.findProfileIdByUserId(userId);
-    if (!profile) throw new NotFoundError('Member not found');
+    const profile = await this.getProfileContext(userId);
     const subs = await this.repo.listMemberSubscriptions(profile.id);
     return subs.map((sub: any) => normalizeSubscriptionBalanceRead(sub));
   }
@@ -48,15 +62,13 @@ export class PortalRoutineService {
 
   async getMyDietPlan(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
-    const profile = await this.repo.findProfileIdByUserId(userId);
-    if (!profile) throw new NotFoundError('Member not found');
+    const profile = await this.getProfileContext(userId);
     return this.repo.findActiveDietPlan(profile.id);
   }
 
   async getMyWorkoutRoutine(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
-    const profile = await this.repo.findProfileIdByUserId(userId);
-    if (!profile) throw new NotFoundError('Member not found');
+    const profile = await this.getProfileContext(userId);
     return this.repo.findActiveWorkoutRoutine(profile.id);
   }
 

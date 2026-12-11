@@ -132,7 +132,10 @@ export class SimpleMemoryCache {
 
 export const CACHE_KEYS = {
   DASHBOARD_STATS: 'dashboard_stats',
+  PAYMENT_STATS: 'payment_stats',
   MEMBERSHIP_PLANS: 'membership_plans',
+  SUBSCRIPTIONS_LIST: 'subscriptions_list',
+  EXPENSES_LIST: 'expenses_list',
   REPORTS_OVERVIEW: 'reports_overview',
   GYM_SETTINGS: 'gym_settings',
   MEMBERS_LIST: 'members_list',
@@ -142,10 +145,11 @@ export const CACHE_KEYS = {
   ATTENDANCE_TODAY: 'attendance_today',
   SUBSCRIPTIONS_EXPIRY_SYNC: 'subscriptions_expiry_synced_at',
   AUTH_USER_PREFIX: 'auth_user:',
+  PORTAL_PROFILE_PREFIX: 'portal_profile_id:',
   OPERATIONAL_ANALYTICS: 'operational_analytics',
 } as const;
 
-export const memoryCache = new SimpleMemoryCache(500);
+export const memoryCache = new SimpleMemoryCache(2000);
 
 export type CacheScope =
   | 'dashboard'
@@ -169,6 +173,16 @@ function invalidateBaseAndBranch(baseKey: string, branchId?: string | null): voi
   memoryCache.deletePrefix(baseKey);
 }
 
+function invalidatePrefixAndBranch(baseKey: string, branchId?: string | null): void {
+  if (branchId) {
+    memoryCache.deletePrefix(scopedCacheKey(baseKey, branchId));
+    memoryCache.deletePrefix(scopedCacheKey(baseKey, 'all'));
+    memoryCache.deletePrefix(baseKey);
+    return;
+  }
+  memoryCache.deletePrefix(baseKey);
+}
+
 export function invalidateCacheScopes(...scopes: CacheScope[]): void {
   invalidateTenantCacheScopes(undefined, ...scopes);
 }
@@ -182,12 +196,17 @@ export function invalidateTenantCacheScopes(
       case 'dashboard':
         invalidateBaseAndBranch(CACHE_KEYS.DASHBOARD_STATS, branchId);
         invalidateBaseAndBranch(CACHE_KEYS.OPERATIONAL_ANALYTICS, branchId);
+        invalidateBaseAndBranch(CACHE_KEYS.PAYMENT_STATS, branchId);
+        invalidatePrefixAndBranch(CACHE_KEYS.SUBSCRIPTIONS_LIST, branchId);
+        invalidatePrefixAndBranch(CACHE_KEYS.EXPENSES_LIST, branchId);
         break;
       case 'plans':
         invalidateBaseAndBranch(CACHE_KEYS.MEMBERSHIP_PLANS, branchId);
         break;
       case 'reports':
         invalidateBaseAndBranch(CACHE_KEYS.REPORTS_OVERVIEW, branchId);
+        invalidateBaseAndBranch(CACHE_KEYS.PAYMENT_STATS, branchId);
+        invalidatePrefixAndBranch(CACHE_KEYS.EXPENSES_LIST, branchId);
         break;
       case 'settings':
         invalidateBaseAndBranch(CACHE_KEYS.GYM_SETTINGS, branchId);
@@ -196,30 +215,23 @@ export function invalidateTenantCacheScopes(
         memoryCache.deletePrefix(CACHE_KEYS.BRANCHES_LIST);
         break;
       case 'trainers':
-        invalidateBaseAndBranch(CACHE_KEYS.TRAINERS_LIST, branchId);
+        invalidatePrefixAndBranch(CACHE_KEYS.TRAINERS_LIST, branchId);
         break;
       case 'products':
         invalidateBaseAndBranch(CACHE_KEYS.PRODUCTS_LIST, branchId);
         break;
       case 'attendance':
-        if (branchId) {
-          memoryCache.deletePrefix(scopedCacheKey(CACHE_KEYS.ATTENDANCE_TODAY, branchId));
-          memoryCache.deletePrefix(scopedCacheKey(CACHE_KEYS.ATTENDANCE_TODAY, 'all'));
-        } else {
-          memoryCache.deletePrefix(CACHE_KEYS.ATTENDANCE_TODAY);
-        }
+        invalidatePrefixAndBranch(CACHE_KEYS.ATTENDANCE_TODAY, branchId);
         break;
       case 'members':
-        if (branchId) {
-          memoryCache.deletePrefix(scopedCacheKey(CACHE_KEYS.MEMBERS_LIST, branchId));
-          memoryCache.deletePrefix(scopedCacheKey(CACHE_KEYS.MEMBERS_LIST, 'all'));
-        } else {
-          memoryCache.deletePrefix(CACHE_KEYS.MEMBERS_LIST);
-        }
+        invalidatePrefixAndBranch(CACHE_KEYS.MEMBERS_LIST, branchId);
+        invalidatePrefixAndBranch(CACHE_KEYS.SUBSCRIPTIONS_LIST, branchId);
         break;
       default:
         if (scope.startsWith('auth:')) {
-          memoryCache.delete(`${CACHE_KEYS.AUTH_USER_PREFIX}${scope.slice(5)}`);
+          const targetId = scope.slice(5);
+          memoryCache.delete(`${CACHE_KEYS.AUTH_USER_PREFIX}${targetId}`);
+          memoryCache.delete(`${CACHE_KEYS.PORTAL_PROFILE_PREFIX}${targetId}`);
         }
     }
   }

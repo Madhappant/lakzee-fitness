@@ -237,7 +237,9 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
             >
               <Menu className="w-6 h-6" aria-hidden="true" />
             </button>
-            <h2 className="text-lg sm:text-xl font-bold hidden md:block text-foreground/90">Member Dashboard</h2>
+            <h2 className="text-lg sm:text-xl font-bold hidden md:block text-foreground/90">
+              {NAV_ITEMS.find((item) => pathname === item.href || pathname.startsWith(item.href + "/"))?.name || "Member Dashboard"}
+            </h2>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 md:gap-6">

@@ -236,7 +236,7 @@ export class MemberService {
         total: number;
         nextCursor: string | null;
         hasMore: boolean;
-      }>(cacheKey, 30);
+      }>(cacheKey, 60);
       if (cachedPage) {
         return {
           members: cachedPage.members,
@@ -248,7 +248,7 @@ export class MemberService {
         };
       }
     } else {
-      const cached = await memoryCache.getDistributed<any[]>(cacheKey, 30);
+      const cached = await memoryCache.getDistributed<any[]>(cacheKey, 60);
       if (cached) {
         return {
           members: cached,
@@ -266,19 +266,19 @@ export class MemberService {
         ? [{ createdAt: 'desc' as const }, { id: 'desc' as const }]
         : [{ memberProfile: { memberId: sortOrder === 'desc' ? ('desc' as const) : ('asc' as const) } }, { id: 'asc' as const }];
 
-    const rawMembers = await this.repo.listMembers(orderBy, { branchId, cursor, limit });
-
     if (limit !== undefined) {
+      const hasCountFn = typeof (this.repo as any).countMembers === 'function';
+      const [rawMembers, countedTotal] = await Promise.all([
+        this.repo.listMembers(orderBy, { branchId, cursor, limit }),
+        hasCountFn ? this.repo.countMembers(branchId) : Promise.resolve(-1),
+      ]);
       const hasMore = rawMembers.length > limit;
       const pageSlice = hasMore ? rawMembers.slice(0, limit) : rawMembers;
       const sortedSlice = sortMembers(pageSlice, sortOrder);
       const nextCursor = hasMore && pageSlice.length > 0 ? pageSlice[pageSlice.length - 1].id : null;
-      const total =
-        typeof (this.repo as any).countMembers === 'function'
-          ? await this.repo.countMembers(branchId)
-          : sortedSlice.length;
+      const total = hasCountFn ? countedTotal : sortedSlice.length;
 
-      memoryCache.set(cacheKey, { members: sortedSlice, total, nextCursor, hasMore }, 30);
+      memoryCache.set(cacheKey, { members: sortedSlice, total, nextCursor, hasMore }, 60);
       return {
         members: sortedSlice,
         total,
@@ -289,8 +289,9 @@ export class MemberService {
       };
     }
 
+    const rawMembers = await this.repo.listMembers(orderBy, { branchId, cursor, limit });
     const sortedMembers = sortMembers(rawMembers, sortOrder);
-    memoryCache.set(cacheKey, sortedMembers, 30);
+    memoryCache.set(cacheKey, sortedMembers, 60);
 
     return {
       members: sortedMembers,

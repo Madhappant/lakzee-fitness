@@ -3,12 +3,13 @@ import {
   TrainerRepository,
   trainerRepository,
 } from '../repositories/trainer.repository';
-import { invalidateTenantCacheScopes } from '../utils/cache';
+import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
 import { AppError, BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
 import {
   assertBranchOwnership,
   PRIMARY_BRANCH_ID,
   resolveWriteBranchId,
+  scopedCacheKey,
   TenantScope,
 } from '../utils/tenant';
 
@@ -235,6 +236,14 @@ export class TrainerService {
       ? null
       : (tenant?.branchId ?? requester?.branchId ?? PRIMARY_BRANCH_ID);
     const { month, monthStart, monthEnd } = normalizeMonthKey();
+    const canUseCache = this.repo === trainerRepository;
+    const cacheKey = `${scopedCacheKey(CACHE_KEYS.TRAINERS_LIST, scopeBranch)}:${month}`;
+    if (canUseCache) {
+      const cached = await memoryCache.getDistributed<any>(cacheKey, 45);
+      if (cached) {
+        return cached;
+      }
+    }
 
     const { trainers, activeAssignments, monthSessions } =
       await this.repo.listTrainersWithSummary(scopeBranch, monthStart, monthEnd);
@@ -268,7 +277,7 @@ export class TrainerService {
       };
     });
 
-    return {
+    const result = {
       trainers: items,
       summary: {
         month,
@@ -278,6 +287,10 @@ export class TrainerService {
         sessionsCompletedThisMonth: monthSessions.length,
       },
     };
+    if (canUseCache) {
+      memoryCache.set(cacheKey, result, 45);
+    }
+    return result;
   }
 
   async createTrainer(

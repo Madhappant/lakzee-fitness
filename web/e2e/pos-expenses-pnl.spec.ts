@@ -115,9 +115,9 @@ test.describe('Store / POS, Expenses Tracker & Net Monthly Profit Analytics', ()
     await expDialog.getByRole('button', { name: /Save Expense/i }).click();
     await expect(expDialog).toBeHidden();
 
-    await expect(page.getByText('Studio Floor Rent')).toBeVisible();
-    await expect(page.getByText('Recurring', { exact: true })).toBeVisible();
-    await expect(page.getByText('₹3,000').first()).toBeVisible();
+    await expect(page.getByText('Studio Floor Rent').filter({ visible: true })).toBeVisible();
+    await expect(page.getByText('Recurring', { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText('₹3,000').filter({ visible: true }).first()).toBeVisible();
 
     // Check overflow on Expenses & Reports pages (375 / 768 / 1440)
     await page.goto('/admin/reports');
