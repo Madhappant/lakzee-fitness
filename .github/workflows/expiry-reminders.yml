@@ -20,18 +20,16 @@ jobs:
     name: Trigger Daily Reminder Sweep (/api/cron/expiry-reminders)
     runs-on: ubuntu-latest
     steps:
-      - name: Skip cleanly when cron secrets are not configured yet
-        if: ${{ secrets.BACKEND_BASE_URL == '' || secrets.CRON_SECRET == '' }}
-        run: |
-          echo "BACKEND_BASE_URL or CRON_SECRET GitHub secret is not set yet. Configure both under Repository Settings -> Secrets -> Actions."
-
       - name: Wake Render & run daily expiry reminder batch
-        if: ${{ secrets.BACKEND_BASE_URL != '' && secrets.CRON_SECRET != '' }}
         env:
           BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           DRY_RUN_INPUT: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
+          if [ -z "$BACKEND_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "BACKEND_BASE_URL or CRON_SECRET GitHub secret is not set yet. Configure both under Repository Settings -> Secrets -> Actions."
+            exit 0
+          fi
           BASE_URL="${BACKEND_BASE_URL%/}"
           # Wake Render Free instance cleanly if sleeping before invoking cron endpoint
           for attempt in $(seq 1 12); do
@@ -59,10 +57,13 @@ jobs:
           fi
 
       - name: Notify alert webhook on failure
-        if: ${{ failure() && secrets.ALERT_WEBHOOK_URL != '' }}
+        if: failure()
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: |
+          if [ -z "$ALERT_WEBHOOK_URL" ]; then
+            exit 0
+          fi
           curl --fail --silent --show-error -X POST "$ALERT_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             -d '{"rule":"REMINDER_CRON_FAILED","severity":"warning","text":"Daily Lakzee expiry reminder cron job failed in GitHub Actions."}'

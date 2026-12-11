@@ -63,9 +63,7 @@ export function NativeRuntimeBridge() {
 
     const initMobileShell = async () => {
       try {
-        await StatusBar.setStyle({ style: Style.Dark });
         if (isAndroidRuntime()) {
-          await StatusBar.setBackgroundColor({ color: "#0A0A0C" });
           await StatusBar.setOverlaysWebView({ overlay: true });
         }
       } catch {

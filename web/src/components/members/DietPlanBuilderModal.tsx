@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ChevronDown,
   Clock,
   Droplets,
   Flame,
@@ -982,38 +983,46 @@ function DietPlanBuilderContent({
                       }
                       className="h-8 rounded-lg bg-secondary border border-border px-2.5 text-xs text-foreground focus-gold"
                     />
-                    <select
-                      value={customFood.dietType}
-                      onChange={(e) =>
-                        setCustomFood((p) => ({
-                          ...p,
-                          dietType: e.target.value as FoodDietType,
-                        }))
-                      }
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 text-xs text-foreground focus-gold"
-                    >
-                      {FOOD_DIET_TYPES.map((dt) => (
-                        <option key={dt} value={dt}>
-                          {dt}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={customFood.category}
-                      onChange={(e) =>
-                        setCustomFood((p) => ({
-                          ...p,
-                          category: e.target.value as FoodCategory,
-                        }))
-                      }
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 text-xs text-foreground focus-gold"
-                    >
-                      {FOOD_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        aria-label="Custom food diet type"
+                        value={customFood.dietType}
+                        onChange={(e) =>
+                          setCustomFood((p) => ({
+                            ...p,
+                            dietType: e.target.value as FoodDietType,
+                          }))
+                        }
+                        className="w-full h-8 rounded-lg bg-secondary border border-border pl-2 pr-7 text-xs text-foreground focus-gold appearance-none"
+                      >
+                        {FOOD_DIET_TYPES.map((dt) => (
+                          <option key={dt} value={dt}>
+                            {dt}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    </div>
+                    <div className="relative">
+                      <select
+                        aria-label="Custom food category"
+                        value={customFood.category}
+                        onChange={(e) =>
+                          setCustomFood((p) => ({
+                            ...p,
+                            category: e.target.value as FoodCategory,
+                          }))
+                        }
+                        className="w-full h-8 rounded-lg bg-secondary border border-border pl-2 pr-7 text-xs text-foreground focus-gold appearance-none"
+                      >
+                        {FOOD_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    </div>
                     <input
                       type="number"
                       placeholder="Kcal"

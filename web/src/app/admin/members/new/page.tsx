@@ -40,7 +40,7 @@ type AddMemberFormValues = z.infer<typeof addMemberSchema>;
 export default function AddMemberPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isAndroid } = usePlatform();
+  const { isAndroid, isIOS } = usePlatform();
 
   const { register, handleSubmit, control, formState: { errors } } = useForm<AddMemberFormValues>({
     resolver: zodResolver(addMemberSchema),
@@ -191,7 +191,7 @@ export default function AddMemberPage() {
               <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
               <div className="relative">
                 <input type="date" {...register("dob")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
-                {isAndroid && !dobValue && (
+                {(isAndroid || isIOS) && !dobValue && (
                   <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
                     dd-mm-yyyy
                   </span>

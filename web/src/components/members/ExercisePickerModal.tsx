@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  ChevronDown,
   Dumbbell,
   Loader2,
   Plus,
@@ -362,62 +363,74 @@ function ExercisePickerDialogContent({
                     onChange={(e) => setCustomForm((f) => ({ ...f, name: e.target.value }))}
                     className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   />
-                  <select
-                    aria-label="Custom exercise muscle group"
-                    value={customForm.muscleGroup}
-                    onChange={(e) =>
-                      setCustomForm((f) => ({ ...f, muscleGroup: e.target.value as ExerciseMuscleGroup }))
-                    }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
-                  >
-                    {EXERCISE_MUSCLE_GROUPS.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Custom exercise era"
-                    value={customForm.era}
-                    onChange={(e) =>
-                      setCustomForm((f) => ({ ...f, era: e.target.value as ExerciseEra }))
-                    }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
-                  >
-                    {EXERCISE_ERAS.map((era) => (
-                      <option key={era} value={era}>
-                        {era}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Custom exercise equipment"
-                    value={customForm.equipment}
-                    onChange={(e) =>
-                      setCustomForm((f) => ({ ...f, equipment: e.target.value as ExerciseEquipment }))
-                    }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
-                  >
-                    {EXERCISE_EQUIPMENT_TYPES.map((eq) => (
-                      <option key={eq} value={eq}>
-                        {eq}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Custom exercise difficulty"
-                    value={customForm.difficulty}
-                    onChange={(e) =>
-                      setCustomForm((f) => ({ ...f, difficulty: e.target.value as ExerciseDifficulty }))
-                    }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
-                  >
-                    {EXERCISE_DIFFICULTIES.map((diff) => (
-                      <option key={diff} value={diff}>
-                        {diff}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      aria-label="Custom exercise muscle group"
+                      value={customForm.muscleGroup}
+                      onChange={(e) =>
+                        setCustomForm((f) => ({ ...f, muscleGroup: e.target.value as ExerciseMuscleGroup }))
+                      }
+                      className="w-full bg-background border border-border rounded-xl pl-3 pr-8 py-2 text-sm text-foreground focus-gold appearance-none"
+                    >
+                      {EXERCISE_MUSCLE_GROUPS.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
+                  <div className="relative">
+                    <select
+                      aria-label="Custom exercise era"
+                      value={customForm.era}
+                      onChange={(e) =>
+                        setCustomForm((f) => ({ ...f, era: e.target.value as ExerciseEra }))
+                      }
+                      className="w-full bg-background border border-border rounded-xl pl-3 pr-8 py-2 text-sm text-foreground focus-gold appearance-none"
+                    >
+                      {EXERCISE_ERAS.map((era) => (
+                        <option key={era} value={era}>
+                          {era}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
+                  <div className="relative">
+                    <select
+                      aria-label="Custom exercise equipment"
+                      value={customForm.equipment}
+                      onChange={(e) =>
+                        setCustomForm((f) => ({ ...f, equipment: e.target.value as ExerciseEquipment }))
+                      }
+                      className="w-full bg-background border border-border rounded-xl pl-3 pr-8 py-2 text-sm text-foreground focus-gold appearance-none"
+                    >
+                      {EXERCISE_EQUIPMENT_TYPES.map((eq) => (
+                        <option key={eq} value={eq}>
+                          {eq}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
+                  <div className="relative">
+                    <select
+                      aria-label="Custom exercise difficulty"
+                      value={customForm.difficulty}
+                      onChange={(e) =>
+                        setCustomForm((f) => ({ ...f, difficulty: e.target.value as ExerciseDifficulty }))
+                      }
+                      className="w-full bg-background border border-border rounded-xl pl-3 pr-8 py-2 text-sm text-foreground focus-gold appearance-none"
+                    >
+                      {EXERCISE_DIFFICULTIES.map((diff) => (
+                        <option key={diff} value={diff}>
+                          {diff}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                   <input
                     type="number"
                     min={1}
@@ -514,37 +527,43 @@ function ExercisePickerDialogContent({
 
                   {/* Muscle Group & Equipment Dropdowns */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <select
-                      aria-label="Filter by Muscle Group"
-                      value={selectedMuscle}
-                      onChange={(e) =>
-                        setSelectedMuscle(e.target.value as ExerciseMuscleGroup | "")
-                      }
-                      className="h-10 bg-background border border-border rounded-xl px-3 text-xs font-semibold text-foreground focus-gold"
-                    >
-                      <option value="">All Muscle Groups</option>
-                      {EXERCISE_MUSCLE_GROUPS.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        aria-label="Filter by Muscle Group"
+                        value={selectedMuscle}
+                        onChange={(e) =>
+                          setSelectedMuscle(e.target.value as ExerciseMuscleGroup | "")
+                        }
+                        className="w-full h-10 bg-background border border-border rounded-xl pl-3 pr-8 text-xs font-semibold text-foreground focus-gold appearance-none"
+                      >
+                        <option value="">All Muscle Groups</option>
+                        {EXERCISE_MUSCLE_GROUPS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    </div>
 
-                    <select
-                      aria-label="Filter by Equipment"
-                      value={selectedEquipment}
-                      onChange={(e) =>
-                        setSelectedEquipment(e.target.value as ExerciseEquipment | "")
-                      }
-                      className="h-10 bg-background border border-border rounded-xl px-3 text-xs font-semibold text-foreground focus-gold"
-                    >
-                      <option value="">All Equipment</option>
-                      {EXERCISE_EQUIPMENT_TYPES.map((eq) => (
-                        <option key={eq} value={eq}>
-                          {eq}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        aria-label="Filter by Equipment"
+                        value={selectedEquipment}
+                        onChange={(e) =>
+                          setSelectedEquipment(e.target.value as ExerciseEquipment | "")
+                        }
+                        className="w-full h-10 bg-background border border-border rounded-xl pl-3 pr-8 text-xs font-semibold text-foreground focus-gold appearance-none"
+                      >
+                        <option value="">All Equipment</option>
+                        {EXERCISE_EQUIPMENT_TYPES.map((eq) => (
+                          <option key={eq} value={eq}>
+                            {eq}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    </div>
                   </div>
                 </div>
 

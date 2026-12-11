@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import {
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Clock,
   IndianRupee,
   Loader2,
@@ -555,24 +556,27 @@ export function TrainerDetailDrawer({
                   ) : (
                     <div className="pt-2 border-t border-border/70 space-y-2.5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <select
-                          aria-label="Payout payment method"
-                          value={paymentMethod}
-                          onChange={(e) => setPaymentMethod(e.target.value as PayoutMethod)}
-                          className="h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
-                        >
-                          {PAYOUT_METHODS.map((pm) => (
-                            <option key={pm} value={pm}>
-                              {pm.replace("_", " ")}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="relative">
+                          <select
+                            aria-label="Payout payment method"
+                            value={paymentMethod}
+                            onChange={(e) => setPaymentMethod(e.target.value as PayoutMethod)}
+                            className="w-full h-10 rounded-xl bg-background/80 border border-border pl-3 pr-9 font-mono-metric text-xs text-foreground focus-gold appearance-none"
+                          >
+                            {PAYOUT_METHODS.map((pm) => (
+                              <option key={pm} value={pm}>
+                                {pm.replace("_", " ")}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                        </div>
                         <input
                           type="text"
                           value={payoutNotes}
                           onChange={(e) => setPayoutNotes(e.target.value)}
                           placeholder="UTR / payout note (optional)"
-                          className="h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                          className="h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
                         />
                       </div>
                       <button

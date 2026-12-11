@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Save, X } from "lucide-react";
+import { ChevronDown, Loader2, Save, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createProduct,
@@ -184,18 +184,21 @@ function ProductFormModalContent({
               <label htmlFor="product-category" className="block text-sm font-medium mb-1.5">
                 Category
               </label>
-              <select
-                id="product-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as ProductCategory)}
-                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus-gold"
-              >
-                {PRODUCT_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="product-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as ProductCategory)}
+                  className="w-full rounded-xl border border-border bg-background pl-4 pr-10 py-2.5 text-sm focus-gold appearance-none"
+                >
+                  {PRODUCT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
           </div>
 

@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, UserPlus, X } from "lucide-react";
+import { ChevronDown, Loader2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { fetchMembers } from "@/lib/api/members";
 import { assignMemberToTrainer } from "@/lib/api/trainers";
@@ -151,18 +151,21 @@ function AssignPtMemberContent({
                 Loading members...
               </div>
             ) : (
-              <select
-                id="pt-assign-member"
-                value={effectiveMemberId}
-                onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus-gold"
-              >
-                {membersList.map((m: MemberRecord) => (
-                  <option key={m.id} value={m.id}>
-                    #{m.memberProfile?.memberId || "---"} — {m.firstName} {m.lastName}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="pt-assign-member"
+                  value={effectiveMemberId}
+                  onChange={(e) => setSelectedMemberId(e.target.value)}
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border pl-3 pr-9 text-xs sm:text-sm text-foreground focus-gold appearance-none"
+                >
+                  {membersList.map((m: MemberRecord) => (
+                    <option key={m.id} value={m.id}>
+                      #{m.memberProfile?.memberId || "---"} — {m.firstName} {m.lastName}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             )}
           </div>
 

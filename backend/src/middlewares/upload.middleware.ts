@@ -1,8 +1,8 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import type { Request } from 'express';
 import { v2 as cloudinary } from 'cloudinary';
-import { CloudinaryStorage } from 'multer-storage-cloudinary';
 
 // Ensure uploads directory exists for local fallback
 const uploadDir = path.join(process.cwd(), 'uploads');
@@ -29,6 +29,51 @@ const sanitizeImageExt = (originalName: string, mimeType: string) => {
   return '.jpg';
 };
 
+/**
+ * Minimal Multer StorageEngine streaming uploads directly to Cloudinary v2
+ * without relying on unmaintained multer-storage-cloudinary (which pins cloudinary < 2).
+ */
+class CloudinaryStreamStorage implements multer.StorageEngine {
+  _handleFile(
+    _req: Request,
+    file: Express.Multer.File,
+    callback: (error?: unknown, info?: Partial<Express.Multer.File>) => void
+  ): void {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: 'lakzee_profiles',
+        allowed_formats: ['jpg', 'png', 'jpeg', 'webp'],
+      },
+      (error, result) => {
+        if (error || !result) {
+          callback(error || new Error('Cloudinary upload failed'));
+          return;
+        }
+        callback(null, {
+          path: result.secure_url,
+          filename: result.public_id,
+          size: result.bytes,
+        });
+      }
+    );
+    file.stream.pipe(uploadStream);
+  }
+
+  _removeFile(
+    _req: Request,
+    file: Express.Multer.File,
+    callback: (error: Error | null) => void
+  ): void {
+    if (!file.filename) {
+      callback(null);
+      return;
+    }
+    cloudinary.uploader.destroy(file.filename, (err) => {
+      callback(err instanceof Error ? err : null);
+    });
+  }
+}
+
 let storage: multer.StorageEngine;
 
 if (process.env.CLOUDINARY_URL || (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET)) {
@@ -40,14 +85,7 @@ if (process.env.CLOUDINARY_URL || (process.env.CLOUDINARY_CLOUD_NAME && process.
     });
   }
 
-  // Use Cloudinary if configured
-  storage = new CloudinaryStorage({
-    cloudinary: cloudinary,
-    params: {
-      folder: 'lakzee_profiles',
-      allowed_formats: ['jpg', 'png', 'jpeg', 'webp'],
-    } as any,
-  });
+  storage = new CloudinaryStreamStorage();
 } else {
   // Fallback to local disk storage
   storage = multer.diskStorage({

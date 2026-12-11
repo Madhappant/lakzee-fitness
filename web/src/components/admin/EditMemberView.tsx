@@ -15,7 +15,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
   const router = useRouter();
   const id = memberId;
   const queryClient = useQueryClient();
-  const { isAndroid } = usePlatform();
+  const { isAndroid, isIOS } = usePlatform();
   const [error, setError] = useState<string | null>(null);
 
   const { data: memberData, isLoading } = useQuery({
@@ -316,7 +316,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                   onChange={handleChange}
                   className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
                 />
-                {isAndroid && !formData.dob && (
+                {(isAndroid || isIOS) && !formData.dob && (
                   <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
                     dd-mm-yyyy
                   </span>

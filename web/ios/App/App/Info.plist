@@ -70,6 +70,10 @@
 	<string>UIStatusBarStyleLightContent</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Lakzee Fitness uses the camera to scan member QR passes at reception check-in and check-out.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lakzee Fitness accesses your photo library to upload member profile photos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Lakzee Fitness saves exported receipts and workout or diet PDFs to your device.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>upi</string>

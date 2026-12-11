@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, Loader2, Save, X } from "lucide-react";
+import { Award, ChevronDown, Loader2, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   createTrainer,
@@ -417,15 +417,18 @@ function TrainerFormContent({
                 >
                   Status
                 </label>
-                <select
-                  id="trainer-status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as TrainerStatus)}
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs font-semibold text-foreground focus-gold"
-                >
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="INACTIVE">INACTIVE</option>
-                </select>
+                <div className="relative">
+                  <select
+                    id="trainer-status"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as TrainerStatus)}
+                    className="w-full h-10 rounded-xl bg-background/80 border border-border pl-3 pr-9 text-xs font-semibold text-foreground focus-gold appearance-none"
+                  >
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="INACTIVE">INACTIVE</option>
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                </div>
               </div>
             </div>
           </div>

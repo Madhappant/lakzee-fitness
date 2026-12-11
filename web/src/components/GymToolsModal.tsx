@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Calculator, Disc, Trophy } from "lucide-react";
+import { X, Calculator, Disc, Trophy, ChevronDown } from "lucide-react";
 
 interface GymToolsModalProps {
   isOpen: boolean;
@@ -137,16 +137,19 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
                   <label className="text-xs font-semibold text-muted-foreground">
                     Barbell Weight (kg)
                   </label>
-                  <select
-                    value={barWeight}
-                    onChange={(e) => setBarWeight(Number(e.target.value))}
-                    className="w-full bg-muted/30 border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground mt-1 outline-none focus:border-brand-gold"
-                  >
-                    <option value={20}>20 kg (Standard Olympic Bar)</option>
-                    <option value={15}>15 kg (Women Olympic Bar)</option>
-                    <option value={10}>10 kg (EZ Curl Bar)</option>
-                    <option value={0}>0 kg (Smith Machine / No Bar)</option>
-                  </select>
+                  <div className="relative mt-1">
+                    <select
+                      value={barWeight}
+                      onChange={(e) => setBarWeight(Number(e.target.value))}
+                      className="w-full bg-muted/30 border border-border rounded-xl pl-4 pr-10 py-3.5 text-sm font-semibold text-foreground focus-gold appearance-none"
+                    >
+                      <option value={20}>20 kg (Standard Olympic Bar)</option>
+                      <option value={15}>15 kg (Women Olympic Bar)</option>
+                      <option value={10}>10 kg (EZ Curl Bar)</option>
+                      <option value={0}>0 kg (Smith Machine / No Bar)</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
               </div>
 

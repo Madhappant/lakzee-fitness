@@ -249,11 +249,11 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
                 <p className="text-sm font-medium text-foreground uppercase tracking-wider">{user?.firstName}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">{user?.memberProfile?.memberId || 'Member'}</p>
               </div>
-              <div className="w-10 h-10 rounded-full border-2 border-border overflow-hidden shrink-0 hidden md:block">
+              <div className="w-10 h-10 rounded-full border-2 border-border overflow-hidden shrink-0 hidden md:flex items-center justify-center bg-secondary">
                 {user?.memberProfile?.photoUrl ? (
                   <Image src={resolveMediaUrl(user.memberProfile.photoUrl)} alt="Profile" width={40} height={40} className="w-full h-full object-cover" unoptimized />
                 ) : (
-                  <UserCircle className="w-6 h-6 text-muted-foreground" />
+                  <UserCircle className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
                 )}
               </div>
             </div>

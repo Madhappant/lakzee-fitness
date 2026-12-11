@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PublicNavbar } from "@/components/PublicNavbar";
 import { PublicFooter } from "@/components/PublicFooter";
 import { contactService } from "@/lib/api/contact";
-import { MapPin, Phone, Mail, Clock, CheckCircle2, Loader2, MessageCircle } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, CheckCircle2, Loader2, MessageCircle, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 export default function ContactPage() {
@@ -209,18 +209,21 @@ export default function ContactPage() {
                         <label htmlFor="contact-goal" className="block text-sm font-medium mb-1.5 text-foreground">
                           Primary training goal
                         </label>
-                        <select
-                          id="contact-goal"
-                          value={form.goal}
-                          onChange={(e) => setForm({ ...form, goal: e.target.value })}
-                          className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus-gold outline-none transition-surface"
-                        >
-                          <option value="WEIGHT_LOSS">Fat loss and conditioning</option>
-                          <option value="MUSCLE_BUILDING">Hypertrophy and muscle gain</option>
-                          <option value="STRENGTH">Powerlifting and strength</option>
-                          <option value="CARDIO">Cardiovascular endurance</option>
-                          <option value="REHAB">Mobility and posture rehab</option>
-                        </select>
+                        <div className="relative">
+                          <select
+                            id="contact-goal"
+                            value={form.goal}
+                            onChange={(e) => setForm({ ...form, goal: e.target.value })}
+                            className="w-full bg-background border border-border rounded-lg pl-4 pr-10 py-3 text-sm focus-gold transition-surface appearance-none"
+                          >
+                            <option value="WEIGHT_LOSS">Fat loss and conditioning</option>
+                            <option value="MUSCLE_BUILDING">Hypertrophy and muscle gain</option>
+                            <option value="STRENGTH">Powerlifting and strength</option>
+                            <option value="CARDIO">Cardiovascular endurance</option>
+                            <option value="REHAB">Mobility and posture rehab</option>
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                        </div>
                       </div>
                     </div>
 

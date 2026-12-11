@@ -207,10 +207,14 @@ export const clearClientSessionStorage = () => {
   }
 };
 
+function getSessionExpiredLoginUrl(): string {
+  return isNativeRuntime() ? "/login/?session_expired=1" : "/login?session_expired=1";
+}
+
 export const redirectOnMissingToken = () => {
   const token = getAuthToken();
   if (!token && typeof window !== "undefined") {
-    window.location.href = "/login?session_expired=1";
+    window.location.href = getSessionExpiredLoginUrl();
     throw new Error("No authentication token found. Please log in.");
   }
   return token;
@@ -304,7 +308,7 @@ async function reportFailedResponse(
   }
   if (redirectOnUnauthorized && res.status === 401 && typeof window !== "undefined") {
     clearClientSessionStorage();
-    window.location.href = "/login?session_expired=1";
+    window.location.href = getSessionExpiredLoginUrl();
   }
   const err = (await res.json().catch(() => ({}))) as { message?: string };
   throw new Error(err.message || fallbackMessage);

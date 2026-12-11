@@ -34,14 +34,18 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - name: Push additive Prisma schema changes & backfill multi-branch links safely
-        if: ${{ secrets.DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not configured; skipping database sync."
+            exit 0
+          fi
+          export DIRECT_URL="${DIRECT_URL:-$DATABASE_URL}"
           npm ci
           npx prisma db push --accept-data-loss=false
           npm run db:migrate:branches
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL || secrets.DATABASE_URL }}
 
   deploy-backend:
     name: Deploy Backend & Verify Health
@@ -49,16 +53,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Render zero-downtime deployment
-        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret is not set; skipping manual Render hook."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
 
       - name: Smoke-test /api/health (200 OK & DB connected)
-        if: ${{ secrets.BACKEND_HEALTH_URL != '' }}
+        env:
+          BACKEND_HEALTH_URL: ${{ secrets.BACKEND_HEALTH_URL }}
         run: |
+          if [ -z "$BACKEND_HEALTH_URL" ]; then
+            echo "BACKEND_HEALTH_URL secret is not set; skipping health probe."
+            exit 0
+          fi
           for attempt in $(seq 1 24); do
             echo "Health probe attempt $attempt/24..."
-            BODY=$(curl --silent --show-error --max-time 10 -w "\n%{http_code}" "${{ secrets.BACKEND_HEALTH_URL }}" || true)
+            BODY=$(curl --silent --show-error --max-time 10 -w "\n%{http_code}" "$BACKEND_HEALTH_URL" || true)
             CODE=$(echo "$BODY" | tail -n1)
             JSON=$(echo "$BODY" | sed '$d')
             if [ "$CODE" = "200" ] && echo "$JSON" | grep -q '"db":"up"'; then
@@ -71,10 +85,16 @@ jobs:
           exit 1
 
       - name: Trigger automatic rollback on backend smoke failure
-        if: ${{ failure() && secrets.RENDER_ROLLBACK_HOOK_URL != '' }}
+        if: failure()
+        env:
+          RENDER_ROLLBACK_HOOK_URL: ${{ secrets.RENDER_ROLLBACK_HOOK_URL }}
         run: |
+          if [ -z "$RENDER_ROLLBACK_HOOK_URL" ]; then
+            echo "RENDER_ROLLBACK_HOOK_URL secret is not set; skipping rollback hook."
+            exit 0
+          fi
           echo "Initiating automatic backend rollback..."
-          curl --fail --silent --show-error -X POST "${{ secrets.RENDER_ROLLBACK_HOOK_URL }}"
+          curl --fail --silent --show-error -X POST "$RENDER_ROLLBACK_HOOK_URL"
 
   deploy-frontend:
     name: Stage, Smoke-Test & Promote Frontend on Vercel

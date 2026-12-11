@@ -28,9 +28,9 @@ export function NativeEntryGate() {
 
   if (!checkedSession) {
     return (
-      <main className="min-h-screen w-full bg-[#0A0A0C] text-[#F5F5F7] flex flex-col items-center justify-center gap-3 p-6">
-        <Loader2 className="w-8 h-8 animate-spin text-[#DBA12C]" aria-hidden="true" />
-        <p className="font-mono-metric text-xs uppercase tracking-[0.18em] text-[#F5F5F7]/65">
+      <main className="min-h-screen w-full bg-background text-foreground flex flex-col items-center justify-center gap-3 p-6 transition-colors">
+        <Loader2 className="w-8 h-8 animate-spin text-brand-gold" aria-hidden="true" />
+        <p className="font-mono-metric text-xs uppercase tracking-[0.18em] text-muted-foreground">
           Opening Lakzee Studio...
         </p>
       </main>

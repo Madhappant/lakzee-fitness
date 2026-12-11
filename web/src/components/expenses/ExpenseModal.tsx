@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Repeat, Save, X } from "lucide-react";
+import { ChevronDown, Loader2, Repeat, Save, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createExpense,
@@ -206,37 +206,43 @@ function ExpenseModalContent({
               <label htmlFor="expense-category" className="block text-sm font-medium mb-2">
                 Category
               </label>
-              <select
-                id="expense-category"
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface"
-              >
-                {availableCategories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="expense-category"
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  className="w-full bg-background border border-border rounded-xl pl-4 pr-10 py-3 focus-gold transition-surface appearance-none"
+                >
+                  {availableCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
             <div>
               <label htmlFor="expense-payment-method" className="block text-sm font-medium mb-2">
                 Payment Method
               </label>
-              <select
-                id="expense-payment-method"
-                value={formData.paymentMethod}
-                onChange={(e) =>
-                  setFormData({ ...formData, paymentMethod: e.target.value })
-                }
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface"
-              >
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {m.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="expense-payment-method"
+                  value={formData.paymentMethod}
+                  onChange={(e) =>
+                    setFormData({ ...formData, paymentMethod: e.target.value })
+                  }
+                  className="w-full bg-background border border-border rounded-xl pl-4 pr-10 py-3 focus-gold transition-surface appearance-none"
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {m.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
           </div>
 

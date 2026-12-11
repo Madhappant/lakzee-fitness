@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Search, X, Dumbbell, ChevronRight, Play, Check, Info } from "lucide-react";
+import { Search, X, Dumbbell, ChevronRight, ChevronDown, Play, Check, Info } from "lucide-react";
 
 let cachedExercisesCatalog: ExerciseItem[] | null = null;
 
@@ -158,33 +158,39 @@ export default function ExerciseLibraryModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <select
-              aria-label="Filter by muscle group"
-              value={selectedBodyPart}
-              onChange={(e) => setSelectedBodyPart(e.target.value)}
-              className="bg-muted/40 border border-border/70 rounded-xl px-3 py-2.5 text-xs text-foreground focus-gold capitalize"
-            >
-              <option value="all">All Muscles</option>
-              {bodyParts.filter((b) => b !== "all").map((bp) => (
-                <option key={bp} value={bp}>
-                  {bp}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by muscle group"
+                value={selectedBodyPart}
+                onChange={(e) => setSelectedBodyPart(e.target.value)}
+                className="bg-muted/40 border border-border/70 rounded-xl pl-3 pr-8 py-2.5 text-xs text-foreground focus-gold capitalize appearance-none"
+              >
+                <option value="all">All Muscles</option>
+                {bodyParts.filter((b) => b !== "all").map((bp) => (
+                  <option key={bp} value={bp}>
+                    {bp}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            </div>
 
-            <select
-              aria-label="Filter by equipment"
-              value={selectedEquipment}
-              onChange={(e) => setSelectedEquipment(e.target.value)}
-              className="bg-muted/40 border border-border/70 rounded-xl px-3 py-2.5 text-xs text-foreground focus-gold capitalize"
-            >
-              <option value="all">All Equipment</option>
-              {equipmentList.filter((e) => e !== "all").map((eq) => (
-                <option key={eq} value={eq}>
-                  {eq}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by equipment"
+                value={selectedEquipment}
+                onChange={(e) => setSelectedEquipment(e.target.value)}
+                className="bg-muted/40 border border-border/70 rounded-xl pl-3 pr-8 py-2.5 text-xs text-foreground focus-gold capitalize appearance-none"
+              >
+                <option value="all">All Equipment</option>
+                {equipmentList.filter((e) => e !== "all").map((eq) => (
+                  <option key={eq} value={eq}>
+                    {eq}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            </div>
           </div>
         </div>
 
@@ -319,20 +325,23 @@ export default function ExerciseLibraryModal({
                         <label htmlFor="ex-lib-day" className="text-xs text-muted-foreground font-medium">
                           Target Day
                         </label>
-                        <select
-                          id="ex-lib-day"
-                          value={dayToAssign}
-                          onChange={(e) => setDayToAssign(e.target.value)}
-                          className="w-full bg-card border border-border rounded-xl px-2.5 py-2 text-xs text-foreground mt-1 capitalize focus-gold"
-                        >
-                          {["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map(
-                            (d) => (
-                              <option key={d} value={d}>
-                                {d}
-                              </option>
-                            )
-                          )}
-                        </select>
+                        <div className="relative mt-1">
+                          <select
+                            id="ex-lib-day"
+                            value={dayToAssign}
+                            onChange={(e) => setDayToAssign(e.target.value)}
+                            className="w-full bg-card border border-border rounded-xl pl-2.5 pr-7 py-2 text-xs text-foreground capitalize focus-gold appearance-none"
+                          >
+                            {["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map(
+                              (d) => (
+                                <option key={d} value={d}>
+                                  {d}
+                                </option>
+                              )
+                            )}
+                          </select>
+                          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                        </div>
                       </div>
 
                       <div>
