@@ -27,6 +27,17 @@ export function NativeRuntimeBridge() {
     const isMobileNative = isAndroidRuntime() || isIOSRuntime();
     if (!isMobileNative || !resolvedTheme) return;
     const isLight = resolvedTheme === "light";
+    if (typeof window !== "undefined") {
+      try {
+        (
+          window as unknown as {
+            LakzeeNativeBridge?: { setUiTheme?: (mode: string) => void };
+          }
+        ).LakzeeNativeBridge?.setUiTheme?.(isLight ? "light" : "dark");
+      } catch {
+        // Ignore native bridge theme errors outside Android wrapper
+      }
+    }
     void (async () => {
       try {
         await StatusBar.setStyle({ style: isLight ? Style.Light : Style.Dark });

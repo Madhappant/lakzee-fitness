@@ -428,7 +428,7 @@ export function MemberBodyProgressPanel({
                 type="date"
                 value={recordedAt}
                 onChange={(e) => setRecordedAt(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -449,7 +449,7 @@ export function MemberBodyProgressPanel({
                 placeholder="e.g. 76.4"
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -469,7 +469,7 @@ export function MemberBodyProgressPanel({
                 placeholder="3–60"
                 value={bodyFatPercent}
                 onChange={(e) => setBodyFatPercent(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -489,7 +489,7 @@ export function MemberBodyProgressPanel({
                 placeholder="e.g. 101.5"
                 value={chestCm}
                 onChange={(e) => setChestCm(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -509,7 +509,7 @@ export function MemberBodyProgressPanel({
                 placeholder="e.g. 37.5"
                 value={armCm}
                 onChange={(e) => setArmCm(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -529,7 +529,7 @@ export function MemberBodyProgressPanel({
                 placeholder="e.g. 84.0"
                 value={waistCm}
                 onChange={(e) => setWaistCm(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -549,7 +549,7 @@ export function MemberBodyProgressPanel({
                 placeholder={summary?.heightCm ? String(summary.heightCm) : "For BMI"}
                 value={heightCmInput}
                 onChange={(e) => setHeightCmInput(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -567,7 +567,7 @@ export function MemberBodyProgressPanel({
                 placeholder="e.g. End of 4-week lean phase"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
               />
             </div>
           </div>

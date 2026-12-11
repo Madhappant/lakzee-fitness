@@ -4,4 +4,17 @@
     <color name="colorPrimaryDark">#0A0A0C</color>
     <color name="colorAccent">#DBA12C</color>
     <color name="splashBackground">#0A0A0C</color>
+
+    <!-- Lakzee Light & Dark Adaptive Surface Tokens for Native Android WebView Dialogs -->
+    <color name="lakzeeGold">#DBA12C</color>
+    <color name="lakzeeGoldLight">#F2C14E</color>
+    <color name="lakzeeGoldDark">#8F5E06</color>
+    <color name="lakzeeObsidian">#0A0A0C</color>
+    <color name="lakzeeObsidianDialog">#141418</color>
+    <color name="lakzeeObsidianHeader">#1C1C22</color>
+    <color name="lakzeeChalkWhite">#F5F5F7</color>
+    <color name="lakzeeChalkBg">#FFFFFF</color>
+    <color name="lakzeeChalkHeader">#F5F5F7</color>
+    <color name="lakzeeMutedDark">#B4B4BC</color>
+    <color name="lakzeeMutedLight">#52525B</color>
 </resources>

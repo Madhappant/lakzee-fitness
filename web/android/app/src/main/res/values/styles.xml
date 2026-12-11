@@ -1,26 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
+    <!-- Base application theme (Day / Light Mode). -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlActivated">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlNormal">@color/lakzeeMutedLight</item>
+        <item name="alertDialogTheme">@style/LakzeeLightDialogTheme</item>
+        <item name="android:alertDialogTheme">@style/LakzeeLightDialogTheme</item>
+        <item name="android:datePickerDialogTheme">@style/LakzeeLightDatePickerTheme</item>
+        <item name="android:timePickerDialogTheme">@style/LakzeeLightTimePickerTheme</item>
     </style>
 
+    <!-- Never set android:background on Activity themes: it overrides WebView AlertDialog & DatePicker rows. Use windowBackground only. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:background">@color/splashBackground</item>
+        <item name="colorPrimary">@color/lakzeeGoldDark</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlActivated">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlNormal">@color/lakzeeMutedLight</item>
         <item name="android:windowBackground">@color/splashBackground</item>
         <item name="android:statusBarColor">@color/colorPrimaryDark</item>
         <item name="android:navigationBarColor">@color/colorPrimaryDark</item>
+        <item name="alertDialogTheme">@style/LakzeeLightDialogTheme</item>
+        <item name="android:alertDialogTheme">@style/LakzeeLightDialogTheme</item>
+        <item name="android:dialogTheme">@style/LakzeeLightDialogTheme</item>
+        <item name="android:datePickerDialogTheme">@style/LakzeeLightDatePickerTheme</item>
+        <item name="android:timePickerDialogTheme">@style/LakzeeLightTimePickerTheme</item>
     </style>
 
+    <style name="LakzeeLightDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="colorPrimary">@color/lakzeeGoldDark</item>
+        <item name="colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlActivated">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlNormal">@color/lakzeeMutedLight</item>
+        <item name="android:colorBackground">@color/lakzeeChalkBg</item>
+        <item name="android:colorBackgroundFloating">@color/lakzeeChalkBg</item>
+        <item name="android:textColorPrimary">@color/lakzeeObsidian</item>
+        <item name="android:textColorSecondary">@color/lakzeeMutedLight</item>
+        <item name="textColorAlertDialogListItem">@color/lakzeeObsidian</item>
+        <item name="android:textColorAlertDialogListItem">@color/lakzeeObsidian</item>
+        <item name="buttonBarPositiveButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/LakzeeLightDialogButton</item>
+    </style>
+
+    <style name="LakzeeLightDatePickerTheme" parent="Theme.AppCompat.Light.Dialog">
+        <item name="colorPrimary">@color/lakzeeGoldDark</item>
+        <item name="colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlActivated">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlNormal">@color/lakzeeMutedLight</item>
+        <item name="android:colorBackground">@color/lakzeeChalkBg</item>
+        <item name="android:colorBackgroundFloating">@color/lakzeeChalkBg</item>
+        <item name="android:textColorPrimary">@color/lakzeeObsidian</item>
+        <item name="android:textColorSecondary">@color/lakzeeMutedLight</item>
+        <item name="android:headerBackground">@color/lakzeeGoldDark</item>
+        <item name="android:calendarTextColor">@color/lakzeeObsidian</item>
+        <item name="buttonBarPositiveButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/LakzeeLightDialogButton</item>
+    </style>
+
+    <style name="LakzeeLightTimePickerTheme" parent="Theme.AppCompat.Light.Dialog">
+        <item name="colorPrimary">@color/lakzeeGoldDark</item>
+        <item name="colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorAccent">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlActivated">@color/lakzeeGoldDark</item>
+        <item name="android:colorControlNormal">@color/lakzeeMutedLight</item>
+        <item name="android:colorBackground">@color/lakzeeChalkBg</item>
+        <item name="android:colorBackgroundFloating">@color/lakzeeChalkBg</item>
+        <item name="android:textColorPrimary">@color/lakzeeObsidian</item>
+        <item name="android:textColorSecondary">@color/lakzeeMutedLight</item>
+        <item name="buttonBarPositiveButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/LakzeeLightDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/LakzeeLightDialogButton</item>
+    </style>
+
+    <style name="LakzeeLightDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">@color/lakzeeGoldDark</item>
+    </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@color/splashBackground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

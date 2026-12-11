@@ -164,7 +164,7 @@ function ExpenseModalContent({
               type="text"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none"
+              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface"
               placeholder="e.g., Floor Lease Rent, Electricity Bill"
             />
           </div>
@@ -182,7 +182,7 @@ function ExpenseModalContent({
                 step="0.01"
                 value={formData.amount}
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-surface outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-surface"
                 placeholder="0.00"
               />
             </div>
@@ -196,7 +196,7 @@ function ExpenseModalContent({
                 type="date"
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-surface outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 font-mono-metric focus-gold transition-surface"
               />
             </div>
           </div>
@@ -210,7 +210,7 @@ function ExpenseModalContent({
                 id="expense-category"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface"
               >
                 {availableCategories.map((c) => (
                   <option key={c} value={c}>
@@ -229,7 +229,7 @@ function ExpenseModalContent({
                 onChange={(e) =>
                   setFormData({ ...formData, paymentMethod: e.target.value })
                 }
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -264,7 +264,7 @@ function ExpenseModalContent({
               id="expense-notes"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface outline-none resize-none"
+              className="w-full bg-background border border-border rounded-xl px-4 py-3 focus-gold transition-surface resize-none"
               rows={2}
             />
           </div>

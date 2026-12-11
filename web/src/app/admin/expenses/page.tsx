@@ -195,7 +195,7 @@ export default function ExpensesPage() {
             aria-label="Filter expenses by month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="bg-background border border-border rounded-xl px-3.5 py-2 text-sm font-mono-metric focus-gold outline-none"
+            className="bg-background border border-border rounded-xl px-3.5 py-2 text-sm font-mono-metric focus-gold"
           />
         </div>
 
@@ -207,7 +207,7 @@ export default function ExpensesPage() {
               onClick={() => setSelectedCategory(cat)}
               className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-surface focus-gold ${
                 selectedCategory === cat
-                  ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[#F2C14E]"
+                  ? "bg-[#DBA12C]/20 border-[#DBA12C]/60 text-[color:var(--brand-accent-text)]"
                   : "border-border bg-foreground/[0.03] text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -235,41 +235,33 @@ export default function ExpensesPage() {
           </div>
         )}
 
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase">
-              <tr>
-                <th className="px-6 py-4 font-semibold">Date</th>
-                <th className="px-6 py-4 font-semibold">Title</th>
-                <th className="px-6 py-4 font-semibold">Category</th>
-                <th className="px-6 py-4 font-semibold">Amount</th>
-                <th className="px-6 py-4 font-semibold">Payment Method</th>
-                <th className="px-6 py-4 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {isLoading && (
+        {isLoading ? (
+          <div className="px-6 py-10 text-center text-muted-foreground">
+            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
+            Loading expenses...
+          </div>
+        ) : expenses.length === 0 ? (
+          <div className="px-6 py-12 text-center text-muted-foreground">
+            <Receipt className="w-12 h-12 mx-auto mb-4 opacity-20" aria-hidden="true" />
+            <p className="text-base sm:text-lg font-medium">
+              No expenses recorded for {selectedMonth}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto custom-scrollbar">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs uppercase">
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-                    Loading expenses...
-                  </td>
+                  <th className="px-6 py-4 font-semibold">Date</th>
+                  <th className="px-6 py-4 font-semibold">Title</th>
+                  <th className="px-6 py-4 font-semibold">Category</th>
+                  <th className="px-6 py-4 font-semibold">Amount</th>
+                  <th className="px-6 py-4 font-semibold">Payment Method</th>
+                  <th className="px-6 py-4 font-semibold text-right">Actions</th>
                 </tr>
-              )}
-
-              {!isLoading && expenses.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
-                    <Receipt className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                    <p className="text-lg font-medium">
-                      No expenses recorded for {selectedMonth}
-                    </p>
-                  </td>
-                </tr>
-              )}
-
-              {!isLoading &&
-                expenses.map((exp) => {
+              </thead>
+              <tbody className="divide-y divide-border">
+                {expenses.map((exp) => {
                   const paise =
                     typeof exp.amountInPaise === "number"
                       ? Math.trunc(exp.amountInPaise)
@@ -340,9 +332,10 @@ export default function ExpensesPage() {
                     </motion.tr>
                   );
                 })}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <ExpenseModal

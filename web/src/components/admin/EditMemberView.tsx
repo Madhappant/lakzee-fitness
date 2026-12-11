@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchMemberById, updateMember } from "@/lib/api/members";
 import { resolveMediaUrl } from "@/lib/api/config";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 
 export function EditMemberView({ memberId }: { memberId: string }) {
@@ -165,20 +165,20 @@ export function EditMemberView({ memberId }: { memberId: string }) {
         {/* Profile Image */}
         <div className="glass-panel p-6 sm:p-8 space-y-6">
           <h2 className="text-xl font-semibold border-b border-border pb-4 text-brand-gold">Profile Image</h2>
-          <div className="flex items-center gap-6">
-            <div className="relative w-24 h-24 rounded-full overflow-hidden bg-card/50 border border-border">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full overflow-hidden bg-card/50 border border-border">
               {photoPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted-foreground text-3xl font-bold">
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground text-2xl sm:text-3xl font-bold">
                   {formData.firstName.charAt(0)}
                   {formData.lastName.charAt(0)}
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Upload new photo</label>
+            <div className="space-y-2 min-w-0 flex-1">
+              <label className="block text-sm font-medium text-muted-foreground">Upload new photo</label>
               <input
                 type="file"
                 accept="image/*"
@@ -286,16 +286,19 @@ export function EditMemberView({ memberId }: { memberId: string }) {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Gender</label>
-              <select
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors appearance-none"
-              >
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
-                <option value="OTHER">Other</option>
-              </select>
+              <div className="relative">
+                <select
+                  name="gender"
+                  value={formData.gender}
+                  onChange={handleChange}
+                  className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold transition-colors appearance-none"
+                >
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
@@ -350,21 +353,25 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors resize-none"
               ></textarea>
             </div>
-            <div className="sm:col-span-2 flex items-center justify-between p-4 rounded-xl bg-secondary/40 border border-border">
-              <div>
+            <label
+              htmlFor="edit-notifications-enabled"
+              className="sm:col-span-2 flex items-center justify-between gap-4 p-4 rounded-xl bg-secondary/40 border border-border cursor-pointer"
+            >
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">Automated Expiry Reminders</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Opt-in preference for automated WhatsApp & Email membership renewal alerts.
                 </p>
               </div>
               <input
+                id="edit-notifications-enabled"
                 type="checkbox"
                 checked={formData.notificationsEnabled}
                 onChange={(e) => setFormData((prev) => ({ ...prev, notificationsEnabled: e.target.checked }))}
                 aria-label="Enable automated WhatsApp and Email expiry reminders"
-                className="w-5 h-5 accent-[#DBA12C] cursor-pointer rounded"
+                className="w-5 h-5 shrink-0 accent-[#DBA12C] cursor-pointer rounded focus-gold"
               />
-            </div>
+            </label>
           </div>
         </div>
 

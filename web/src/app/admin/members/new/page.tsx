@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createMember } from "@/lib/api/members";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, Save } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -115,19 +115,19 @@ export default function AddMemberPage() {
         {/* Profile Image */}
         <div className="glass-panel p-6 sm:p-8 space-y-6">
           <h2 className="text-xl font-semibold border-b border-border pb-4 text-brand-gold">Profile Image</h2>
-          <div className="flex items-center gap-6">
-            <div className="relative w-24 h-24 rounded-full overflow-hidden bg-card/50 border border-border">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full overflow-hidden bg-card/50 border border-border">
               {photoPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                <div className="w-full h-full flex items-center justify-center text-xs sm:text-sm text-muted-foreground text-center px-2">
                   No Image
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Upload photo</label>
+            <div className="space-y-2 min-w-0 flex-1">
+              <label className="block text-sm font-medium text-muted-foreground">Upload photo</label>
               <input type="file" accept="image/*" onChange={handleFileChange} className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-gold file:text-primary-foreground hover:file:bg-brand-gold/90 transition-colors cursor-pointer" />
             </div>
           </div>
@@ -175,11 +175,14 @@ export default function AddMemberPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Gender</label>
-              <select {...register("gender")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors appearance-none">
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
-                <option value="OTHER">Other</option>
-              </select>
+              <div className="relative">
+                <select {...register("gender")} className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold transition-colors appearance-none">
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
+                </select>
+                <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
@@ -201,18 +204,22 @@ export default function AddMemberPage() {
               <label className="text-sm font-medium text-muted-foreground">Address</label>
               <textarea rows={3} {...register("address")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors resize-none"></textarea>
             </div>
-            <div className="sm:col-span-2 flex items-center justify-between p-4 rounded-xl bg-secondary/40 border border-border">
-              <div>
+            <label
+              htmlFor="new-notifications-enabled"
+              className="sm:col-span-2 flex items-center justify-between gap-4 p-4 rounded-xl bg-secondary/40 border border-border cursor-pointer"
+            >
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">Automated Expiry Reminders</p>
                 <p className="text-xs text-muted-foreground mt-0.5">Allow scheduled WhatsApp and Email renewal reminders (7d, 3d, 1d, expired).</p>
               </div>
               <input
+                id="new-notifications-enabled"
                 type="checkbox"
                 {...register("notificationsEnabled")}
                 aria-label="Enable automated WhatsApp and Email expiry reminders"
-                className="w-5 h-5 accent-[#DBA12C] cursor-pointer rounded"
+                className="w-5 h-5 shrink-0 accent-[#DBA12C] cursor-pointer rounded focus-gold"
               />
-            </div>
+            </label>
           </div>
         </div>
 

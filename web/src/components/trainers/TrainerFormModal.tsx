@@ -210,7 +210,7 @@ function TrainerFormContent({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Coach Vikram Rao"
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus-gold"
               />
             </div>
 
@@ -227,7 +227,7 @@ function TrainerFormContent({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 9876543210"
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -244,7 +244,7 @@ function TrainerFormContent({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="coach@lakzeefitness.com"
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -261,7 +261,7 @@ function TrainerFormContent({
                 value={certification}
                 onChange={(e) => setCertification(e.target.value)}
                 placeholder="e.g. NASM-CPT, ACE, ISSA"
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -279,7 +279,7 @@ function TrainerFormContent({
                 step="100"
                 value={baseSalaryInr}
                 onChange={(e) => setBaseSalaryInr(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
           </div>
@@ -335,7 +335,7 @@ function TrainerFormContent({
                   }
                 }}
                 placeholder="Add custom specialization tag..."
-                className="flex-1 h-9 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="flex-1 h-9 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
               />
               <button
                 type="button"
@@ -386,7 +386,7 @@ function TrainerFormContent({
                   max={commissionModel === "FLAT_PER_SESSION" ? 500000 : 100}
                   value={commissionRateInput}
                   onChange={(e) => setCommissionRateInput(e.target.value)}
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
                 />
               </div>
 
@@ -405,7 +405,7 @@ function TrainerFormContent({
                     max={500000}
                     value={sessionBonusInr}
                     onChange={(e) => setSessionBonusInr(e.target.value)}
-                    className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
                   />
                 </div>
               )}
@@ -421,7 +421,7 @@ function TrainerFormContent({
                   id="trainer-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as TrainerStatus)}
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs font-semibold text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs font-semibold text-foreground focus-gold"
                 >
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="INACTIVE">INACTIVE</option>

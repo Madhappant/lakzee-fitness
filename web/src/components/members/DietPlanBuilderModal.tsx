@@ -492,7 +492,7 @@ function DietPlanBuilderContent({
                   value={planTitle}
                   onChange={(e) => setPlanTitle(e.target.value)}
                   placeholder="e.g. Lean Bulking — 2800 kcal"
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
                 />
               </div>
 
@@ -510,7 +510,7 @@ function DietPlanBuilderContent({
                   max={10000}
                   value={targetCalories}
                   onChange={(e) => setTargetCalories(Number(e.target.value) || 0)}
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
                 />
               </div>
 
@@ -528,7 +528,7 @@ function DietPlanBuilderContent({
                   max={600}
                   value={targetProteinG}
                   onChange={(e) => setTargetProteinG(Number(e.target.value) || 0)}
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
                 />
               </div>
 
@@ -546,7 +546,7 @@ function DietPlanBuilderContent({
                   max={1200}
                   value={targetCarbsG}
                   onChange={(e) => setTargetCarbsG(Number(e.target.value) || 0)}
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
                 />
               </div>
 
@@ -566,7 +566,7 @@ function DietPlanBuilderContent({
                     aria-label="Target Fats (g)"
                     value={targetFatsG}
                     onChange={(e) => setTargetFatsG(Number(e.target.value) || 0)}
-                    className="w-full h-10 rounded-xl bg-background/80 border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="w-full h-10 rounded-xl bg-background/80 border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                   />
                   <input
                     id="diet-target-water"
@@ -577,7 +577,7 @@ function DietPlanBuilderContent({
                     aria-label="Water Target (L)"
                     value={waterTargetLiters}
                     onChange={(e) => setWaterTargetLiters(Number(e.target.value) || 3.5)}
-                    className="w-full h-10 rounded-xl bg-background/80 border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="w-full h-10 rounded-xl bg-background/80 border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                   />
                 </div>
               </div>
@@ -713,7 +713,7 @@ function DietPlanBuilderContent({
                             )
                           )
                         }
-                        className="w-full h-9 rounded-lg bg-secondary/70 border border-border px-2.5 text-xs font-semibold text-foreground focus:border-[#DBA12C] focus:outline-none"
+                        className="w-full h-9 rounded-lg bg-secondary/70 border border-border px-2.5 text-xs font-semibold text-foreground focus-gold"
                       />
                     </div>
                     <div className="sm:col-span-4 space-y-1">
@@ -731,7 +731,7 @@ function DietPlanBuilderContent({
                           )
                         }
                         placeholder="08:00 AM"
-                        className="w-full h-9 rounded-lg bg-secondary/70 border border-border px-2.5 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                        className="w-full h-9 rounded-lg bg-secondary/70 border border-border px-2.5 font-mono-metric text-xs text-foreground focus-gold"
                       />
                     </div>
                     <div className="sm:col-span-2 flex justify-end">
@@ -825,7 +825,7 @@ function DietPlanBuilderContent({
                                 onChange={(e) =>
                                   handleUpdateItemServings(iIdx, Number(e.target.value) || 0.5)
                                 }
-                                className="w-16 h-7 rounded-lg bg-background border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                                className="w-16 h-7 rounded-lg bg-background border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                               />
                             </div>
                           </div>
@@ -845,7 +845,7 @@ function DietPlanBuilderContent({
                       )
                     }
                     placeholder={`Prep notes for ${activeMeal.slotName} (optional)...`}
-                    className="w-full h-9 rounded-xl bg-secondary/70 border border-border px-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-[#DBA12C] focus:outline-none"
+                    className="w-full h-9 rounded-xl bg-secondary/70 border border-border px-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus-gold"
                   />
                 </div>
               )}
@@ -864,7 +864,7 @@ function DietPlanBuilderContent({
                   value={supplementsNote}
                   onChange={(e) => setSupplementsNote(e.target.value)}
                   placeholder="e.g. 5g Creatine post-workout, 1 Multivitamin after breakfast, Fish Oil..."
-                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs text-foreground focus-gold"
                 />
               </div>
             </div>
@@ -897,7 +897,7 @@ function DietPlanBuilderContent({
                   onChange={(e) => setFoodSearch(e.target.value)}
                   placeholder="Search 48+ staples (e.g. Paneer, Chicken, Oats, Whey)..."
                   aria-label="Search food library"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-background/80 border border-border text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-[#DBA12C] focus:outline-none"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-background/80 border border-border text-xs text-foreground placeholder:text-muted-foreground/60 focus-gold"
                 />
               </div>
 
@@ -971,7 +971,7 @@ function DietPlanBuilderContent({
                       placeholder="Food Name"
                       value={customFood.name}
                       onChange={(e) => setCustomFood((p) => ({ ...p, name: e.target.value }))}
-                      className="col-span-2 h-8 rounded-lg bg-secondary border border-border px-2.5 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="col-span-2 h-8 rounded-lg bg-secondary border border-border px-2.5 text-xs text-foreground focus-gold"
                     />
                     <input
                       type="text"
@@ -980,7 +980,7 @@ function DietPlanBuilderContent({
                       onChange={(e) =>
                         setCustomFood((p) => ({ ...p, servingSize: e.target.value }))
                       }
-                      className="h-8 rounded-lg bg-secondary border border-border px-2.5 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2.5 text-xs text-foreground focus-gold"
                     />
                     <select
                       value={customFood.dietType}
@@ -990,7 +990,7 @@ function DietPlanBuilderContent({
                           dietType: e.target.value as FoodDietType,
                         }))
                       }
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2 text-xs text-foreground focus-gold"
                     >
                       {FOOD_DIET_TYPES.map((dt) => (
                         <option key={dt} value={dt}>
@@ -1006,7 +1006,7 @@ function DietPlanBuilderContent({
                           category: e.target.value as FoodCategory,
                         }))
                       }
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2 text-xs text-foreground focus-gold"
                     >
                       {FOOD_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -1019,28 +1019,28 @@ function DietPlanBuilderContent({
                       placeholder="Kcal"
                       value={customFood.calories}
                       onChange={(e) => setCustomFood((p) => ({ ...p, calories: e.target.value }))}
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                     />
                     <input
                       type="number"
                       placeholder="Pro (g)"
                       value={customFood.proteinG}
                       onChange={(e) => setCustomFood((p) => ({ ...p, proteinG: e.target.value }))}
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                     />
                     <input
                       type="number"
                       placeholder="Carb (g)"
                       value={customFood.carbsG}
                       onChange={(e) => setCustomFood((p) => ({ ...p, carbsG: e.target.value }))}
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                     />
                     <input
                       type="number"
                       placeholder="Fat (g)"
                       value={customFood.fatsG}
                       onChange={(e) => setCustomFood((p) => ({ ...p, fatsG: e.target.value }))}
-                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-8 rounded-lg bg-secondary border border-border px-2 font-mono-metric text-xs text-foreground focus-gold"
                     />
                     <button
                       type="button"

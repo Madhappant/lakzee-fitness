@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchStaff, assignRole, revokeRole } from "@/lib/api/staff";
 import { useBranchScope } from "@/lib/branch-context";
-import { ShieldCheck, Loader2, UserMinus } from "lucide-react";
+import { ShieldCheck, Loader2, UserMinus, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 export default function StaffPage() {
@@ -55,25 +55,28 @@ export default function StaffPage() {
             value={formData.userId}
             onChange={(e) => setFormData(prev => ({ ...prev, userId: e.target.value }))}
             placeholder="e.g. 8b8d... or LZ-1234" 
-            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold outline-none font-mono transition-surface"
+            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold font-mono transition-surface"
           />
         </div>
         
         <div className="space-y-2">
           <label className="text-sm font-medium text-muted-foreground">Role</label>
-          <select 
-            value={formData.role}
-            onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
-            className="w-full bg-card/50 border border-border rounded-lg px-4 py-3 text-foreground focus-gold outline-none appearance-none transition-surface"
-            aria-label="Role"
-          >
-            <option value="RECEPTIONIST">receptionist</option>
-            <option value="TRAINER">trainer</option>
-            <option value="STAFF">staff</option>
-            <option value="BRANCH_ADMIN">branch_admin</option>
-            <option value="ADMIN">admin</option>
-            <option value="SUPER_ADMIN">super_admin</option>
-          </select>
+          <div className="relative">
+            <select 
+              value={formData.role}
+              onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
+              className="w-full bg-card/50 border border-border rounded-lg pl-4 pr-10 py-3 text-foreground focus-gold appearance-none transition-surface"
+              aria-label="Role"
+            >
+              <option value="RECEPTIONIST">receptionist</option>
+              <option value="TRAINER">trainer</option>
+              <option value="STAFF">staff</option>
+              <option value="BRANCH_ADMIN">branch_admin</option>
+              <option value="ADMIN">admin</option>
+              <option value="SUPER_ADMIN">super_admin</option>
+            </select>
+            <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          </div>
         </div>
 
         <button 

@@ -360,7 +360,7 @@ function ExercisePickerDialogContent({
                     placeholder="Exercise Name (e.g. Meadows Row)"
                     value={customForm.name}
                     onChange={(e) => setCustomForm((f) => ({ ...f, name: e.target.value }))}
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   />
                   <select
                     aria-label="Custom exercise muscle group"
@@ -368,7 +368,7 @@ function ExercisePickerDialogContent({
                     onChange={(e) =>
                       setCustomForm((f) => ({ ...f, muscleGroup: e.target.value as ExerciseMuscleGroup }))
                     }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   >
                     {EXERCISE_MUSCLE_GROUPS.map((m) => (
                       <option key={m} value={m}>
@@ -382,7 +382,7 @@ function ExercisePickerDialogContent({
                     onChange={(e) =>
                       setCustomForm((f) => ({ ...f, era: e.target.value as ExerciseEra }))
                     }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   >
                     {EXERCISE_ERAS.map((era) => (
                       <option key={era} value={era}>
@@ -396,7 +396,7 @@ function ExercisePickerDialogContent({
                     onChange={(e) =>
                       setCustomForm((f) => ({ ...f, equipment: e.target.value as ExerciseEquipment }))
                     }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   >
                     {EXERCISE_EQUIPMENT_TYPES.map((eq) => (
                       <option key={eq} value={eq}>
@@ -410,7 +410,7 @@ function ExercisePickerDialogContent({
                     onChange={(e) =>
                       setCustomForm((f) => ({ ...f, difficulty: e.target.value as ExerciseDifficulty }))
                     }
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   >
                     {EXERCISE_DIFFICULTIES.map((diff) => (
                       <option key={diff} value={diff}>
@@ -428,7 +428,7 @@ function ExercisePickerDialogContent({
                       setCustomForm((f) => ({ ...f, defaultSets: Number(e.target.value) || 3 }))
                     }
                     placeholder="Sets"
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   />
                   <input
                     type="text"
@@ -436,7 +436,7 @@ function ExercisePickerDialogContent({
                     value={customForm.defaultReps}
                     onChange={(e) => setCustomForm((f) => ({ ...f, defaultReps: e.target.value }))}
                     placeholder="Reps (e.g. 10-12)"
-                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                   />
                   <div className="flex gap-2">
                     <input
@@ -444,7 +444,7 @@ function ExercisePickerDialogContent({
                       value={customForm.formCue}
                       onChange={(e) => setCustomForm((f) => ({ ...f, formCue: e.target.value }))}
                       placeholder="Coaching Form Cue..."
-                      className="flex-1 min-w-0 bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="flex-1 min-w-0 bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus-gold"
                     />
                     <button
                       type="button"
@@ -479,7 +479,7 @@ function ExercisePickerDialogContent({
                       placeholder="Search exercises (e.g. Arnold Press, Hack Squat, Pallof)..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="w-full h-10 bg-background border border-border rounded-xl pl-10 pr-4 text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="w-full h-10 bg-background border border-border rounded-xl pl-10 pr-4 text-sm text-foreground focus-gold"
                     />
                   </div>
 
@@ -520,7 +520,7 @@ function ExercisePickerDialogContent({
                       onChange={(e) =>
                         setSelectedMuscle(e.target.value as ExerciseMuscleGroup | "")
                       }
-                      className="h-10 bg-background border border-border rounded-xl px-3 text-xs font-semibold text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-10 bg-background border border-border rounded-xl px-3 text-xs font-semibold text-foreground focus-gold"
                     >
                       <option value="">All Muscle Groups</option>
                       {EXERCISE_MUSCLE_GROUPS.map((m) => (
@@ -536,7 +536,7 @@ function ExercisePickerDialogContent({
                       onChange={(e) =>
                         setSelectedEquipment(e.target.value as ExerciseEquipment | "")
                       }
-                      className="h-10 bg-background border border-border rounded-xl px-3 text-xs font-semibold text-foreground focus:border-[#DBA12C] focus:outline-none"
+                      className="h-10 bg-background border border-border rounded-xl px-3 text-xs font-semibold text-foreground focus-gold"
                     >
                       <option value="">All Equipment</option>
                       {EXERCISE_EQUIPMENT_TYPES.map((eq) => (
@@ -619,7 +619,7 @@ function ExercisePickerDialogContent({
                     value={planTitle}
                     onChange={(e) => setPlanTitle(e.target.value)}
                     placeholder="e.g. Push / Pull / Legs"
-                    className="w-full h-10 bg-background border border-border rounded-xl px-3.5 text-sm font-semibold text-foreground focus:border-[#DBA12C] focus:outline-none"
+                    className="w-full h-10 bg-background border border-border rounded-xl px-3.5 text-sm font-semibold text-foreground focus-gold"
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {PLAN_PRESET_TITLES.map((preset) => (
@@ -673,7 +673,7 @@ function ExercisePickerDialogContent({
                         aria-label="Active Day Name"
                         value={activeDay.dayName}
                         onChange={(e) => handleRenameDay(activeDayIndex, e.target.value)}
-                        className="flex-1 h-9 bg-background border border-border rounded-lg px-3 text-xs font-semibold text-foreground focus:border-[#DBA12C] focus:outline-none"
+                        className="flex-1 h-9 bg-background border border-border rounded-lg px-3 text-xs font-semibold text-foreground focus-gold"
                         placeholder="Day Name"
                       />
                       {days.length > 1 && (
@@ -742,7 +742,7 @@ function ExercisePickerDialogContent({
                                   sets: Math.max(1, Number(e.target.value) || 1),
                                 })
                               }
-                              className="w-full h-8 bg-background border border-border rounded-lg px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                              className="w-full h-8 bg-background border border-border rounded-lg px-2 font-mono-metric text-xs text-foreground focus-gold"
                             />
                           </div>
                           <div>
@@ -755,7 +755,7 @@ function ExercisePickerDialogContent({
                               onChange={(e) =>
                                 handleUpdateExerciseField(exIdx, { reps: e.target.value })
                               }
-                              className="w-full h-8 bg-background border border-border rounded-lg px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                              className="w-full h-8 bg-background border border-border rounded-lg px-2 font-mono-metric text-xs text-foreground focus-gold"
                             />
                           </div>
                           <div>
@@ -772,7 +772,7 @@ function ExercisePickerDialogContent({
                                   restSeconds: Math.max(0, Number(e.target.value) || 0),
                                 })
                               }
-                              className="w-full h-8 bg-background border border-border rounded-lg px-2 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                              className="w-full h-8 bg-background border border-border rounded-lg px-2 font-mono-metric text-xs text-foreground focus-gold"
                             />
                           </div>
                         </div>
@@ -784,7 +784,7 @@ function ExercisePickerDialogContent({
                             handleUpdateExerciseField(exIdx, { notes: e.target.value })
                           }
                           placeholder="Optional coaching notes (tempo, RPE, drop set)..."
-                          className="w-full h-8 bg-background border border-border rounded-lg px-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-[#DBA12C] focus:outline-none"
+                          className="w-full h-8 bg-background border border-border rounded-lg px-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus-gold"
                         />
                       </div>
                     ))

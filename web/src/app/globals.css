@@ -28,6 +28,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  color-scheme: light;
   /* Light Contrast Surface System (Obsidian #0A0A0C ink on Crisp Chalk #F5F5F7 + Deep Burnished Gold #8F5E06) */
   --background: #F5F5F7;
   --foreground: #0A0A0C;
@@ -80,6 +81,7 @@
 
 /* Primary Foundation: Obsidian Black (#0A0A0C), Chalk White (#F5F5F7), Golden Yellow (#DBA12C / #F2C14E) */
 .dark {
+  color-scheme: dark;
   --background: #0A0A0C;
   --foreground: #F5F5F7;
   --card: rgba(18, 18, 22, 0.56);
@@ -155,6 +157,26 @@
   select optgroup {
     background-color: var(--popover);
     color: var(--popover-foreground);
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.78;
+    border-radius: 4px;
+    padding: 2px;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator:hover,
+  input[type="month"]::-webkit-calendar-picker-indicator:hover,
+  input[type="time"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
 

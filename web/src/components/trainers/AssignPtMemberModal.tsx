@@ -155,7 +155,7 @@ function AssignPtMemberContent({
                 id="pt-assign-member"
                 value={effectiveMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus-gold"
               >
                 {membersList.map((m: MemberRecord) => (
                   <option key={m.id} value={m.id}>
@@ -204,7 +204,7 @@ function AssignPtMemberContent({
                 required
                 value={packageTitle}
                 onChange={(e) => setPackageTitle(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 text-xs sm:text-sm text-foreground focus-gold"
               />
             </div>
 
@@ -223,7 +223,7 @@ function AssignPtMemberContent({
                 required
                 value={totalSessions}
                 onChange={(e) => setTotalSessions(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -242,7 +242,7 @@ function AssignPtMemberContent({
                 required
                 value={packageFeeInr}
                 onChange={(e) => setPackageFeeInr(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -259,7 +259,7 @@ function AssignPtMemberContent({
                 required
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
 
@@ -276,7 +276,7 @@ function AssignPtMemberContent({
                 required
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus:border-[#DBA12C] focus:outline-none"
+                className="w-full h-10 rounded-xl bg-background/80 border border-border px-3 font-mono-metric text-xs text-foreground focus-gold"
               />
             </div>
           </div>

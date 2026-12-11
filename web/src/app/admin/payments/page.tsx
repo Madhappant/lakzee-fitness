@@ -10,7 +10,7 @@ import { fetchMembers } from "@/lib/api/members";
 import { fetchPlans } from "@/lib/api/plans";
 import { useBranchScope } from "@/lib/branch-context";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
-import { Plus, X, Loader2, Calendar as CalendarIcon, CheckCircle2, CalendarRange, Wallet, ListTree, Edit2, Trash2, Save, Search, Download, Smartphone, Check, XCircle, Copy } from "lucide-react";
+import { Plus, X, Loader2, Calendar as CalendarIcon, CheckCircle2, CalendarRange, Wallet, ListTree, Edit2, Trash2, Save, Search, Download, Smartphone, Check, XCircle, Copy, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
@@ -449,24 +449,30 @@ function PaymentsPageContent() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <select 
-            value={paymentFilter}
-            onChange={(e) => setPaymentFilter(e.target.value)}
-            className="bg-card/50 border border-border rounded-lg px-4 py-2 text-sm text-foreground focus:border-brand-gold/50 outline-none w-full sm:w-auto cursor-pointer"
-          >
-            <option>All Payments</option>
-            <option>Paid</option>
-            <option>Pending</option>
-          </select>
-          <select 
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-card/50 border border-border rounded-lg px-4 py-2 text-sm text-foreground focus:border-brand-gold/50 outline-none w-full sm:w-auto cursor-pointer"
-          >
-            <option>All Status</option>
-            <option>Active</option>
-            <option>Expired</option>
-          </select>
+          <div className="relative w-full sm:w-auto">
+            <select 
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value)}
+              className="bg-card/50 border border-border rounded-lg pl-4 pr-9 py-2 text-sm text-foreground focus-gold w-full sm:w-auto cursor-pointer appearance-none"
+            >
+              <option>All Payments</option>
+              <option>Paid</option>
+              <option>Pending</option>
+            </select>
+            <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          </div>
+          <div className="relative w-full sm:w-auto">
+            <select 
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-card/50 border border-border rounded-lg pl-4 pr-9 py-2 text-sm text-foreground focus-gold w-full sm:w-auto cursor-pointer appearance-none"
+            >
+              <option>All Status</option>
+              <option>Active</option>
+              <option>Expired</option>
+            </select>
+            <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          </div>
           {(searchQuery || statusFilter !== "All Status" || paymentFilter !== "All Payments") && (
             <button
               onClick={() => {
@@ -863,17 +869,19 @@ function PaymentsPageContent() {
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="relative w-[calc(100%-1.5rem)] sm:w-full max-w-lg apple-glass-elevated p-5 sm:p-8 rounded-3xl shadow-2xl max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Close modal"
-                className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-full hover:bg-foreground/10 transition-colors focus-gold"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <h2 className="text-2xl font-bold mb-6 text-[#F2C14E]">
-                {modalMode === "ASSIGN" ? "Assign Subscription" : "Edit Subscription"}
-              </h2>
+              <div className="flex items-center justify-between gap-3 mb-6">
+                <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--brand-accent-text)]">
+                  {modalMode === "ASSIGN" ? "Assign Subscription" : "Edit Subscription"}
+                </h2>
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  aria-label="Close modal"
+                  className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-full hover:bg-foreground/10 transition-colors focus-gold"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
               {modalError && (
                 <div role="alert" className="mb-4 p-3 rounded-xl bg-foreground/[0.08] border border-foreground/25 text-foreground text-sm">
@@ -884,39 +892,45 @@ function PaymentsPageContent() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Select Member</label>
-                  <select 
-                    required 
-                    disabled={modalMode === "EDIT"}
-                    name="memberId" 
-                    value={formData.memberId} 
-                    onChange={e => setFormData(p => ({...p, memberId: e.target.value}))} 
-                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none appearance-none disabled:opacity-50"
-                  >
-                    <option value="" disabled>-- Select a member --</option>
-                    {members.map((m: any) => (
-                      <option key={m.memberProfile.id} value={m.memberProfile.id}>
-                        {m.memberProfile.memberId} - {m.firstName} {m.lastName}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select 
+                      required 
+                      disabled={modalMode === "EDIT"}
+                      name="memberId" 
+                      value={formData.memberId} 
+                      onChange={e => setFormData(p => ({...p, memberId: e.target.value}))} 
+                      className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold appearance-none disabled:opacity-50"
+                    >
+                      <option value="" disabled>-- Select a member --</option>
+                      {members.map((m: any) => (
+                        <option key={m.memberProfile.id} value={m.memberProfile.id}>
+                          {m.memberProfile.memberId} - {m.firstName} {m.lastName}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
                 
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Select Plan</label>
-                  <select 
-                    required 
-                    name="planId" 
-                    value={formData.planId} 
-                    onChange={e => handlePlanOrDateChange('planId', e.target.value)} 
-                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none appearance-none"
-                  >
-                    <option value="" disabled>-- Select a plan --</option>
-                    {plans.map((p: any) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} (₹{p.price} for {p.durationDays} days)
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select 
+                      required 
+                      name="planId" 
+                      value={formData.planId} 
+                      onChange={e => handlePlanOrDateChange('planId', e.target.value)} 
+                      className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold appearance-none"
+                    >
+                      <option value="" disabled>-- Select a plan --</option>
+                      {plans.map((p: any) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} (₹{p.price} for {p.durationDays} days)
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
                 
                 <div className="space-y-2">
@@ -927,56 +941,65 @@ function PaymentsPageContent() {
                     name="startDate" 
                     value={formData.startDate} 
                     onChange={e => handlePlanOrDateChange('startDate', e.target.value)} 
-                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none" 
+                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold" 
                   />
                   <p className="text-xs text-muted-foreground mt-1">Expiry date will be calculated automatically based on the plan&apos;s duration.</p>
                 </div>
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Subscription Status</label>
-                  <select 
-                    required 
-                    name="status" 
-                    value={formData.status} 
-                    onChange={e => setFormData(p => ({...p, status: e.target.value}))} 
-                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none appearance-none"
-                  >
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="EXPIRED">EXPIRED</option>
-                    <option value="CANCELLED">CANCELLED</option>
-                    <option value="FROZEN">FROZEN</option>
-                  </select>
+                  <div className="relative">
+                    <select 
+                      required 
+                      name="status" 
+                      value={formData.status} 
+                      onChange={e => setFormData(p => ({...p, status: e.target.value}))} 
+                      className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold appearance-none"
+                    >
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="EXPIRED">EXPIRED</option>
+                      <option value="CANCELLED">CANCELLED</option>
+                      <option value="FROZEN">FROZEN</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Payment Status</label>
-                  <select 
-                    required 
-                    name="paymentStatus" 
-                    value={formData.paymentStatus} 
-                    onChange={e => setFormData(p => ({...p, paymentStatus: e.target.value}))} 
-                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none appearance-none"
-                  >
-                    <option value="PAID">PAID</option>
-                    <option value="PENDING">PENDING</option>
-                  </select>
+                  <div className="relative">
+                    <select 
+                      required 
+                      name="paymentStatus" 
+                      value={formData.paymentStatus} 
+                      onChange={e => setFormData(p => ({...p, paymentStatus: e.target.value}))} 
+                      className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold appearance-none"
+                    >
+                      <option value="PAID">PAID</option>
+                      <option value="PENDING">PENDING</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Payment Method</label>
-                  <select 
-                    required 
-                    name="paymentMethod" 
-                    value={formData.paymentMethod} 
-                    onChange={e => setFormData(p => ({...p, paymentMethod: e.target.value}))} 
-                    className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none appearance-none"
-                  >
-                    <option value="CASH">Cash</option>
-                    <option value="UPI">UPI</option>
-                    <option value="CREDIT_CARD">Credit Card</option>
-                    <option value="DEBIT_CARD">Debit Card</option>
-                    <option value="BANK_TRANSFER">Bank Transfer</option>
-                  </select>
+                  <div className="relative">
+                    <select 
+                      required 
+                      name="paymentMethod" 
+                      value={formData.paymentMethod} 
+                      onChange={e => setFormData(p => ({...p, paymentMethod: e.target.value}))} 
+                      className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold appearance-none"
+                    >
+                      <option value="CASH">Cash</option>
+                      <option value="UPI">UPI</option>
+                      <option value="CREDIT_CARD">Credit Card</option>
+                      <option value="DEBIT_CARD">Debit Card</option>
+                      <option value="BANK_TRANSFER">Bank Transfer</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
 
                 {formData.paymentStatus === 'PENDING' && (

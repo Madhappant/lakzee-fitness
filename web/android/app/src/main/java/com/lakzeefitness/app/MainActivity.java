@@ -1,15 +1,27 @@
 package com.lakzeefitness.app;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import androidx.appcompat.app.AppCompatDelegate;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final String PREFS_NAME = "lakzee_prefs";
+    private static final String KEY_UI_THEME = "ui_theme";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String savedTheme = prefs.getString(KEY_UI_THEME, "dark");
+        AppCompatDelegate.setDefaultNightMode(
+            "light".equalsIgnoreCase(savedTheme)
+                ? AppCompatDelegate.MODE_NIGHT_NO
+                : AppCompatDelegate.MODE_NIGHT_YES
+        );
         super.onCreate(savedInstanceState);
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(
@@ -26,6 +38,24 @@ public class MainActivity extends BridgeActivity {
                 return false;
             }
             return launchUriWithFallbacks(rawUrl.trim());
+        }
+
+        @JavascriptInterface
+        public void setUiTheme(String mode) {
+            String normalized = "light".equalsIgnoreCase(mode) ? "light" : "dark";
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putString(KEY_UI_THEME, normalized)
+                .apply();
+            int targetNightMode = "light".equals(normalized)
+                ? AppCompatDelegate.MODE_NIGHT_NO
+                : AppCompatDelegate.MODE_NIGHT_YES;
+            runOnUiThread(() -> {
+                if (AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
+                    AppCompatDelegate.setDefaultNightMode(targetNightMode);
+                    getTheme().applyStyle(R.style.AppTheme_NoActionBar, true);
+                }
+            });
         }
     }
 
