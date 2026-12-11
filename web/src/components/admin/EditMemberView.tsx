@@ -9,11 +9,13 @@ import { resolveMediaUrl } from "@/lib/api/config";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
+import { usePlatform } from "@/utils/platform";
 
 export function EditMemberView({ memberId }: { memberId: string }) {
   const router = useRouter();
   const id = memberId;
   const queryClient = useQueryClient();
+  const { isAndroid } = usePlatform();
   const [error, setError] = useState<string | null>(null);
 
   const { data: memberData, isLoading } = useQuery({
@@ -144,8 +146,12 @@ export function EditMemberView({ memberId }: { memberId: string }) {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <div className="flex items-center gap-4">
-        <Link href="/admin/members" className="p-2 rounded-xl glass-panel hover:bg-white/10 transition-colors">
-          <ArrowLeft className="w-5 h-5 text-brand-gold" />
+        <Link
+          href="/admin/members"
+          aria-label="Back to members list"
+          className="touch-target rounded-xl glass-panel hover:bg-secondary transition-colors focus-gold shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5 text-brand-gold" aria-hidden="true" />
         </Link>
         <div>
           <h1 className="text-3xl font-bold">Edit Member</h1>
@@ -202,7 +208,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="memberId"
                 value={formData.memberId}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors font-medium"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors font-medium"
                 placeholder="e.g. 101 or LZ-1234"
               />
             </div>
@@ -216,7 +222,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -228,7 +234,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="firstName"
                 value={formData.firstName}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -240,7 +246,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="lastName"
                 value={formData.lastName}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
@@ -252,7 +258,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -270,7 +276,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -281,7 +287,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 placeholder="+919876543210"
                 value={formData.whatsappNumber}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -302,13 +308,20 @@ export function EditMemberView({ memberId }: { memberId: string }) {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
-              <input
-                type="date"
-                name="dob"
-                value={formData.dob}
-                onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
-              />
+              <div className="relative">
+                <input
+                  type="date"
+                  name="dob"
+                  value={formData.dob}
+                  onChange={handleChange}
+                  className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
+                />
+                {isAndroid && !formData.dob && (
+                  <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
+                    dd-mm-yyyy
+                  </span>
+                )}
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Blood Group</label>
@@ -317,7 +330,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 placeholder="e.g. O+"
                 value={formData.bloodGroup}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -331,7 +344,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 placeholder="e.g. 176"
                 value={formData.heightCm}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 font-mono-metric text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -340,7 +353,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 name="emergencyContact"
                 value={formData.emergencyContact}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
@@ -350,7 +363,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                 rows={3}
                 value={formData.address}
                 onChange={handleChange}
-                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus:border-brand-gold/50 outline-none transition-colors resize-none"
+                className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors resize-none"
               ></textarea>
             </div>
             <label

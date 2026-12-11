@@ -7,10 +7,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createMember } from "@/lib/api/members";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Loader2, Save } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
+import { usePlatform } from "@/utils/platform";
 
 const addMemberSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -39,13 +40,15 @@ type AddMemberFormValues = z.infer<typeof addMemberSchema>;
 export default function AddMemberPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { isAndroid } = usePlatform();
 
-  const { register, handleSubmit, formState: { errors } } = useForm<AddMemberFormValues>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<AddMemberFormValues>({
     resolver: zodResolver(addMemberSchema),
     defaultValues: {
       firstName: "", lastName: "", email: "", password: "", phone: "", whatsappNumber: "", notificationsEnabled: true, gender: "MALE", heightCm: "", bloodGroup: "", address: "", emergencyContact: "", dob: ""
     }
   });
+  const dobValue = useWatch({ control, name: "dob" });
 
   const mutation = useMutation({
     mutationFn: createMember,
@@ -186,7 +189,14 @@ export default function AddMemberPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
-              <input type="date" {...register("dob")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
+              <div className="relative">
+                <input type="date" {...register("dob")} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors" />
+                {isAndroid && !dobValue && (
+                  <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
+                    dd-mm-yyyy
+                  </span>
+                )}
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">Blood Group</label>
