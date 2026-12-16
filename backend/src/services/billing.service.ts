@@ -38,6 +38,23 @@ export class BillingService {
     return { plans, cached: false };
   }
 
+  async listAllPlans(branchId?: string | null) {
+    const canUseCache = this.repo === billingRepository;
+    const cacheKey = scopedCacheKey(CACHE_KEYS.MEMBERSHIP_PLANS_ALL, branchId);
+    if (canUseCache) {
+      const cached = await memoryCache.getDistributed<any[]>(cacheKey, PLANS_CACHE_TTL_SECONDS);
+      if (cached) {
+        return { plans: cached, cached: true };
+      }
+    }
+
+    const plans = await this.repo.listAllPlans(branchId);
+    if (canUseCache) {
+      memoryCache.set(cacheKey, plans, PLANS_CACHE_TTL_SECONDS);
+    }
+    return { plans, cached: false };
+  }
+
   async createPlan(data: any) {
     const branchId = data.branchId ?? PRIMARY_BRANCH_ID;
     const price = Number(data.price);
@@ -49,6 +66,7 @@ export class BillingService {
       priceInPaise: Math.round(price * 100),
       gstPercentage,
       taxPercent: gstPercentage,
+      isActive: data.isActive ?? true,
     });
     invalidateTenantCacheScopes(branchId, 'plans', 'dashboard', 'reports', 'members');
     return plan;

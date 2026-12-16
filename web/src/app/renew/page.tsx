@@ -125,6 +125,13 @@ function RenewCheckoutContent() {
           const plansList = Array.isArray(plansRes.data) ? plansRes.data : [];
           const latest = subs[0] || null;
 
+          const preselectedIsActive = preselectedPlanParam
+            ? plansList.some((p: any) => p.id === preselectedPlanParam)
+            : false;
+          const latestIsActive = latest?.planId
+            ? plansList.some((p: any) => p.id === latest.planId)
+            : false;
+
           const normalizedCtx: PublicRenewalContext = {
             member: {
               id: profile.id,
@@ -141,7 +148,11 @@ function RenewCheckoutContent() {
                   isActive: latest.status === "ACTIVE" && new Date(latest.endDate).getTime() > Date.now(),
                 }
               : null,
-            selectedPlanId: preselectedPlanParam || latest?.planId || plansList[0]?.id || null,
+            selectedPlanId:
+              (preselectedIsActive ? preselectedPlanParam : null) ||
+              (latestIsActive ? latest?.planId : null) ||
+              plansList[0]?.id ||
+              null,
             paymentConfig: upiCfgRes?.data,
             plans: plansList.map((p: any) => ({
               id: p.id,
@@ -156,7 +167,7 @@ function RenewCheckoutContent() {
 
           setContext(normalizedCtx);
           setSelectedPlanId(
-            preselectedPlanParam || normalizedCtx.selectedPlanId || normalizedCtx.plans[0]?.id || ""
+            normalizedCtx.selectedPlanId || normalizedCtx.plans[0]?.id || ""
           );
         }
       } catch (err: any) {

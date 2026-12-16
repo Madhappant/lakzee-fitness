@@ -874,8 +874,25 @@ export class InMemoryPrismaDatabase {
       },
 
       membershipPlan: {
-        findMany: async (args: any = {}) =>
-          db.plans.filter((p) => matchesBranchWhere(p.branchId, args?.where)),
+        findMany: async (args: any = {}) => {
+          const w = args?.where ?? {};
+          let rows = db.plans.filter((p) => {
+            if (typeof w.isActive === 'boolean' && Boolean(p.isActive) !== w.isActive) {
+              return false;
+            }
+            return matchesBranchWhere(p.branchId, w);
+          });
+          if (Array.isArray(args?.orderBy)) {
+            rows = [...rows].sort((a, b) => {
+              const activeDiff = Number(Boolean(b.isActive)) - Number(Boolean(a.isActive));
+              if (activeDiff !== 0) return activeDiff;
+              return Number(a.price) - Number(b.price);
+            });
+          } else if (args?.orderBy?.price === 'asc') {
+            rows = [...rows].sort((a, b) => Number(a.price) - Number(b.price));
+          }
+          return rows;
+        },
         findUnique: async ({ where }: any) => db.plans.find((p) => p.id === where.id) ?? null,
         create: async ({ data }: any) => {
           const now = new Date();

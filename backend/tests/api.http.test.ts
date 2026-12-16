@@ -374,4 +374,81 @@ describe('HTTP API routes, caching, auth & error middleware', () => {
       process.env.NODE_ENV = prevEnv;
     }
   });
+
+  it('GET /api/plans exposes only Active plans to members while GET /api/plans/manage returns Active + Inactive plans to Admin and supports toggling isActive', async (t) => {
+    const adminToken = generateToken({ id: 'admin-plan-1', role: 'ADMIN' });
+    const memberToken = generateToken({ id: 'member-plan-1', role: 'MEMBER' });
+
+    const allPlans = [
+      { id: 'plan-active', name: 'Monthly Active', price: 1500, durationDays: 30, isActive: true, branchId: 'branch-primary-001' },
+      { id: 'plan-inactive', name: 'Summer Promo (Paused)', price: 999, durationDays: 30, isActive: false, branchId: 'branch-primary-001' },
+    ];
+
+    stubMethod(t, prisma.user, 'findUnique', async (args: any) => {
+      if (args?.where?.id === 'member-plan-1') {
+        return { id: 'member-plan-1', role: 'MEMBER', branchId: 'branch-primary-001' };
+      }
+      return { id: 'admin-plan-1', role: 'ADMIN', branchId: 'branch-primary-001' };
+    });
+
+    const findManyStub = stubMethod(
+      t,
+      prisma.membershipPlan,
+      'findMany',
+      async (args: any) => {
+        if (args?.where?.isActive === true) {
+          return allPlans.filter((p) => p.isActive);
+        }
+        return allPlans;
+      }
+    );
+
+    stubMethod(t, prisma.membershipPlan, 'findUnique', async (args: any) =>
+      allPlans.find((p) => p.id === args?.where?.id) ?? null
+    );
+
+    stubMethod(t, prisma.membershipPlan, 'update', async (args: any) => {
+      const target = allPlans.find((p) => p.id === args?.where?.id);
+      if (!target) return null;
+      Object.assign(target, args.data);
+      return target;
+    });
+
+    // 1. Unauthenticated / member callers cannot hit /api/plans/manage
+    const unauthManage = await dispatchRequest(app, '/api/plans/manage');
+    assert.equal(unauthManage.status, 401);
+
+    const memberManage = await dispatchRequest(app, '/api/plans/manage', {
+      headers: { Authorization: `Bearer ${memberToken}` },
+    });
+    assert.equal(memberManage.status, 403);
+
+    // 2. Public / member /api/plans strictly omits Inactive plans
+    const publicRes = await dispatchRequest(app, '/api/plans');
+    assert.equal(publicRes.status, 200);
+    assert.equal(publicRes.json.data.length, 1);
+    assert.equal(publicRes.json.data[0].id, 'plan-active');
+
+    // 3. Admin /api/plans/manage returns both Active and Inactive plans
+    const adminRes = await dispatchRequest(app, '/api/plans/manage', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(adminRes.status, 200);
+    assert.equal(adminRes.json.data.length, 2);
+    assert.ok(adminRes.json.data.some((p: any) => p.id === 'plan-inactive' && p.isActive === false));
+
+    // 4. Toggling Inactive plan -> Active invalidates caches and makes it visible on /api/plans
+    const toggleRes = await dispatchRequest(app, '/api/plans/plan-inactive', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isActive: true }),
+    });
+    assert.equal(toggleRes.status, 200);
+    assert.equal(toggleRes.json.data.isActive, true);
+
+    const publicAfterActivate = await dispatchRequest(app, '/api/plans');
+    assert.equal(publicAfterActivate.status, 200);
+    assert.equal(publicAfterActivate.json.data.length, 2);
+    assert.ok(findManyStub.callCount >= 3);
+  });
 });

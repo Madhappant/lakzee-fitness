@@ -31,6 +31,16 @@ export const getPlans = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+export const getAdminPlans = asyncHandler(async (req: AuthRequest, res: Response) => {
+  res.setHeader('Cache-Control', 'private, no-cache');
+  const branchId = req.tenant?.branchId ?? null;
+  const { plans, cached } = await billingService.listAllPlans(branchId);
+  return sendSuccess(res, {
+    data: plans,
+    meta: { total: plans.length, cached, branchId: branchId ?? 'all' },
+  });
+});
+
 export const updatePlan = asyncHandler(async (req: AuthRequest, res: Response) => {
   const plan = await billingService.updatePlan(req.params.id as string, req.body, req.tenant);
   return sendSuccess(res, { data: plan });

@@ -17,6 +17,13 @@ export const fetchPlans = () =>
     "Failed to fetch plans"
   );
 
+export const fetchAdminPlans = () =>
+  apiRequest<ApiResponse<PlanRecord[]>>(
+    "/plans/manage",
+    {},
+    "Failed to fetch all membership plans"
+  );
+
 export const createPlan = (planData: SavePlanPayload) =>
   apiRequest<ApiResponse<PlanRecord>>(
     "/plans",
@@ -40,6 +47,7 @@ export const deletePlan = (id: string) =>
 
 export const planService = {
   list: fetchPlans,
+  listAll: fetchAdminPlans,
   create: createPlan,
   update: updatePlan,
   delete: deletePlan,

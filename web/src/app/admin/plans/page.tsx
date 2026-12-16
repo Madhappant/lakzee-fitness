@@ -1,13 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchPlans, createPlan, updatePlan, deletePlan } from "@/lib/api/plans";
+import { fetchAdminPlans, createPlan, updatePlan, deletePlan } from "@/lib/api/plans";
 import { useBranchScope } from "@/lib/branch-context";
-import { Plus, X, Check, Loader2, DollarSign, Edit2, Trash2, Save } from "lucide-react";
+import { SEMANTIC_STYLES } from "@/lib/semantic-colors";
+import { Plus, X, Check, Loader2, DollarSign, Edit2, Trash2, Save, EyeOff, Power } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+
+type PlanStatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export default function PlansPage() {
   const queryClient = useQueryClient();
@@ -16,28 +19,43 @@ export default function PlansPage() {
   const [modalMode, setModalMode] = useState<"ADD" | "EDIT">("ADD");
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [modalError, setModalError] = useState("");
+  const [statusFilter, setStatusFilter] = useState<PlanStatusFilter>("ALL");
+  const [togglingPlanId, setTogglingPlanId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
     price: "",
     durationDays: "30",
+    isActive: true,
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ["plans", activeBranchId],
-    queryFn: fetchPlans,
+    queryKey: ["adminPlans", activeBranchId],
+    queryFn: fetchAdminPlans,
   });
-  const plans = data?.data || [];
+  const plans = useMemo(() => data?.data || [], [data?.data]);
+  const activeCount = useMemo(() => plans.filter((p: any) => p.isActive).length, [plans]);
+  const inactiveCount = plans.length - activeCount;
+  const filteredPlans = useMemo(() => {
+    if (statusFilter === "ACTIVE") return plans.filter((p: any) => p.isActive);
+    if (statusFilter === "INACTIVE") return plans.filter((p: any) => !p.isActive);
+    return plans;
+  }, [plans, statusFilter]);
+
+  const invalidatePlanQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ["adminPlans"] });
+    queryClient.invalidateQueries({ queryKey: ["plans"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
+  };
 
   const mutation = useMutation({
     mutationFn: createPlan,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["plans"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
+      invalidatePlanQueries();
       toast.success("Plan created successfully!");
       setIsModalOpen(false);
       setModalError("");
-      setFormData({ name: "", description: "", price: "", durationDays: "30" });
+      setFormData({ name: "", description: "", price: "", durationDays: "30", isActive: true });
     },
     onError: (err: any) => {
       const msg = err.message || "Failed to create plan";
@@ -49,12 +67,11 @@ export default function PlansPage() {
   const updateMut = useMutation({
     mutationFn: (data: any) => updatePlan(selectedPlanId!, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["plans"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
+      invalidatePlanQueries();
       toast.success("Plan updated successfully!");
       setIsModalOpen(false);
       setModalError("");
-      setFormData({ name: "", description: "", price: "", durationDays: "30" });
+      setFormData({ name: "", description: "", price: "", durationDays: "30", isActive: true });
     },
     onError: (err: any) => {
       const msg = err.message || "Failed to update plan";
@@ -63,15 +80,36 @@ export default function PlansPage() {
     },
   });
 
+  const toggleStatusMut = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      updatePlan(id, { isActive }),
+    onMutate: ({ id }) => {
+      setTogglingPlanId(id);
+    },
+    onSuccess: (_, variables) => {
+      invalidatePlanQueries();
+      toast.success(
+        variables.isActive
+          ? "Plan marked Active (visible to members)"
+          : "Plan marked Inactive (hidden from members)"
+      );
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to update plan status");
+    },
+    onSettled: () => {
+      setTogglingPlanId(null);
+    },
+  });
+
   const deleteMut = useMutation({
     mutationFn: deletePlan,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["plans"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
-      toast.success("Plan archived successfully!");
+      invalidatePlanQueries();
+      toast.success("Plan set to Inactive and hidden from members.");
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to delete plan");
+      toast.error(err.message || "Failed to deactivate plan");
     },
   });
 
@@ -105,12 +143,13 @@ export default function PlansPage() {
       description: plan.description || "",
       price: plan.price.toString(),
       durationDays: plan.durationDays.toString(),
+      isActive: Boolean(plan.isActive),
     });
     setIsModalOpen(true);
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Are you sure you want to delete this plan?")) {
+    if (window.confirm("Set this plan to Inactive? Inactive plans are hidden from members.")) {
       deleteMut.mutate(id);
     }
   };
@@ -121,13 +160,13 @@ export default function PlansPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-1">Membership Plans</h1>
-          <p className="text-muted-foreground text-sm md:text-base">Configure subscription packages, duration terms, and pricing tiers.</p>
+          <p className="text-muted-foreground text-sm md:text-base">Configure subscription packages, Active/Inactive visibility, and pricing tiers.</p>
         </div>
         <button 
           onClick={() => {
             setModalError("");
             setModalMode("ADD");
-            setFormData({ name: "", description: "", price: "", durationDays: "30" });
+            setFormData({ name: "", description: "", price: "", durationDays: "30", isActive: true });
             setIsModalOpen(true);
           }}
           className="touch-target gap-2 px-6 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold transition-surface gold-glow-sm focus-gold"
@@ -137,19 +176,68 @@ export default function PlansPage() {
         </button>
       </div>
 
+      {/* Status Filter Tabs */}
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter plans by status">
+        {(
+          [
+            { key: "ALL", label: "All Plans", count: plans.length },
+            { key: "ACTIVE", label: "Active", count: activeCount },
+            { key: "INACTIVE", label: "Inactive", count: inactiveCount },
+          ] as const
+        ).map((tab) => {
+          const isSelected = statusFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setStatusFilter(tab.key)}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-surface focus-gold inline-flex items-center gap-2 cursor-pointer ${
+                isSelected
+                  ? "bg-brand-gold/15 border-brand-gold/45 text-brand-gold"
+                  : "bg-card/60 border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span className="px-2 py-0.5 rounded-full text-xs bg-background/70 border border-border/70">
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
         </div>
+      ) : filteredPlans.length === 0 ? (
+        <div className="glass-panel p-10 text-center space-y-2">
+          <p className="text-lg font-semibold text-foreground">
+            {statusFilter === "INACTIVE"
+              ? "No Inactive plans"
+              : statusFilter === "ACTIVE"
+                ? "No Active plans"
+                : "No membership plans yet"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {statusFilter === "INACTIVE"
+              ? "Plans marked Inactive stay hidden from members and appear here when paused."
+              : "Create a membership plan to make it available for subscriptions."}
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {plans.map((plan: any, i: number) => (
+          {filteredPlans.map((plan: any, i: number) => (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
+              transition={{ delay: i * 0.05 }}
               key={plan.id}
-              className="glass-panel p-8 relative overflow-hidden group hover:border-brand-gold/50 transition-colors"
+              className={`glass-panel p-8 relative overflow-hidden group transition-colors ${
+                plan.isActive ? "hover:border-brand-gold/50" : "opacity-85 border-border/80"
+              }`}
             >
               <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-10">
                 <button 
@@ -161,21 +249,23 @@ export default function PlansPage() {
                 >
                   <Edit2 className="w-4 h-4" aria-hidden="true" />
                 </button>
-                <button 
-                  type="button"
-                  onClick={() => handleDelete(plan.id)} 
-                  className="touch-target flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-foreground/40 hover:bg-foreground/10 text-foreground/80 hover:text-foreground rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
-                  title="Delete Plan"
-                  aria-label={`Delete ${plan.name} plan`}
-                >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </button>
+                {plan.isActive && (
+                  <button 
+                    type="button"
+                    onClick={() => handleDelete(plan.id)} 
+                    className="touch-target flex items-center justify-center bg-card/90 border border-border/80 shadow-sm hover:border-foreground/40 hover:bg-foreground/10 text-foreground/80 hover:text-foreground rounded-xl backdrop-blur-md transition-surface cursor-pointer focus-gold" 
+                    title="Deactivate Plan"
+                    aria-label={`Deactivate ${plan.name} plan`}
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
               <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-5 transition-opacity pointer-events-none">
                 <DollarSign className="w-24 h-24 text-brand-gold transform rotate-12" />
               </div>
               
-              <h3 className="text-2xl font-bold mb-2 text-foreground">{plan.name}</h3>
+              <h3 className="text-2xl font-bold mb-2 pr-20 text-foreground">{plan.name}</h3>
               <p className="text-muted-foreground text-sm mb-6 min-h-[40px]">{plan.description}</p>
               
               <div className="flex items-baseline gap-1 mb-8">
@@ -190,12 +280,42 @@ export default function PlansPage() {
                   </div>
                   Full gym access
                 </li>
+                {!plan.isActive && (
+                  <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    Hidden from members &amp; renewals
+                  </li>
+                )}
               </ul>
               
-              <div className="pt-4 border-t border-border">
-                <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${plan.isActive ? 'bg-[#DBA12C]/15 text-[#F2C14E] border border-[#DBA12C]/30' : 'bg-foreground/10 text-foreground/80 border border-foreground/25'}`}>
-                  {plan.isActive ? "Active Plan" : "Archived"}
+              <div className="pt-4 border-t border-border flex items-center justify-between gap-3">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+                    plan.isActive ? SEMANTIC_STYLES.success.badge : SEMANTIC_STYLES.neutral.badge
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      plan.isActive ? SEMANTIC_STYLES.success.dot : SEMANTIC_STYLES.neutral.dot
+                    }`}
+                  />
+                  {plan.isActive ? "Active" : "Inactive"}
                 </span>
+
+                <button
+                  type="button"
+                  disabled={togglingPlanId === plan.id}
+                  onClick={() => toggleStatusMut.mutate({ id: plan.id, isActive: !plan.isActive })}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-card/70 hover:bg-secondary text-foreground inline-flex items-center gap-1.5 transition-surface cursor-pointer focus-gold disabled:opacity-50"
+                  aria-label={`Set ${plan.name} plan ${plan.isActive ? "Inactive" : "Active"}`}
+                >
+                  {togglingPlanId === plan.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Power className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  {plan.isActive ? "Set Inactive" : "Set Active"}
+                </button>
               </div>
             </motion.div>
           ))}
@@ -258,6 +378,43 @@ export default function PlansPage() {
                     <label htmlFor="plan-duration-input" className="text-sm font-medium text-muted-foreground">Duration (Days)</label>
                     <input id="plan-duration-input" required type="number" name="durationDays" value={formData.durationDays} onChange={e => setFormData(p => ({...p, durationDays: e.target.value}))} className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold" />
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block text-sm font-medium text-muted-foreground">Plan Status</span>
+                  <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Plan status">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={formData.isActive}
+                      onClick={() => setFormData(p => ({ ...p, isActive: true }))}
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold border transition-surface focus-gold cursor-pointer ${
+                        formData.isActive
+                          ? SEMANTIC_STYLES.success.badge
+                          : "bg-card/50 border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Active
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!formData.isActive}
+                      onClick={() => setFormData(p => ({ ...p, isActive: false }))}
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold border transition-surface focus-gold cursor-pointer ${
+                        !formData.isActive
+                          ? "bg-foreground/15 border-foreground/30 text-foreground"
+                          : "bg-card/50 border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Inactive
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {formData.isActive
+                      ? "Active plans are visible to members for purchases and renewals."
+                      : "Inactive plans are hidden from members and public checkout."}
+                  </p>
                 </div>
 
                 <div className="pt-4 border-t border-border flex justify-end gap-3">

@@ -550,6 +550,13 @@ export class PaymentService {
       razorpay: this.getRazorpayStatus(),
     });
 
+    const requestedPlanIsActive = payload.planId
+      ? activePlans.some((p: any) => p.id === payload.planId)
+      : false;
+    const latestPlanIsActive = latestSub?.planId
+      ? activePlans.some((p: any) => p.id === latestSub.planId)
+      : false;
+
     return {
       member: {
         id: member.id,
@@ -566,7 +573,11 @@ export class PaymentService {
             isActive,
           }
         : null,
-      selectedPlanId: payload.planId || latestSub?.planId || activePlans[0]?.id || null,
+      selectedPlanId:
+        (requestedPlanIsActive ? payload.planId : null) ||
+        (latestPlanIsActive ? latestSub?.planId : null) ||
+        activePlans[0]?.id ||
+        null,
       paymentConfig,
       plans: activePlans.map((p: any) => ({
         id: p.id,

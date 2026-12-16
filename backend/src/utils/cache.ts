@@ -134,6 +134,7 @@ export const CACHE_KEYS = {
   DASHBOARD_STATS: 'dashboard_stats',
   PAYMENT_STATS: 'payment_stats',
   MEMBERSHIP_PLANS: 'membership_plans',
+  MEMBERSHIP_PLANS_ALL: 'membership_plans_all',
   SUBSCRIPTIONS_LIST: 'subscriptions_list',
   EXPENSES_LIST: 'expenses_list',
   REPORTS_OVERVIEW: 'reports_overview',
@@ -202,6 +203,7 @@ export function invalidateTenantCacheScopes(
         break;
       case 'plans':
         invalidateBaseAndBranch(CACHE_KEYS.MEMBERSHIP_PLANS, branchId);
+        invalidateBaseAndBranch(CACHE_KEYS.MEMBERSHIP_PLANS_ALL, branchId);
         break;
       case 'reports':
         invalidateBaseAndBranch(CACHE_KEYS.REPORTS_OVERVIEW, branchId);

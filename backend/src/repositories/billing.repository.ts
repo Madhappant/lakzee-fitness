@@ -23,6 +23,13 @@ export class BillingRepository {
     });
   }
 
+  listAllPlans(branchId?: string | null) {
+    return this.db.membershipPlan.findMany({
+      where: { ...buildBranchWhere(branchId) },
+      orderBy: [{ isActive: 'desc' }, { price: 'asc' }],
+    });
+  }
+
   listActivePlanNames(branchId?: string | null) {
     return this.db.membershipPlan.findMany({
       where: { isActive: true, ...buildBranchWhere(branchId) },
