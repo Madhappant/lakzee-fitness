@@ -65,24 +65,18 @@ export default function RestTimer({
   };
 
   useEffect(() => {
-    let interval: NodeJS.Timeout | undefined = undefined;
-    if (isOpen && isActive && secondsLeft > 0) {
-      interval = setInterval(() => {
-        setSecondsLeft((prev) => {
-          if (prev <= 1) {
-            if (interval) clearInterval(interval);
-            playBeep();
-            if (onComplete) onComplete();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
+    if (!isOpen || !isActive || secondsLeft <= 0) return;
+    const timeout = setTimeout(() => {
+      if (secondsLeft <= 1) {
+        setSecondsLeft(0);
+        playBeep();
+        if (onComplete) onComplete();
+      } else {
+        setSecondsLeft(secondsLeft - 1);
+      }
+    }, 1000);
 
-    return () => {
-      if (interval) clearInterval(interval);
-    };
+    return () => clearTimeout(timeout);
   }, [isOpen, isActive, secondsLeft, onComplete]);
 
   if (!isOpen) return null;

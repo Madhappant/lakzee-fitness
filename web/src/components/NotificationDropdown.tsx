@@ -8,8 +8,15 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { notificationService } from "@/lib/api/notifications";
 
+function formatNotificationTime(raw: string | Date | null | undefined): string {
+  if (!raw) return "Recently";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return "Recently";
+  return formatDistanceToNow(d, { addSuffix: true });
+}
+
 export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {}) {
-  void role;
+  const isMember = role === "MEMBER";
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -19,8 +26,15 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
         setIsOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsOpen(false);
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const { data: notifications = [], isLoading } = useQuery({
@@ -31,7 +45,7 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
     refetchIntervalInBackground: false,
   });
 
-  const unreadCount = notifications.length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const getIcon = (type: string, title?: string, message?: string) => {
     const text = `${title || ""} ${message || ""}`.toLowerCase();
@@ -39,7 +53,11 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
       case "EXPIRY":
         return (
           <AlertTriangle
-            className={`w-4 h-4 ${text.includes("expired") ? "text-[#EF4444]" : "text-[#FACC15]"}`}
+            className={`w-4 h-4 ${
+              text.includes("expired")
+                ? "text-[color:var(--sem-danger-text)]"
+                : "text-[color:var(--sem-warning-text)]"
+            }`}
             aria-hidden="true"
           />
         );
@@ -48,23 +66,24 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
           <CreditCard
             className={`w-4 h-4 ${
               text.includes("pending") || text.includes("due") || text.includes("failed")
-                ? "text-[#EF4444]"
-                : "text-[#22C55E]"
+                ? "text-[color:var(--sem-danger-text)]"
+                : "text-[color:var(--sem-success-text)]"
             }`}
             aria-hidden="true"
           />
         );
       default:
-        return <Bell className="w-4 h-4 text-[#DBA12C]" aria-hidden="true" />;
+        return <Bell className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />;
     }
   };
 
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold relative"
-        aria-label={`View notifications (${unreadCount} active)`}
+        aria-label={`View notifications (${unreadCount} unread)`}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
@@ -90,8 +109,8 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
             <div className="p-4 border-b border-border flex items-center justify-between bg-secondary/40">
               <h3 className="font-display font-bold text-foreground text-base">Notifications</h3>
               {unreadCount > 0 && (
-                <span className="font-mono-metric text-[11px] bg-[#DBA12C]/15 text-[#F2C14E] border border-[#DBA12C]/30 px-2.5 py-0.5 rounded-full font-bold">
-                  {unreadCount} Active
+                <span className="font-mono-metric text-[11px] bg-[#DBA12C]/15 text-[color:var(--brand-accent-text)] border border-[#DBA12C]/30 px-2.5 py-0.5 rounded-full font-bold">
+                  {unreadCount} Unread
                 </span>
               )}
             </div>
@@ -100,14 +119,16 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
               {isLoading ? (
                 <div className="p-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
                   <div className="w-5 h-5 border-2 border-[#DBA12C] border-t-transparent rounded-full animate-spin" />
-                  <span className="font-mono-metric text-xs">Loading alerts...</span>
+                  <span className="font-mono-metric text-xs">Loading alerts…</span>
                 </div>
               ) : notifications.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
-                  <CheckCircle2 className="w-9 h-9 text-[#DBA12C]/60 mb-1" aria-hidden="true" />
+                  <CheckCircle2 className="w-9 h-9 text-[color:var(--brand-accent-text)]/70 mb-1" aria-hidden="true" />
                   <p className="text-sm text-foreground font-medium">You&apos;re all caught up</p>
                   <p className="text-xs text-muted-foreground">
-                    No pending payments or expiring members.
+                    {isMember
+                      ? "No new studio announcements or renewal alerts."
+                      : "No pending payments or expiring members."}
                   </p>
                 </div>
               ) : (
@@ -130,7 +151,7 @@ export function NotificationDropdown({ role }: { role?: "ADMIN" | "MEMBER" } = {
                           {notif.message}
                         </p>
                         <p className="font-mono-metric text-[11px] text-muted-foreground/80 pt-0.5">
-                          {formatDistanceToNow(new Date(notif.date), { addSuffix: true })}
+                          {formatNotificationTime(notif.date)}
                         </p>
                       </div>
                     </Link>

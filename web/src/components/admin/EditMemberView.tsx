@@ -15,10 +15,10 @@ export function EditMemberView({ memberId }: { memberId: string }) {
   const router = useRouter();
   const id = memberId;
   const queryClient = useQueryClient();
-  const { isAndroid, isIOS } = usePlatform();
+  const { isIOS } = usePlatform();
   const [error, setError] = useState<string | null>(null);
 
-  const { data: memberData, isLoading } = useQuery({
+  const { data: memberData, isLoading, isError, refetch } = useQuery({
     queryKey: ["member", id],
     queryFn: () => fetchMemberById(id),
     enabled: !!id && id !== "_",
@@ -139,6 +139,31 @@ export function EditMemberView({ memberId }: { memberId: string }) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
+      </div>
+    );
+  }
+
+  if (isError || !memberData?.data) {
+    return (
+      <div className="max-w-xl mx-auto p-6 glass-panel rounded-2xl text-center space-y-4">
+        <p className="text-sm font-semibold text-[color:var(--sem-danger-text)]">
+          Failed to load member details. Please retry before editing to avoid overwriting saved fields.
+        </p>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="touch-target px-4 rounded-xl bg-[#DBA12C] text-[#0A0A0C] text-sm font-bold focus-gold"
+          >
+            Retry
+          </button>
+          <Link
+            href="/admin/members"
+            className="touch-target px-4 rounded-xl border border-border bg-secondary text-foreground text-sm font-semibold focus-gold"
+          >
+            Back to Members
+          </Link>
+        </div>
       </div>
     );
   }
@@ -316,7 +341,7 @@ export function EditMemberView({ memberId }: { memberId: string }) {
                   onChange={handleChange}
                   className="w-full bg-card/50 border border-border rounded-xl px-4 py-3 text-foreground focus-gold transition-colors"
                 />
-                {(isAndroid || isIOS) && !formData.dob && (
+                {isIOS && !formData.dob && (
                   <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
                     dd-mm-yyyy
                   </span>

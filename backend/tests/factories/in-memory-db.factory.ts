@@ -1897,14 +1897,23 @@ export class InMemoryPrismaDatabase {
         findUnique: async ({ where }: any) => db.exercises.find((ex) => ex.id === where?.id) ?? null,
         findFirst: async ({ where }: any) => {
           if (!where) return db.exercises[0] ?? null;
-          return (
-            db.exercises.find((ex) => {
-              if (where.name && ex.name !== where.name) return false;
-              if (typeof where.isGlobal === 'boolean' && Boolean(ex.isGlobal) !== where.isGlobal) return false;
-              if (where.branchId !== undefined && ex.branchId !== where.branchId) return false;
-              return true;
-            }) ?? null
-          );
+          const matchEx = (ex: any, clause: any): boolean => {
+            if (!clause) return true;
+            if (Array.isArray(clause.AND) && !clause.AND.every((c: any) => matchEx(ex, c))) return false;
+            if (Array.isArray(clause.OR) && !clause.OR.some((c: any) => matchEx(ex, c))) return false;
+            if (clause.name) {
+              if (typeof clause.name === 'string' && ex.name !== clause.name) return false;
+              if (typeof clause.name === 'object' && clause.name.equals !== undefined) {
+                const a = clause.name.mode === 'insensitive' ? String(ex.name || '').toLowerCase() : ex.name;
+                const b = clause.name.mode === 'insensitive' ? String(clause.name.equals || '').toLowerCase() : clause.name.equals;
+                if (a !== b) return false;
+              }
+            }
+            if (typeof clause.isGlobal === 'boolean' && Boolean(ex.isGlobal) !== clause.isGlobal) return false;
+            if (clause.branchId !== undefined && ex.branchId !== clause.branchId) return false;
+            return true;
+          };
+          return db.exercises.find((ex) => matchEx(ex, where)) ?? null;
         },
         create: async ({ data }: any) => {
           const now = new Date();
@@ -2100,14 +2109,23 @@ export class InMemoryPrismaDatabase {
         findUnique: async ({ where }: any) => db.foods.find((f) => f.id === where?.id) ?? null,
         findFirst: async ({ where }: any) => {
           if (!where) return db.foods[0] ?? null;
-          return (
-            db.foods.find((f) => {
-              if (where.name && f.name !== where.name) return false;
-              if (typeof where.isGlobal === 'boolean' && Boolean(f.isGlobal) !== where.isGlobal) return false;
-              if (where.branchId !== undefined && f.branchId !== where.branchId) return false;
-              return true;
-            }) ?? null
-          );
+          const matchFood = (f: any, clause: any): boolean => {
+            if (!clause) return true;
+            if (Array.isArray(clause.AND) && !clause.AND.every((c: any) => matchFood(f, c))) return false;
+            if (Array.isArray(clause.OR) && !clause.OR.some((c: any) => matchFood(f, c))) return false;
+            if (clause.name) {
+              if (typeof clause.name === 'string' && f.name !== clause.name) return false;
+              if (typeof clause.name === 'object' && clause.name.equals !== undefined) {
+                const a = clause.name.mode === 'insensitive' ? String(f.name || '').toLowerCase() : f.name;
+                const b = clause.name.mode === 'insensitive' ? String(clause.name.equals || '').toLowerCase() : clause.name.equals;
+                if (a !== b) return false;
+              }
+            }
+            if (typeof clause.isGlobal === 'boolean' && Boolean(f.isGlobal) !== clause.isGlobal) return false;
+            if (clause.branchId !== undefined && f.branchId !== clause.branchId) return false;
+            return true;
+          };
+          return db.foods.find((f) => matchFood(f, where)) ?? null;
         },
         create: async ({ data }: any) => {
           const now = new Date();

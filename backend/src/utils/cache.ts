@@ -158,6 +158,8 @@ export type CacheScope =
   | 'reports'
   | 'settings'
   | 'members'
+  | 'subscriptions'
+  | 'expenses'
   | 'branches'
   | 'trainers'
   | 'products'
@@ -176,9 +178,11 @@ function invalidateBaseAndBranch(baseKey: string, branchId?: string | null): voi
 
 function invalidatePrefixAndBranch(baseKey: string, branchId?: string | null): void {
   if (branchId) {
-    memoryCache.deletePrefix(scopedCacheKey(baseKey, branchId));
-    memoryCache.deletePrefix(scopedCacheKey(baseKey, 'all'));
-    memoryCache.deletePrefix(baseKey);
+    memoryCache.deletePrefix(`${scopedCacheKey(baseKey, branchId)}:`);
+    memoryCache.delete(scopedCacheKey(baseKey, branchId));
+    memoryCache.deletePrefix(`${scopedCacheKey(baseKey, 'all')}:`);
+    memoryCache.delete(scopedCacheKey(baseKey, 'all'));
+    memoryCache.delete(baseKey);
     return;
   }
   memoryCache.deletePrefix(baseKey);
@@ -198,8 +202,6 @@ export function invalidateTenantCacheScopes(
         invalidateBaseAndBranch(CACHE_KEYS.DASHBOARD_STATS, branchId);
         invalidateBaseAndBranch(CACHE_KEYS.OPERATIONAL_ANALYTICS, branchId);
         invalidateBaseAndBranch(CACHE_KEYS.PAYMENT_STATS, branchId);
-        invalidatePrefixAndBranch(CACHE_KEYS.SUBSCRIPTIONS_LIST, branchId);
-        invalidatePrefixAndBranch(CACHE_KEYS.EXPENSES_LIST, branchId);
         break;
       case 'plans':
         invalidateBaseAndBranch(CACHE_KEYS.MEMBERSHIP_PLANS, branchId);
@@ -208,6 +210,12 @@ export function invalidateTenantCacheScopes(
       case 'reports':
         invalidateBaseAndBranch(CACHE_KEYS.REPORTS_OVERVIEW, branchId);
         invalidateBaseAndBranch(CACHE_KEYS.PAYMENT_STATS, branchId);
+        break;
+      case 'subscriptions':
+        invalidatePrefixAndBranch(CACHE_KEYS.SUBSCRIPTIONS_LIST, branchId);
+        invalidateBaseAndBranch(CACHE_KEYS.PAYMENT_STATS, branchId);
+        break;
+      case 'expenses':
         invalidatePrefixAndBranch(CACHE_KEYS.EXPENSES_LIST, branchId);
         break;
       case 'settings':

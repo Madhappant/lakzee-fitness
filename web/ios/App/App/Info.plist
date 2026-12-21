@@ -49,8 +49,26 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.lakzeefitness.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.lakzeefitness.app</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -81,6 +99,8 @@
 		<string>phonepe</string>
 		<string>paytmmp</string>
 		<string>whatsapp</string>
+		<string>mailto</string>
+		<string>tel</string>
 	</array>
 </dict>
 </plist>

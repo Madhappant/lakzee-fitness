@@ -420,7 +420,10 @@ export class PaymentRepository {
             branch: true,
           },
         });
-        if (existingByPaymentId && existingByPaymentId.status === 'CAPTURED') {
+        if (
+          existingByPaymentId &&
+          (existingByPaymentId.status === 'CAPTURED' || existingByPaymentId.status === 'COMPLETED')
+        ) {
           return {
             alreadyCaptured: true,
             payment: existingByPaymentId,
@@ -476,10 +479,15 @@ export class PaymentRepository {
   ) {
     const { existing, now } = params;
     const resolvedBranchId = existing.branchId ?? existing.member?.branchId ?? PRIMARY_BRANCH_ID;
-    const latestSub = await tx.subscription.findFirst({
-      where: { memberId: existing.memberId },
-      orderBy: { endDate: 'desc' },
-    });
+    const year = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(now);
+
+    const [latestSub, branch] = await Promise.all([
+      tx.subscription.findFirst({
+        where: { memberId: existing.memberId },
+        orderBy: { endDate: 'desc' },
+      }),
+      tx.branch.findUnique({ where: { id: resolvedBranchId } }),
+    ]);
 
     const { previousExpiryDate, newExpiryDate } = computeExtendedExpiryDates({
       latestSubscription: latestSub,
@@ -488,18 +496,32 @@ export class PaymentRepository {
     });
 
     // Generate sequential branch invoice number (e.g., INV-BR001-2026-0001)
-    const branch = await tx.branch.findUnique({ where: { id: resolvedBranchId } });
     const branchToken = ((branch as any)?.code || 'BR001').replace(/[^A-Z0-9]/gi, '').toUpperCase();
-    const year = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(now);
     const prefix = `INV-${branchToken}-${year}-`;
-    const priorCount = await tx.payment.count({
-      where: {
-        branchId: resolvedBranchId,
-        invoiceNumber: { startsWith: prefix },
-      },
-    });
+    let nextSeq = 1;
+    if (typeof tx.payment.findFirst === 'function') {
+      const latestPayment = await tx.payment.findFirst({
+        where: {
+          branchId: resolvedBranchId,
+          invoiceNumber: { startsWith: prefix },
+        },
+        orderBy: { invoiceNumber: 'desc' },
+        select: { invoiceNumber: true },
+      });
+      const tail = latestPayment?.invoiceNumber?.slice(prefix.length) || '';
+      const numMatch = tail.match(/^(\d+)/);
+      if (numMatch) nextSeq = parseInt(numMatch[1], 10) + 1;
+    } else {
+      const priorCount = await tx.payment.count({
+        where: {
+          branchId: resolvedBranchId,
+          invoiceNumber: { startsWith: prefix },
+        },
+      });
+      nextSeq = priorCount + 1;
+    }
 
-    let invoiceNumber = `${prefix}${String(priorCount + 1).padStart(4, '0')}`;
+    let invoiceNumber = `${prefix}${String(nextSeq).padStart(4, '0')}`;
     const [existingInvoiceSameNumber, existingPaymentSameNumber] = await Promise.all([
       tx.invoice.findUnique({ where: { invoiceNumber } }),
       typeof tx.payment.findUnique === 'function'
@@ -507,7 +529,7 @@ export class PaymentRepository {
         : Promise.resolve(null),
     ]);
     if (existingInvoiceSameNumber || existingPaymentSameNumber) {
-      invoiceNumber = `${prefix}${String(priorCount + 2).padStart(4, '0')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      invoiceNumber = `${prefix}${String(nextSeq + 1).padStart(4, '0')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
     }
 
     const totalInr = roundCurrency((existing.amountInPaise ?? Math.round(existing.amount * 100)) / 100);

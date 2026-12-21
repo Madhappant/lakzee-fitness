@@ -9,6 +9,7 @@ import { approveUpiPayment, downloadPaymentReceipt, fetchOnlinePayments, rejectU
 import { fetchMembers } from "@/lib/api/members";
 import { fetchPlans } from "@/lib/api/plans";
 import { useBranchScope } from "@/lib/branch-context";
+import { readStoredAuthRole } from "@/lib/auth-routing";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 import { Plus, X, Loader2, Calendar as CalendarIcon, CheckCircle2, CalendarRange, Wallet, ListTree, Edit2, Trash2, Save, Search, Download, Smartphone, Check, XCircle, Copy, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,6 +26,8 @@ function PaymentsPageContent() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const { activeBranchId } = useBranchScope();
+  const actorRole = readStoredAuthRole();
+  const canDelete = actorRole === "SUPER_ADMIN" || actorRole === "BRANCH_ADMIN" || actorRole === "ADMIN";
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"ASSIGN" | "EDIT">("ASSIGN");
   const [selectedSubId, setSelectedSubId] = useState<string | null>(null);
@@ -166,6 +169,8 @@ function PaymentsPageContent() {
     queryClient.invalidateQueries({ queryKey: ["onlinePayments"] });
     queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
     queryClient.invalidateQueries({ queryKey: ["reports"] });
+    queryClient.invalidateQueries({ queryKey: ["reports-pnl"] });
+    queryClient.invalidateQueries({ queryKey: ["members"] });
     queryClient.invalidateQueries({ queryKey: ["notifications"] });
   };
 
@@ -596,8 +601,14 @@ function PaymentsPageContent() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  navigator.clipboard?.writeText(refValue);
-                                  toast.success(`Copied ref: ${refValue}`);
+                                  if (!navigator.clipboard?.writeText) {
+                                    toast.error("Clipboard unavailable on this device.");
+                                    return;
+                                  }
+                                  navigator.clipboard
+                                    .writeText(refValue)
+                                    .then(() => toast.success(`Copied ref: ${refValue}`))
+                                    .catch(() => toast.error("Unable to copy reference."));
                                 }}
                                 aria-label={`Copy reference ${refValue}`}
                                 className="touch-target text-muted-foreground hover:text-[#F2C14E] rounded-lg"
@@ -757,7 +768,7 @@ function PaymentsPageContent() {
                   <motion.tr 
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
+                    transition={{ delay: Math.min(i, 8) * 0.02 }}
                     key={sub.id} 
                     className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/20 p-4 xl:table-row xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 hover:bg-muted/50 transition-colors"
                   >
@@ -834,15 +845,17 @@ function PaymentsPageContent() {
                         >
                           <Edit2 className="w-4 h-4" aria-hidden="true" />
                         </button>
-                        <button 
-                          type="button"
-                          onClick={() => handleDelete(sub.id)}
-                          className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold"
-                          title="Delete Subscription"
-                          aria-label={`Delete subscription for ${sub.member?.user?.firstName || "member"}`}
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {canDelete && (
+                          <button 
+                            type="button"
+                            onClick={() => handleDelete(sub.id)}
+                            className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold"
+                            title="Delete Subscription"
+                            aria-label={`Delete subscription for ${sub.member?.user?.firstName || "member"}`}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </motion.tr>
@@ -867,6 +880,9 @@ function PaymentsPageContent() {
             />
             
             <motion.div 
+              role="dialog"
+              aria-modal="true"
+              aria-label={modalMode === "ASSIGN" ? "Assign Subscription" : "Edit Subscription"}
               initial={{ opacity: 0, scale: 0.95, y: 20 }} 
               animate={{ opacity: 1, scale: 1, y: 0 }} 
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -905,7 +921,7 @@ function PaymentsPageContent() {
                       className="w-full bg-card/50 border border-border rounded-xl pl-4 pr-10 py-3 text-foreground focus-gold appearance-none disabled:opacity-50"
                     >
                       <option value="" disabled>-- Select a member --</option>
-                      {members.map((m: any) => (
+                      {members.filter((m: any) => Boolean(m.memberProfile?.id)).map((m: any) => (
                         <option key={m.memberProfile.id} value={m.memberProfile.id}>
                           {m.memberProfile.memberId} - {m.firstName} {m.lastName}
                         </option>

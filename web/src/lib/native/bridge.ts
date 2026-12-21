@@ -199,14 +199,18 @@ export async function saveOrShareBlob(blob: Blob, filename: string): Promise<{ s
         url: written.uri,
         dialogTitle: `Save or share ${safeName}`,
       });
-    } catch {
-      // User dismissed share sheet; fallback write to Documents
-      await Filesystem.writeFile({
-        path: safeName,
-        data: base64Data,
-        directory: Directory.Documents,
-        recursive: true,
-      });
+    } catch (shareErr) {
+      const msg = shareErr instanceof Error ? shareErr.message : String(shareErr ?? "");
+      const isCancelled = /cancel|dismiss|abort/i.test(msg);
+      if (!isCancelled) {
+        const docsWritten = await Filesystem.writeFile({
+          path: safeName,
+          data: base64Data,
+          directory: Directory.Documents,
+          recursive: true,
+        });
+        return { savedPath: docsWritten.uri };
+      }
     }
     return { savedPath: written.uri };
   }

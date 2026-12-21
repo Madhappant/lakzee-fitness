@@ -296,7 +296,7 @@ export class PaymentService {
     const branchId = result.payment.branchId ?? PRIMARY_BRANCH_ID;
     if (result.alreadyCaptured) return;
 
-    invalidateTenantCacheScopes(branchId, 'dashboard', 'reports', 'members', 'plans');
+    invalidateTenantCacheScopes(branchId, 'dashboard', 'reports', 'members', 'subscriptions');
 
     const ref = result.payment.razorpayPaymentId || result.payment.utrNumber || result.payment.transactionId || '';
     auditService.record({
@@ -511,6 +511,17 @@ export class PaymentService {
 
     const branchId = member.branchId ?? member.user?.branchId ?? PRIMARY_BRANCH_ID;
     assertBranchOwnership(branchId, params.tenant);
+
+    if (params.planId) {
+      const plan = await this.repo.findPlanById(params.planId);
+      if (!plan || !plan.isActive) {
+        throw new NotFoundError('Active membership plan not found');
+      }
+      const planBranchId = plan.branchId ?? PRIMARY_BRANCH_ID;
+      if (planBranchId !== branchId && planBranchId !== PRIMARY_BRANCH_ID) {
+        throw new ForbiddenError('Selected plan does not belong to the member branch');
+      }
+    }
 
     const ttlSeconds = params.ttlHours ? params.ttlHours * 3600 : 72 * 3600;
     const token = createRenewalLinkToken({

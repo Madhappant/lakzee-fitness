@@ -23,8 +23,10 @@ import { validateRequest } from '../middlewares/validate.middleware';
 import {
   createPaymentOrderBodySchema,
   createRenewalLinkBodySchema,
+  createUpiIntentBodySchema,
   paymentListQuerySchema,
   publicRenewalOrderBodySchema,
+  publicRenewalUpiIntentBodySchema,
   rejectUpiPaymentBodySchema,
   submitUpiPaymentBodySchema,
   verifyPaymentBodySchema,
@@ -49,7 +51,7 @@ router.post(
 );
 router.post(
   '/renewal/:token/upi/intent',
-  validateRequest({ body: publicRenewalOrderBodySchema }),
+  validateRequest({ body: publicRenewalUpiIntentBodySchema }),
   createPublicRenewalUpiIntent
 );
 router.post(
@@ -78,7 +80,7 @@ router.get(
 router.post(
   '/upi/intent',
   requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF', 'MEMBER']),
-  validateRequest({ body: createPaymentOrderBodySchema }),
+  validateRequest({ body: createUpiIntentBodySchema }),
   createUpiIntent
 );
 

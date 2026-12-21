@@ -1,5 +1,5 @@
 import { prisma } from '../config/prisma';
-import { PRIMARY_BRANCH_ID } from '../utils/tenant';
+import { buildBranchWhere, PRIMARY_BRANCH_ID } from '../utils/tenant';
 
 export interface BodyProgressRecord {
   id: string;
@@ -51,7 +51,7 @@ export class ProgressRepository {
     const resolvedBranchId = branchId ?? PRIMARY_BRANCH_ID;
     return this.db.bodyProgress.findMany({
       where: {
-        branchId: resolvedBranchId,
+        ...buildBranchWhere(resolvedBranchId),
         memberId: memberProfileId,
       },
       orderBy: [{ recordedAt: 'asc' }, { createdAt: 'asc' }],

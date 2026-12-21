@@ -22,11 +22,14 @@ import {
 } from "@/lib/api/expenses";
 import { formatInrFromPaise, getCurrentMonthKey } from "@/lib/api/trainers";
 import { useBranchScope } from "@/lib/branch-context";
+import { readStoredAuthRole } from "@/lib/auth-routing";
 import { SEMANTIC_STYLES } from "@/lib/semantic-colors";
 
 export default function ExpensesPage() {
   const queryClient = useQueryClient();
   const { activeBranchId } = useBranchScope();
+  const actorRole = readStoredAuthRole();
+  const canDelete = actorRole === "SUPER_ADMIN" || actorRole === "BRANCH_ADMIN" || actorRole === "ADMIN";
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(null);
 
@@ -300,16 +303,18 @@ export default function ExpensesPage() {
                         >
                           <Edit2 className="w-4 h-4" aria-hidden="true" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(exp.id)}
-                          disabled={deleteMut.isPending}
-                          className="touch-target text-muted-foreground hover:text-[color:var(--sem-danger-text)] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
-                          title="Delete"
-                          aria-label={`Delete expense ${exp.title}`}
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(exp.id)}
+                            disabled={deleteMut.isPending}
+                            className="touch-target text-muted-foreground hover:text-[color:var(--sem-danger-text)] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
+                            title="Delete"
+                            aria-label={`Delete expense ${exp.title}`}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -387,16 +392,18 @@ export default function ExpensesPage() {
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(exp.id)}
-                              disabled={deleteMut.isPending}
-                              className="touch-target text-muted-foreground hover:text-[color:var(--sem-danger-text)] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
-                              title="Delete"
-                              aria-label={`Delete expense ${exp.title}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(exp.id)}
+                                disabled={deleteMut.isPending}
+                                className="touch-target text-muted-foreground hover:text-[color:var(--sem-danger-text)] hover:bg-[#EF4444]/10 rounded-lg transition-colors focus-gold disabled:opacity-50"
+                                title="Delete"
+                                aria-label={`Delete expense ${exp.title}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </motion.tr>

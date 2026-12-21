@@ -30,7 +30,7 @@ const ROLE_IMPLIED_PERMISSIONS: Record<string, Set<string>> = {
   BRANCH_ADMIN: new Set(['BRANCH_ADMIN', 'ADMIN', 'RECEPTIONIST', 'TRAINER', 'STAFF']),
   ADMIN: new Set(['ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TRAINER', 'STAFF']),
   RECEPTIONIST: new Set(['RECEPTIONIST', 'STAFF']),
-  TRAINER: new Set(['TRAINER', 'STAFF']),
+  TRAINER: new Set(['TRAINER']),
   STAFF: new Set(['STAFF']),
   MEMBER: new Set(['MEMBER']),
 };
@@ -91,7 +91,7 @@ export const requireAuth = async (req: AuthRequest, res: Response, next: NextFun
     const decoded = verifyAccessToken(token);
     const cacheKey = `${CACHE_KEYS.AUTH_USER_PREFIX}${decoded.id}`;
 
-    let authUser = memoryCache.get<CachedAuthUser>(cacheKey);
+    let authUser = await memoryCache.getDistributed<CachedAuthUser>(cacheKey, AUTH_CACHE_TTL_SECONDS);
     if (!authUser) {
       const user = await prisma.user.findUnique({
         where: { id: decoded.id },

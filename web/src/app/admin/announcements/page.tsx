@@ -183,9 +183,16 @@ export default function AnnouncementsPage() {
                   </div>
                   <p className="text-sm sm:text-base text-foreground whitespace-pre-wrap flex-1 leading-relaxed">{announcement.message}</p>
                   <div className="mt-4 sm:mt-6 text-xs text-muted-foreground font-medium flex flex-wrap gap-2 sm:gap-4 border-t border-border/50 pt-3">
-                    <span className="whitespace-nowrap">Posted {formatDistanceToNow(new Date(announcement.createdAt), { addSuffix: true })}</span>
+                    <span className="whitespace-nowrap">
+                      Posted{" "}
+                      {announcement.createdAt && !Number.isNaN(new Date(announcement.createdAt).getTime())
+                        ? formatDistanceToNow(new Date(announcement.createdAt), { addSuffix: true })
+                        : "recently"}
+                    </span>
                     <span className="hidden sm:inline">•</span>
-                    <span className="whitespace-nowrap">By {announcement.author.firstName} {announcement.author.lastName}</span>
+                    <span className="whitespace-nowrap">
+                      By {[announcement.author?.firstName, announcement.author?.lastName].filter(Boolean).join(" ").trim() || "Staff"}
+                    </span>
                   </div>
                 </div>
               ))}

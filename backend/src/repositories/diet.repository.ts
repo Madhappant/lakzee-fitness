@@ -76,9 +76,19 @@ export class DietRepository {
   }
 
   async findDuplicateFood(name: string, branchId?: string | null) {
-    const normalized = name.trim().toLowerCase();
+    const trimmed = name.trim();
+    const scopeWhere = branchId ? { OR: [{ isGlobal: true }, { branchId }] } : { isGlobal: true };
+    if (typeof this.db.foodItem.findFirst === 'function') {
+      return this.db.foodItem.findFirst({
+        where: {
+          AND: [scopeWhere, { name: { equals: trimmed, mode: 'insensitive' } }],
+        },
+        select: { id: true, name: true },
+      });
+    }
+    const normalized = trimmed.toLowerCase();
     const candidates = await this.db.foodItem.findMany({
-      where: branchId ? { OR: [{ isGlobal: true }, { branchId }] } : { isGlobal: true },
+      where: scopeWhere,
       select: { id: true, name: true },
     });
     return candidates.find((c) => c.name.trim().toLowerCase() === normalized) ?? null;

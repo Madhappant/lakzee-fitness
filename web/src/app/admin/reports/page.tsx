@@ -184,18 +184,22 @@ export default function ReportsPage() {
             />
           )}
 
-          <ThisMonthPaymentsModal
-            isOpen={isThisMonthModalOpen}
-            onClose={() => setIsThisMonthModalOpen(false)}
-            payments={stats.thisMonthPayments || []}
-            totalRevenue={stats.revenueThisMonth || 0}
-          />
+          {isThisMonthModalOpen && (
+            <ThisMonthPaymentsModal
+              isOpen={isThisMonthModalOpen}
+              onClose={() => setIsThisMonthModalOpen(false)}
+              payments={stats.thisMonthPayments || []}
+              totalRevenue={stats.revenueThisMonth || 0}
+            />
+          )}
 
-          <ActiveMembersModal
-            isOpen={isActiveMembersModalOpen}
-            onClose={() => setIsActiveMembersModalOpen(false)}
-            members={stats.activeMembersList || []}
-          />
+          {isActiveMembersModalOpen && (
+            <ActiveMembersModal
+              isOpen={isActiveMembersModalOpen}
+              onClose={() => setIsActiveMembersModalOpen(false)}
+              members={stats.activeMembersList || []}
+            />
+          )}
         </>
       )}
     </div>

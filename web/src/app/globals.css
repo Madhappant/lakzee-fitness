@@ -134,7 +134,6 @@
   html {
     background-color: var(--background);
     overflow-x: clip;
-    scrollbar-gutter: stable;
     font-family: var(--font-body), sans-serif;
     width: 100%;
     max-width: 100%;
@@ -227,7 +226,11 @@
   .dark .apple-glass,
   .dark .glass,
   .dark .glass-card,
-  .dark .glass-panel {
+  .dark .glass-panel,
+  html.light .dark .apple-glass,
+  html.light .dark .glass,
+  html.light .dark .glass-card,
+  html.light .dark .glass-panel {
     background: rgba(18, 18, 22, 0.56);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
@@ -241,6 +244,7 @@
     border-radius: 1rem;
   }
   .dark .apple-glass-elevated,
+  html.light .dark .apple-glass-elevated,
   html.light [data-always-dark="true"] .apple-glass-elevated {
     background: linear-gradient(
       145deg,
@@ -285,7 +289,6 @@
     }
   }
   @media (prefers-reduced-transparency: reduce) {
-    .apple-glass,
     .apple-glass,
     .apple-glass-elevated,
     .glass,

@@ -47,12 +47,13 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
 
   const plateCalcResult = calculatePlates(targetWeight, barWeight);
 
-  // Calculate 1RM using Epley & Brzycki average
+  // Calculate 1RM using Epley & Brzycki average (clamped below Brzycki asymptote at 37 reps)
   const calculate1RM = (weight: number, reps: number) => {
-    if (reps <= 0 || weight <= 0) return 0;
-    if (reps === 1) return weight;
-    const epley = weight * (1 + reps / 30);
-    const brzycki = weight / (1.0278 - 0.0278 * reps);
+    if (!Number.isFinite(weight) || !Number.isFinite(reps) || reps <= 0 || weight <= 0) return 0;
+    if (reps === 1) return Math.round(weight);
+    const safeReps = Math.min(36, Math.max(1, reps));
+    const epley = weight * (1 + safeReps / 30);
+    const brzycki = weight / (1.0278 - 0.0278 * safeReps);
     return Math.round((epley + brzycki) / 2);
   };
 
@@ -69,7 +70,12 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0A0A0C]/75 backdrop-blur-md flex items-center justify-center p-4 safe-modal animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Gym Performance Tools"
+      className="fixed inset-0 z-50 bg-[#0A0A0C]/75 backdrop-blur-md flex items-center justify-center p-4 safe-modal animate-in fade-in duration-200"
+    >
       <div className="apple-glass-elevated w-[calc(100%-1.5rem)] sm:w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-border/70 flex items-center justify-between bg-muted/20">
@@ -107,7 +113,7 @@ export default function GymToolsModal({ isOpen, onClose }: GymToolsModalProps) {
             onClick={() => setActiveTab("1RM")}
             className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-surface flex items-center justify-center gap-2 ${
               activeTab === "1RM"
-                ? "bg-brand-gold text-white shadow-sm"
+                ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >

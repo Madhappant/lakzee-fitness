@@ -148,10 +148,12 @@ export class MemberService {
     const existingProfiles = await this.repo.findAllMemberIds(branchId);
     if (existingProfiles.length === 0) return '001';
 
+    const usedIds = new Set<string>();
     let highestId = '';
     for (const row of existingProfiles) {
       const candidate = row.memberId?.trim();
       if (!candidate) continue;
+      usedIds.add(candidate.toLowerCase());
       if (!highestId || compareMemberIds(candidate, highestId) > 0) {
         highestId = candidate;
       }
@@ -165,8 +167,10 @@ export class MemberService {
     const baseNumber = digitsPart ? parseInt(digitsPart, 10) : 0;
     const padWidth = Math.max(3, digitsPart.length);
 
+    // Skip known roster IDs in O(1), then verify the chosen candidate once against the DB for race safety
     for (let step = 1; step <= maxAttempts; step++) {
       const candidate = `${prefix}${String(baseNumber + step).padStart(padWidth, '0')}`;
+      if (usedIds.has(candidate.toLowerCase())) continue;
       const collision = await this.repo.findProfileByMemberId(candidate, branchId);
       if (!collision) {
         return candidate;
@@ -184,10 +188,7 @@ export class MemberService {
       throw new BadRequestError('Email already exists', 'EMAIL_EXISTS');
     }
 
-    const [hashedPassword, memberId] = await Promise.all([
-      bcrypt.hash(input.password, securityEnv.bcryptCostFactor),
-      this.generateSequentialMemberId(25, resolvedBranchId),
-    ]);
+    const hashedPassword = await bcrypt.hash(input.password, securityEnv.bcryptCostFactor);
 
     let normalizedWhatsapp: string | undefined;
     if (input.whatsappNumber !== undefined && input.whatsappNumber !== null && String(input.whatsappNumber).trim() !== '') {
@@ -197,27 +198,41 @@ export class MemberService {
       normalizedWhatsapp = normalizeE164Phone(input.whatsappNumber) ?? undefined;
     }
 
-    const newMember = await this.repo.createMemberWithProfile({
-      email: normalizedEmail,
-      password: hashedPassword,
-      firstName: input.firstName,
-      lastName: input.lastName,
-      phone: input.phone,
-      branchId: resolvedBranchId,
-      memberId,
-      whatsappNumber: normalizedWhatsapp,
-      notificationsEnabled: input.notificationsEnabled ?? true,
-      gender: input.gender,
-      dob: input.dob ?? undefined,
-      heightCm: input.heightCm,
-      bloodGroup: input.bloodGroup,
-      address: input.address,
-      emergencyContact: input.emergencyContact,
-      photoUrl: input.photoUrl,
-    });
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const memberId = await this.generateSequentialMemberId(25, resolvedBranchId);
+      try {
+        const newMember = await this.repo.createMemberWithProfile({
+          email: normalizedEmail,
+          password: hashedPassword,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          phone: input.phone,
+          branchId: resolvedBranchId,
+          memberId,
+          whatsappNumber: normalizedWhatsapp,
+          notificationsEnabled: input.notificationsEnabled ?? true,
+          gender: input.gender,
+          dob: input.dob ?? undefined,
+          heightCm: input.heightCm,
+          bloodGroup: input.bloodGroup,
+          address: input.address,
+          emergencyContact: input.emergencyContact,
+          photoUrl: input.photoUrl,
+        });
 
-    invalidateTenantCacheScopes(resolvedBranchId, 'dashboard', 'reports', 'members');
-    return newMember;
+        invalidateTenantCacheScopes(resolvedBranchId, 'dashboard', 'reports', 'members');
+        return newMember;
+      } catch (err: any) {
+        const target = Array.isArray(err?.meta?.target) ? err.meta.target.join(',') : String(err?.meta?.target ?? '');
+        if (err?.code === 'P2002' && target.includes('memberId') && attempt < 2) {
+          lastError = err;
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastError;
   }
 
   async listMembers(sortOrderRaw?: unknown, options: ListMembersOptions = {}) {
@@ -313,7 +328,7 @@ export class MemberService {
     }
 
     const member = await this.repo.findMemberDetailById(id);
-    if (!member) {
+    if (!member || (member.role && member.role !== 'MEMBER')) {
       throw new NotFoundError('Member not found');
     }
 
@@ -323,7 +338,7 @@ export class MemberService {
 
   async updateMember(id: string, input: UpdateMemberInput, tenant?: TenantScope) {
     const existingUser = await this.repo.findMemberSummaryById(id);
-    if (!existingUser) {
+    if (!existingUser || (existingUser.role && existingUser.role !== 'MEMBER')) {
       throw new NotFoundError('Member not found');
     }
 
@@ -345,9 +360,11 @@ export class MemberService {
       throw new BadRequestError('Member No. already exists in this branch. Please choose a unique Member No.');
     }
 
+    const branchChanged = effectiveBranchId !== memberBranchId;
     const profileUpdateFields: Record<string, unknown> = {
       ...profileData,
       ...(memberId ? { memberId: memberId.trim() } : {}),
+      ...(branchChanged ? { branchId: effectiveBranchId } : {}),
     };
     if (whatsappNumber !== undefined) {
       if (whatsappNumber === null || whatsappNumber === '') {
@@ -372,6 +389,7 @@ export class MemberService {
       firstName,
       lastName,
       phone,
+      ...(branchChanged ? { branchId: effectiveBranchId } : {}),
     };
 
     if (existingUser.memberProfile) {
@@ -390,13 +408,16 @@ export class MemberService {
     if (password) updateData.password = await bcrypt.hash(password, securityEnv.bcryptCostFactor);
 
     const updatedMember = await this.repo.updateMemberUser(id, updateData);
-    invalidateTenantCacheScopes(effectiveBranchId, 'dashboard', 'reports', 'members', `auth:${id}`);
+    invalidateTenantCacheScopes(effectiveBranchId, 'dashboard', 'reports', 'members', 'attendance', 'trainers', `auth:${id}`);
+    if (branchChanged) {
+      invalidateTenantCacheScopes(memberBranchId, 'dashboard', 'reports', 'members', 'attendance', 'trainers');
+    }
     return updatedMember;
   }
 
   async deleteMember(userId: string, tenant?: TenantScope) {
     const existing = await this.repo.findMemberSummaryById(userId);
-    if (!existing) {
+    if (!existing || (existing.role && existing.role !== 'MEMBER')) {
       throw new NotFoundError('Member not found');
     }
 
@@ -404,7 +425,7 @@ export class MemberService {
     assertBranchOwnership(memberBranchId, tenant);
 
     await this.repo.deleteMemberCascade(existing.id, existing.memberProfile?.id);
-    invalidateTenantCacheScopes(memberBranchId, 'dashboard', 'reports', 'members', `auth:${existing.id}`);
+    invalidateTenantCacheScopes(memberBranchId, 'dashboard', 'reports', 'members', 'attendance', 'trainers', `auth:${existing.id}`);
     return { ...existing, branchId: memberBranchId };
   }
 }

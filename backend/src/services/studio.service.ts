@@ -14,8 +14,14 @@ import {
 } from '../utils/tenant';
 import { memberService } from './member.service';
 import { createSubscriptionWithRepository } from './subscription-ledger.service';
+import { roleHasPermission } from '../middlewares/auth.middleware';
 
 const SETTINGS_CACHE_TTL_SECONDS = 300;
+const ALLOWED_AI_MODELS = new Set([
+  'google/gemma-4-31b-it:free',
+  'google/gemini-2.0-flash-exp:free',
+  'meta-llama/llama-3.3-70b-instruct:free',
+]);
 
 const aiAdminTools = [
   {
@@ -228,6 +234,9 @@ export class StudioService {
     }
 
     const updated = await this.authStaffRepo.updateUserRole(targetUserId, 'MEMBER');
+    if (typeof (this.authStaffRepo as any).revokeAllUserRefreshSessions === 'function') {
+      await (this.authStaffRepo as any).revokeAllUserRefreshSessions(targetUserId);
+    }
     invalidateTenantCacheScopes(target.branchId, `auth:${targetUserId}`, 'dashboard');
     return updated;
   }
@@ -254,7 +263,7 @@ export class StudioService {
     return !!process.env.OPENROUTER_API_KEY;
   }
 
-  private async executeAiAdminTools(toolCalls: any[], tenant?: TenantScope) {
+  private async executeAiAdminTools(toolCalls: any[], tenant?: TenantScope, actorRole?: string) {
     const results: any[] = [];
     const branchId = tenant?.branchId ?? PRIMARY_BRANCH_ID;
 
@@ -311,6 +320,15 @@ export class StudioService {
             content: `Success: Details for ${args.email} updated successfully.`,
           });
         } else if (call.function.name === 'delete_member') {
+          if (!actorRole || !roleHasPermission(actorRole, ['SUPER_ADMIN', 'ADMIN'])) {
+            results.push({
+              tool_call_id: call.id,
+              role: 'tool',
+              name: 'delete_member',
+              content: 'Error: Insufficient permissions to delete members.',
+            });
+            continue;
+          }
           const user = await this.memberRepo.findUserByEmail(String(args.email).trim().toLowerCase());
           if (!user) {
             results.push({ tool_call_id: call.id, role: 'tool', name: 'delete_member', content: 'Error: Member not found.' });
@@ -380,13 +398,17 @@ export class StudioService {
     return results;
   }
 
-  async chatWithAi(input: { messages: any[]; model?: string }, tenant?: TenantScope) {
+  async chatWithAi(input: { messages: any[]; model?: string }, tenant?: TenantScope, actorRole?: string) {
     const openRouterApiKey = process.env.OPENROUTER_API_KEY;
     if (!openRouterApiKey) {
       throw new AppError('AI service is not configured. Please configure OPENROUTER_API_KEY.', 503, 'AI_CONFIG_MISSING');
     }
 
-    const targetModel = input.model || 'google/gemma-4-31b-it:free';
+    const requestedModel = input.model?.trim();
+    const targetModel =
+      requestedModel && ALLOWED_AI_MODELS.has(requestedModel)
+        ? requestedModel
+        : 'google/gemma-4-31b-it:free';
     const systemPrompt = {
       role: 'system',
       content:
@@ -452,7 +474,7 @@ export class StudioService {
     }
 
     if (message.tool_calls && message.tool_calls.length > 0) {
-      const toolResults = await this.executeAiAdminTools(message.tool_calls, tenant);
+      const toolResults = await this.executeAiAdminTools(message.tool_calls, tenant, actorRole);
       const nextMessages = [...formattedMessages, message, ...toolResults];
 
       try {

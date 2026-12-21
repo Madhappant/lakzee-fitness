@@ -188,8 +188,8 @@
         <item name="colorPrimary">@color/lakzeeGold</item>
         <item name="colorAccent">@color/lakzeeGold</item>
         <item name="android:colorAccent">@color/lakzeeGold</item>
-        <item name="colorControlActivated">@color/lakzeeGoldDark</item>
-        <item name="android:colorControlActivated">@color/lakzeeGoldDark</item>
+        <item name="colorControlActivated">@color/lakzeeGold</item>
+        <item name="android:colorControlActivated">@color/lakzeeGold</item>
         <item name="colorControlNormal">@color/lakzeeMutedDark</item>
         <item name="android:colorControlNormal">@color/lakzeeMutedDark</item>
         <item name="colorBackgroundFloating">@color/lakzeeObsidianDialog</item>

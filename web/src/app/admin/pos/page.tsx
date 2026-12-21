@@ -83,7 +83,7 @@ export default function StorePosPage() {
   });
 
   const membersQuery = useQuery({
-    queryKey: ["members", activeBranchId, "pos-selector"],
+    queryKey: ["members", activeBranchId],
     queryFn: () => fetchMembers({ sort: "asc" }),
   });
 
@@ -147,7 +147,8 @@ export default function StorePosPage() {
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     const subtotalInPaise = items.reduce((s, row) => s + row.lineTotalInPaise, 0);
-    const discountInPaise = Math.max(0, Math.round(Number(discountRupees || 0) * 100));
+    const rawDiscountInPaise = Math.max(0, Math.round(Number(discountRupees || 0) * 100));
+    const discountInPaise = Math.min(subtotalInPaise, rawDiscountInPaise);
     const totalInPaise = Math.max(0, subtotalInPaise - discountInPaise);
 
     return { items, subtotalInPaise, discountInPaise, totalInPaise };

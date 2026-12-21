@@ -207,6 +207,7 @@ export class MemberRepository {
       select: {
         id: true,
         email: true,
+        role: true,
         branchId: true,
         memberProfile: { select: { id: true, branchId: true } },
       },

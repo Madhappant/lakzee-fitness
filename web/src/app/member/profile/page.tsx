@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchMyProfile, uploadMyPhoto } from "@/lib/api/portal";
+import { toast } from "sonner";
 
 type PhoneStep = "IDLE" | "REQUEST_OTP" | "VERIFY_OTP" | "SUCCESS";
 
@@ -29,7 +30,7 @@ export default function MemberProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["myProfile"] });
     },
     onError: (err: Error) => {
-      alert(err.message || "Failed to upload photo");
+      toast.error(err.message || "Failed to upload photo");
     }
   });
 
@@ -92,8 +93,12 @@ export default function MemberProfilePage() {
       const updatedUser = data.data.user;
       const localStr = localStorage.getItem("lakzee_user");
       if (localStr) {
-        const fullLocalUser = { ...JSON.parse(localStr), phone: updatedUser.phone };
-        localStorage.setItem("lakzee_user", JSON.stringify(fullLocalUser));
+        try {
+          const fullLocalUser = { ...JSON.parse(localStr), phone: updatedUser.phone };
+          localStorage.setItem("lakzee_user", JSON.stringify(fullLocalUser));
+        } catch {
+          // Ignore malformed localStorage payload
+        }
       }
       queryClient.invalidateQueries({ queryKey: ["myProfile"] });
       
@@ -250,11 +255,10 @@ export default function MemberProfilePage() {
           <div className="glass-panel p-8 border-l-4 border-brand-gold/50">
             <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-brand-gold" />
-              Your Unique User ID
+              Your Lakzee Member ID
             </h3>
             <p className="text-muted-foreground mb-6 text-sm">
-              This UUID uniquely identifies your account across the Lakzee Fitness platform. 
-              If you need technical support or account adjustments, administrators will use this exact ID to look up your account.
+              Share this Member ID at the front desk for check-in, renewals, or support requests.
             </p>
             
             <div className="flex items-center gap-3">
@@ -264,11 +268,21 @@ export default function MemberProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(profile.memberId);
-                  setCopiedId(true);
-                  setTimeout(() => setCopiedId(false), 2000);
+                  if (!navigator.clipboard?.writeText) {
+                    toast.error("Clipboard unavailable on this device.");
+                    return;
+                  }
+                  navigator.clipboard
+                    .writeText(profile.memberId)
+                    .then(() => {
+                      setCopiedId(true);
+                      window.setTimeout(() => setCopiedId(false), 2000);
+                    })
+                    .catch(() => {
+                      toast.error("Unable to copy Member ID.");
+                    });
                 }}
-                aria-label="Copy User ID to clipboard"
+                aria-label="Copy Member ID to clipboard"
                 className="flex items-center gap-2 px-5 sm:px-6 py-4 rounded-xl text-[#0A0A0C] bg-[#DBA12C] hover:bg-[#F2C14E] font-bold active:scale-[0.98] transition-surface shrink-0 gold-glow-sm focus-gold touch-target"
               >
                 {copiedId ? (

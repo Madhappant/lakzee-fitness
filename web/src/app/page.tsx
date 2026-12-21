@@ -17,6 +17,7 @@ export default function Home() {
       <NativeHomeRedirect />
       <PublicNavbar />
 
+      <main className="flex-1">
       {/* Asymmetric Architectural Hero */}
       <section className="py-16 lg:py-28 px-4 sm:px-6 lg:px-8 border-b border-border">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
@@ -372,6 +373,8 @@ export default function Home() {
         </div>
       </section>
 
+      </main>
+
       <PublicFooter />
 
       {/* SEO Structured Data */}
@@ -384,13 +387,11 @@ export default function Home() {
             "name": "Lakzee Fitness Studio",
             "image": "https://lakzeefitness.com/logo.jpg",
             "url": "https://lakzeefitness.com",
-            "telephone": "+919876543210",
+            "telephone": "+918072360246",
             "priceRange": "₹999 - ₹12999",
             "description": "Strength and conditioning gym and health club in Tamil Nadu",
             "address": {
               "@type": "PostalAddress",
-              "streetAddress": "Main Gym Avenue",
-              "addressLocality": "City",
               "addressRegion": "Tamil Nadu",
               "addressCountry": "IN"
             }

@@ -320,6 +320,10 @@ export const createPaymentOrderBodySchema = z.object({
   planId: z.string().trim().min(1, 'Plan ID is required'),
 });
 
+export const createUpiIntentBodySchema = createPaymentOrderBodySchema.extend({
+  accountSlot: z.enum(['PRIMARY', 'SECONDARY']).optional(),
+});
+
 export const verifyPaymentBodySchema = z.object({
   razorpay_order_id: z.string().trim().min(1, 'razorpay_order_id is required'),
   razorpay_payment_id: z.string().trim().min(1, 'razorpay_payment_id is required'),
@@ -363,6 +367,10 @@ export const publicRenewalOrderBodySchema = z.object({
   planId: z.string().trim().min(1, 'Plan ID is required'),
 });
 
+export const publicRenewalUpiIntentBodySchema = publicRenewalOrderBodySchema.extend({
+  accountSlot: z.enum(['PRIMARY', 'SECONDARY']).optional(),
+});
+
 export const sendManualReminderBodySchema = z.object({
   memberId: z.string().trim().min(1, 'Member ID is required'),
   channels: z.array(z.enum(['WHATSAPP', 'EMAIL'])).min(1).max(2).optional(),
@@ -388,13 +396,26 @@ export const contactInquiryBodySchema = z.object({
   message: z.string().trim().max(1000).optional().or(z.literal('')),
 });
 
+const safeAiMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1, 'Message content cannot be empty').max(4000, 'Message too long'),
+});
+
 export const aiChatBodySchema = z.object({
-  messages: z.array(z.any()).min(1, 'Invalid messages array').max(50, 'Invalid messages array'),
-  model: z.string().trim().optional(),
+  messages: z.array(safeAiMessageSchema).min(1, 'Invalid messages array').max(50, 'Invalid messages array'),
+  model: z.string().trim().max(120).optional(),
 });
 
 export const aiVoiceBodySchema = z.object({
-  messages: z.array(z.any()).min(1, 'Invalid messages array').max(50, 'Invalid messages array'),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().trim().min(1, 'Message content cannot be empty').max(1000, 'Message too long'),
+      })
+    )
+    .min(1, 'Invalid messages array')
+    .max(12, 'Invalid messages array'),
 });
 
 // --- Client Observability & Web Vitals Telemetry ---

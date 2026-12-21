@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -64,6 +66,12 @@ public class MainActivity extends BridgeActivity {
                     isLight ? R.style.LakzeeThemeOverlayLight : R.style.LakzeeThemeOverlayDark,
                     true
                 );
+                WindowInsetsControllerCompat insetsController =
+                    WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                if (insetsController != null) {
+                    insetsController.setAppearanceLightStatusBars(isLight);
+                    insetsController.setAppearanceLightNavigationBars(isLight);
+                }
             });
         }
     }
@@ -145,6 +153,25 @@ public class MainActivity extends BridgeActivity {
                 if (startIfResolvable(new Intent(Intent.ACTION_SENDTO, uri))) {
                     return true;
                 }
+            }
+
+            if ("intent".equals(scheme)) {
+                Intent parsedIntent = Intent.parseUri(rawUrl, Intent.URI_INTENT_SCHEME);
+                parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE);
+                parsedIntent.setComponent(null);
+                parsedIntent.setSelector(null);
+                if (startIfResolvable(parsedIntent)) {
+                    return true;
+                }
+                String fallbackUrl = parsedIntent.getStringExtra("browser_fallback_url");
+                if (fallbackUrl != null && !fallbackUrl.trim().isEmpty()) {
+                    Uri fallbackUri = Uri.parse(fallbackUrl.trim());
+                    String fbScheme = fallbackUri.getScheme() != null ? fallbackUri.getScheme().toLowerCase() : "";
+                    if ("https".equals(fbScheme) || "http".equals(fbScheme)) {
+                        return startIfResolvable(new Intent(Intent.ACTION_VIEW, fallbackUri));
+                    }
+                }
+                return false;
             }
 
             return startIfResolvable(new Intent(Intent.ACTION_VIEW, uri));

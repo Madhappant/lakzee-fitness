@@ -77,6 +77,7 @@ app.use(
       'X-Client-Type',
       'X-Refresh-Token',
     ],
+    exposedHeaders: ['Content-Disposition'],
   })
 );
 
@@ -100,7 +101,7 @@ app.use(
     },
   })
 );
-app.use(compression({ level: 6, threshold: 256 }));
+app.use(compression({ level: 4, threshold: 1024 }));
 app.use(apmMiddleware);
 if (securityEnv.isProduction) {
   app.use((req, res, next) => {
@@ -274,6 +275,15 @@ const aiLimiter = rateLimit({
   message: rateLimitMessage('Too many AI requests. Please try again in a few minutes.'),
 });
 
+const aiVoiceLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: new HybridRateLimitStore('rl:ai-voice:'),
+  message: rateLimitMessage('Too many voice assistant requests. Please try again shortly.'),
+});
+
 const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
@@ -301,6 +311,7 @@ app.use('/api/auth/request-phone-otp', authLimiter);
 app.use('/api/auth/reset-password', otpVerifyLimiter);
 app.use('/api/auth/verify-phone', otpVerifyLimiter);
 app.use('/api/auth/refresh', refreshLimiter);
+app.use('/api/ai/voice', aiVoiceLimiter);
 app.use('/api/ai', aiLimiter);
 app.use('/api/contact', contactLimiter);
 

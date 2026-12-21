@@ -249,7 +249,7 @@ export function MemberDietPanel({ memberId, memberName }: MemberDietPanelProps) 
                       {tile.target}
                     </span>
                   </div>
-                  <p className="font-mono-metric text-sm sm:text-base font-extrabold text-[#F5F5F7]">
+                  <p className="font-mono-metric text-sm sm:text-base font-extrabold text-foreground">
                     {tile.planned}
                   </p>
                   <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
@@ -347,13 +347,15 @@ export function MemberDietPanel({ memberId, memberName }: MemberDietPanelProps) 
         </>
       )}
 
-      <DietPlanBuilderModal
-        isOpen={isBuilderOpen}
-        onClose={() => setIsBuilderOpen(false)}
-        memberId={memberId}
-        memberName={memberName}
-        existingPlan={plan}
-      />
+      {isBuilderOpen && (
+        <DietPlanBuilderModal
+          isOpen={isBuilderOpen}
+          onClose={() => setIsBuilderOpen(false)}
+          memberId={memberId}
+          memberName={memberName}
+          existingPlan={plan}
+        />
+      )}
     </div>
   );
 }

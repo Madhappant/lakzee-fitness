@@ -15,7 +15,7 @@ export const checkAiStatus = asyncHandler(async (_req: Request, res: Response) =
 });
 
 export const chatWithAi = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const result = await studioService.chatWithAi(req.body, req.tenant);
+  const result = await studioService.chatWithAi(req.body, req.tenant, req.user?.role);
   return res.json({
     success: true,
     status: 'success',

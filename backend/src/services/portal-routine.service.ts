@@ -1,8 +1,121 @@
 import { MemberRepository, memberRepository } from '../repositories/member.repository';
-import { CACHE_KEYS, memoryCache } from '../utils/cache';
+import { dietRepository } from '../repositories/diet.repository';
+import { exerciseRepository } from '../repositories/exercise.repository';
+import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors';
-import { assertBranchOwnership, type TenantScope } from '../utils/tenant';
+import { assertBranchOwnership, PRIMARY_BRANCH_ID, type TenantScope } from '../utils/tenant';
 import { normalizeSubscriptionBalanceRead } from './subscription-ledger.service';
+
+const MEAL_SLOT_KEY_MAP: Record<string, string> = {
+  breakfast: 'breakfast',
+  'early morning': 'breakfast',
+  'pre-workout': 'preWorkout',
+  'pre workout': 'preWorkout',
+  preworkout: 'preWorkout',
+  lunch: 'lunch',
+  'mid-day': 'lunch',
+  'post-workout': 'postWorkout',
+  'post workout': 'postWorkout',
+  postworkout: 'postWorkout',
+  snack: 'snacks',
+  snacks: 'snacks',
+  'evening snack': 'snacks',
+  dinner: 'dinner',
+};
+
+function convertStructuredDietToPortalShape(diet: any) {
+  const mealsBucket: Record<string, string[]> = {};
+  const rawMeals = Array.isArray(diet?.meals) ? diet.meals : [];
+  for (const slot of rawMeals) {
+    const slotLabel = String(slot?.slotName || '').trim();
+    const mappedKey = MEAL_SLOT_KEY_MAP[slotLabel.toLowerCase()] || 'snacks';
+    const items = Array.isArray(slot?.items) ? slot.items : [];
+    const lines = items.map((item: any) => {
+      const qty = item?.servings ? `${item.servings}× ` : '';
+      const unit = item?.servingSize ? ` (${item.servingSize})` : '';
+      const cals = Number.isFinite(item?.calories) ? ` — ${Math.round(item.calories)} kcal` : '';
+      return `${qty}${item?.foodName || 'Food'}${unit}${cals}`;
+    });
+    if (slot?.notes) lines.push(String(slot.notes));
+    const header = slot?.time ? `${slotLabel} (${slot.time}):` : `${slotLabel}:`;
+    if (lines.length > 0) {
+      if (!mealsBucket[mappedKey]) mealsBucket[mappedKey] = [];
+      mealsBucket[mappedKey].push(`${mappedKey === 'snacks' && slotLabel ? `${header} ` : ''}${lines.join(', ')}`);
+    }
+  }
+  const serializedMeals: Record<string, string> = {};
+  for (const [k, parts] of Object.entries(mealsBucket)) {
+    serializedMeals[k] = parts.join('\n');
+  }
+  const targetNote = `Goal: ${diet.goal || 'Fitness'} | ${diet.dietPreference || 'All'} | Target: ${diet.targetCalories || 0} kcal (P ${diet.targetProteinG || 0}g / C ${diet.targetCarbsG || 0}g / F ${diet.targetFatsG || 0}g) | Water: ${diet.waterTargetLiters || 3.5}L`;
+  const notes = [targetNote, diet.supplementsNote ? `Supplements: ${diet.supplementsNote}` : '']
+    .filter(Boolean)
+    .join('\n');
+  return {
+    id: diet.id,
+    memberId: diet.memberId,
+    title: diet.planTitle || 'Personalized Diet Plan',
+    notes,
+    mealsData: JSON.stringify(serializedMeals),
+    isActive: true,
+    createdAt: diet.createdAt,
+    updatedAt: diet.updatedAt,
+    source: 'structured',
+    structured: diet,
+  };
+}
+
+function normalizeWorkoutDayKey(rawDay: string): string {
+  const lower = rawDay.trim().toLowerCase();
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const match = days.find((d) => lower.startsWith(d) || lower.includes(d) || lower.startsWith(d.slice(0, 3)));
+  return match || 'monday';
+}
+
+async function convertStructuredWorkoutToPortalShape(workout: any) {
+  const rawDays = Array.isArray(workout?.assignedDays) ? workout.assignedDays : [];
+  const allIds = Array.from(
+    new Set(
+      rawDays.flatMap((day: any) =>
+        (Array.isArray(day?.exercises) ? day.exercises : [])
+          .map((e: any) => String(e?.exerciseId || '').trim())
+          .filter(Boolean)
+      )
+    )
+  ) as string[];
+  const exerciseRows = allIds.length > 0 ? await exerciseRepository.findExercisesByIds(allIds) : [];
+  const exMap = new Map(exerciseRows.map((row: any) => [row.id, row.name]));
+
+  const daysBucket: Record<string, string[]> = {};
+  for (const day of rawDays) {
+    const key = normalizeWorkoutDayKey(String(day?.dayName || 'monday'));
+    const exList = Array.isArray(day?.exercises) ? day.exercises : [];
+    for (const ex of exList) {
+      const name = exMap.get(ex.exerciseId) || ex.name || 'Exercise';
+      const sets = ex.sets ?? 3;
+      const reps = ex.reps ?? '10-12';
+      const note = ex.notes ? ` (${ex.notes})` : '';
+      if (!daysBucket[key]) daysBucket[key] = [];
+      daysBucket[key].push(`${name} - ${sets}x${reps}${note}`);
+    }
+  }
+  const serializedDays: Record<string, string> = {};
+  for (const [k, lines] of Object.entries(daysBucket)) {
+    serializedDays[k] = lines.join('\n');
+  }
+  return {
+    id: workout.id,
+    memberId: workout.memberId,
+    title: workout.planTitle || 'Personalized Workout Routine',
+    notes: null,
+    exercisesData: JSON.stringify(serializedDays),
+    isActive: true,
+    createdAt: workout.createdAt,
+    updatedAt: workout.updatedAt,
+    source: 'structured',
+    structured: workout,
+  };
+}
 
 export class PortalRoutineService {
   constructor(private readonly repo: MemberRepository = memberRepository) {}
@@ -29,6 +142,13 @@ export class PortalRoutineService {
 
     const memberProfile = await this.repo.findPortalProfile(userId, startOfToday);
     if (!memberProfile) throw new NotFoundError('Member profile not found');
+    if (this.repo === memberRepository) {
+      memoryCache.set(
+        `${CACHE_KEYS.PORTAL_PROFILE_PREFIX}${userId}`,
+        { id: memberProfile.id, branchId: memberProfile.branchId ?? null },
+        300
+      );
+    }
     return memberProfile;
   }
 
@@ -53,23 +173,51 @@ export class PortalRoutineService {
     if (!profile) throw new NotFoundError('Member not found');
 
     const photoUrl =
-      (process.env.CLOUDINARY_URL || process.env.CLOUDINARY_CLOUD_NAME) && file.path
+      (process.env.CLOUDINARY_URL || process.env.CLOUDINARY_CLOUD_NAME) &&
+      file.path &&
+      file.path.startsWith('http')
         ? file.path
         : `/uploads/${file.filename}`;
 
-    return this.repo.updateMemberPhoto(userId, photoUrl);
+    const updated = await this.repo.updateMemberPhoto(userId, photoUrl);
+    invalidateTenantCacheScopes(
+      profile.branchId ?? PRIMARY_BRANCH_ID,
+      'members',
+      'dashboard',
+      'attendance',
+      `auth:${userId}`
+    );
+    return updated;
   }
 
   async getMyDietPlan(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
     const profile = await this.getProfileContext(userId);
-    return this.repo.findActiveDietPlan(profile.id);
+    const [legacyPlan, structuredPlan] = await Promise.all([
+      this.repo.findActiveDietPlan(profile.id),
+      this.repo === memberRepository
+        ? dietRepository.findMemberDietByMemberId(profile.id).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    if (structuredPlan && (!legacyPlan || new Date(structuredPlan.updatedAt) >= new Date(legacyPlan.updatedAt))) {
+      return convertStructuredDietToPortalShape(structuredPlan);
+    }
+    return legacyPlan;
   }
 
   async getMyWorkoutRoutine(userId?: string) {
     if (!userId) throw new UnauthorizedError('Unauthorized');
     const profile = await this.getProfileContext(userId);
-    return this.repo.findActiveWorkoutRoutine(profile.id);
+    const [legacyRoutine, structuredWorkout] = await Promise.all([
+      this.repo.findActiveWorkoutRoutine(profile.id),
+      this.repo === memberRepository
+        ? exerciseRepository.findMemberWorkoutByMemberId(profile.id).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    if (structuredWorkout && (!legacyRoutine || new Date(structuredWorkout.updatedAt) >= new Date(legacyRoutine.updatedAt))) {
+      return convertStructuredWorkoutToPortalShape(structuredWorkout);
+    }
+    return legacyRoutine;
   }
 
   async assignDietPlan(

@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BillingRepository, billingRepository } from '../repositories/billing.repository';
 import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
-import { BadRequestError, NotFoundError } from '../utils/errors';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { getStudioDayBounds } from './attendance.service';
 import {
   assertBranchOwnership,
   buildBranchWhere,
@@ -179,9 +180,10 @@ export class BillingService {
       }
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const { startOfDay: today } = getStudioDayBounds(new Date());
+    const firstDayOfMonth = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 0, 0, 0, 0) - 5.5 * 3600_000
+    );
 
     const [monthSubs, totalRecords, pendingSubs] = await this.repo.findPaymentStatsInputs(
       firstDayOfMonth,
@@ -242,6 +244,15 @@ export class BillingService {
     if (!effectivePlan) {
       throw new NotFoundError('Plan not found');
     }
+    if (input.planId) {
+      if ((effectivePlan as { isActive?: boolean }).isActive === false) {
+        throw new BadRequestError('Cannot switch subscription to an inactive membership plan');
+      }
+      const planBranchId = (effectivePlan as { branchId?: string | null }).branchId ?? PRIMARY_BRANCH_ID;
+      if (planBranchId !== subBranchId && planBranchId !== PRIMARY_BRANCH_ID) {
+        throw new ForbiddenError('Selected plan does not belong to the member branch');
+      }
+    }
 
     const effectivePaymentStatus = input.paymentStatus ?? (currentSub.paymentStatus as 'PAID' | 'PENDING');
     const effectiveMethod = input.paymentMethod ?? currentSub.paymentMethod;
@@ -249,6 +260,9 @@ export class BillingService {
       effectivePaymentStatus === 'PAID'
         ? 0
         : roundCurrency(input.balanceAmount !== undefined ? input.balanceAmount : currentSub.balanceAmount);
+    if (effectivePaymentStatus === 'PENDING' && effectiveBalance > effectivePlan.price) {
+      throw new BadRequestError('Balance amount cannot exceed the plan price');
+    }
 
     const dataToUpdate: Record<string, any> = {
       ...(input.status !== undefined && { status: input.status }),
@@ -292,7 +306,10 @@ export class BillingService {
         status: breakdown.invoiceStatus,
       };
       const existingPayments = currentSub.invoice.payments ?? [];
-      const totalPaidSoFar = existingPayments.reduce((acc, p) => acc + p.amount, 0);
+      const settledPayments = existingPayments.filter(
+        (p: { status?: string | null }) => !p.status || p.status === 'CAPTURED' || p.status === 'COMPLETED'
+      );
+      const totalPaidSoFar = settledPayments.reduce((acc, p) => acc + p.amount, 0);
       if (breakdown.paidAmount > totalPaidSoFar) {
         const baseInvoiceNumber = currentSub.invoice.invoiceNumber;
         const usedNumbers = new Set(
@@ -332,7 +349,7 @@ export class BillingService {
       incrementalPayment,
     });
 
-    invalidateTenantCacheScopes(subBranchId, 'dashboard', 'reports', 'members');
+    invalidateTenantCacheScopes(subBranchId, 'dashboard', 'reports', 'members', 'subscriptions');
     return updated;
   }
 
@@ -349,7 +366,7 @@ export class BillingService {
     assertBranchOwnership(subBranchId, tenant);
 
     await this.repo.deleteSubscriptionCascade(id, sub.invoice?.id);
-    invalidateTenantCacheScopes(subBranchId, 'dashboard', 'reports', 'members');
+    invalidateTenantCacheScopes(subBranchId, 'dashboard', 'reports', 'members', 'subscriptions');
   }
 
   // --- Studio Expenses ---
@@ -423,7 +440,7 @@ export class BillingService {
       recordedBy: input.recordedBy,
       notes: input.notes,
     });
-    invalidateTenantCacheScopes(branchId, 'reports', 'dashboard');
+    invalidateTenantCacheScopes(branchId, 'reports', 'dashboard', 'expenses');
     return this.enrichExpenseRecord(created);
   }
 
@@ -445,9 +462,9 @@ export class BillingService {
         gte: new Date(Date.UTC(y, m - 1, 1, 0, 0, 0, 0)),
         lt: new Date(Date.UTC(y, m, 1, 0, 0, 0, 0)),
       };
-    } else if (monthParam && yearParam) {
+    } else if (monthParam) {
       const m = Number(monthParam);
-      const y = Number(yearParam);
+      const y = yearParam ? Number(yearParam) : new Date().getUTCFullYear();
       if (isNaN(m) || isNaN(y) || m < 1 || m > 12 || y < 2000 || y > 2100) {
         throw new BadRequestError('Invalid month or year parameter');
       }
@@ -515,14 +532,15 @@ export class BillingService {
         amount: resolvedAmounts.amount,
         amountInPaise: resolvedAmounts.amountInPaise,
       }),
-      ...(effectiveDateRaw !== undefined && {
-        date: effectiveDateRaw ? new Date(effectiveDateRaw) : new Date(),
-      }),
+      ...(effectiveDateRaw !== undefined &&
+        effectiveDateRaw.trim() !== '' && {
+          date: new Date(effectiveDateRaw),
+        }),
       ...(input.paymentMethod !== undefined && { paymentMethod: input.paymentMethod }),
       ...(input.isRecurring !== undefined && { isRecurring: Boolean(input.isRecurring) }),
       ...(input.notes !== undefined && { notes: input.notes }),
     });
-    invalidateTenantCacheScopes((existing as { branchId?: string | null }).branchId, 'reports', 'dashboard');
+    invalidateTenantCacheScopes((existing as { branchId?: string | null }).branchId, 'reports', 'dashboard', 'expenses');
     return this.enrichExpenseRecord(updated);
   }
 
@@ -532,7 +550,7 @@ export class BillingService {
     assertBranchOwnership((existing as { branchId?: string | null }).branchId, tenant);
 
     const deleted = await this.repo.deleteExpense(id);
-    invalidateTenantCacheScopes((existing as { branchId?: string | null }).branchId, 'reports', 'dashboard');
+    invalidateTenantCacheScopes((existing as { branchId?: string | null }).branchId, 'reports', 'dashboard', 'expenses');
     return deleted;
   }
 }

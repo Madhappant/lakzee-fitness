@@ -119,15 +119,16 @@ export async function testApiConnection(rawUrl: string): Promise<{
     };
   }
 
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
-    const signal =
-      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-        ? AbortSignal.timeout(45_000)
-        : undefined;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : undefined;
+    if (controller) {
+      timeoutId = setTimeout(() => controller.abort(), 45_000);
+    }
     const res = await fetch(`${normalized}/health`, {
       method: "GET",
       credentials: "omit",
-      signal,
+      signal: controller?.signal,
     });
     if (!res.ok) {
       return {
@@ -145,12 +146,17 @@ export async function testApiConnection(rawUrl: string): Promise<{
           ? "Connected to studio API & database."
           : "Connected to studio API.",
     };
-  } catch {
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
     return {
       ok: false,
       normalizedUrl: normalized,
-      message: `Cannot reach ${normalized}/health. Check internet connection or server URL.`,
+      message: isAbort
+        ? `Connection to ${normalized}/health timed out. Please retry.`
+        : `Cannot reach ${normalized}/health. Check internet connection or server URL.`,
     };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 

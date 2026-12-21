@@ -7,7 +7,7 @@ import { aiChatBodySchema, aiVoiceBodySchema } from '../validators/domain.schema
 const router = express.Router();
 
 router.get('/status', checkAiStatus);
-router.post('/chat', requireAuth, requireRole(['SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'STAFF']), validateRequest({ body: aiChatBodySchema }), chatWithAi);
+router.post('/chat', requireAuth, requireRole(['SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST']), validateRequest({ body: aiChatBodySchema }), chatWithAi);
 router.post('/voice', validateRequest({ body: aiVoiceBodySchema }), voiceAssistant);
 
 export default router;

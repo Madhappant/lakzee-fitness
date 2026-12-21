@@ -279,7 +279,7 @@ export class HybridRedisAdapter implements DistributedRedisClient {
     let safety = 0;
 
     do {
-      const scanRes = await this.runPipeline([['SCAN', cursor, 'MATCH', `${prefix}*`, 'COUNT', 100]]);
+      const scanRes = await this.runPipeline([['SCAN', cursor, 'MATCH', `${prefix}*`, 'COUNT', 250]]);
       if (!scanRes || !Array.isArray(scanRes[0])) return;
       const [nextCursor, matchedKeys] = scanRes[0] as [string, string[]];
       if (Array.isArray(matchedKeys) && matchedKeys.length > 0) {
@@ -287,7 +287,7 @@ export class HybridRedisAdapter implements DistributedRedisClient {
       }
       cursor = String(nextCursor ?? '0');
       safety += 1;
-    } while (cursor !== '0' && safety < 25);
+    } while (cursor !== '0' && safety < 200);
   }
 
   async incrWithTtl(key: string, windowMs: number): Promise<{ count: number; ttlMs: number } | null> {

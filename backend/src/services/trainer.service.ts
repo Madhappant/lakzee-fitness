@@ -5,6 +5,7 @@ import {
 } from '../repositories/trainer.repository';
 import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
 import { AppError, BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { roleHasPermission } from '../middlewares/auth.middleware';
 import {
   assertBranchOwnership,
   PRIMARY_BRANCH_ID,
@@ -238,59 +239,74 @@ export class TrainerService {
     const { month, monthStart, monthEnd } = normalizeMonthKey();
     const canUseCache = this.repo === trainerRepository;
     const cacheKey = `${scopedCacheKey(CACHE_KEYS.TRAINERS_LIST, scopeBranch)}:${month}`;
-    if (canUseCache) {
-      const cached = await memoryCache.getDistributed<any>(cacheKey, 45);
-      if (cached) {
-        return cached;
+    const isPayrollAdmin =
+      !requester?.role || roleHasPermission(requester.role, ['SUPER_ADMIN', 'BRANCH_ADMIN']);
+    const result = canUseCache ? await memoryCache.getDistributed<any>(cacheKey, 45) : null;
+    let payloadResult = result;
+    if (!payloadResult) {
+      const { trainers, activeAssignments, monthSessions } =
+        await this.repo.listTrainersWithSummary(scopeBranch, monthStart, monthEnd);
+
+      const assignmentsByTrainer = new Map<string, typeof activeAssignments>();
+      const activePtMemberIds = new Set<string>();
+      const nowMs = Date.now();
+
+      for (const assign of activeAssignments) {
+        const { effectiveStatus } = computeAssignmentRemainingAndStatus(assign, nowMs);
+        if (effectiveStatus !== 'ACTIVE') continue;
+        activePtMemberIds.add(assign.memberId);
+        const list = assignmentsByTrainer.get(assign.trainerId) ?? [];
+        list.push(assign);
+        assignmentsByTrainer.set(assign.trainerId, list);
+      }
+
+      const sessionsByTrainer = new Map<string, number>();
+      for (const s of monthSessions) {
+        sessionsByTrainer.set(s.trainerId, (sessionsByTrainer.get(s.trainerId) ?? 0) + 1);
+      }
+
+      const items = trainers.map((t: TrainerEntity) => {
+        const activeList = assignmentsByTrainer.get(t.id) ?? [];
+        const distinctMembers = new Set(activeList.map((a) => a.memberId));
+        return {
+          ...t,
+          activeClientsCount: distinctMembers.size,
+          activeAssignmentsCount: activeList.length,
+          sessionsThisMonth: sessionsByTrainer.get(t.id) ?? 0,
+        };
+      });
+
+      payloadResult = {
+        trainers: items,
+        summary: {
+          month,
+          totalTrainers: trainers.length,
+          activeTrainers: trainers.filter((t) => t.status === 'ACTIVE').length,
+          activePtMembers: activePtMemberIds.size,
+          sessionsCompletedThisMonth: monthSessions.length,
+        },
+      };
+      if (canUseCache) {
+        memoryCache.set(cacheKey, payloadResult, 45);
       }
     }
 
-    const { trainers, activeAssignments, monthSessions } =
-      await this.repo.listTrainersWithSummary(scopeBranch, monthStart, monthEnd);
-
-    const assignmentsByTrainer = new Map<string, typeof activeAssignments>();
-    const activePtMemberIds = new Set<string>();
-    const nowMs = Date.now();
-
-    for (const assign of activeAssignments) {
-      const { effectiveStatus } = computeAssignmentRemainingAndStatus(assign, nowMs);
-      if (effectiveStatus !== 'ACTIVE') continue;
-      activePtMemberIds.add(assign.memberId);
-      const list = assignmentsByTrainer.get(assign.trainerId) ?? [];
-      list.push(assign);
-      assignmentsByTrainer.set(assign.trainerId, list);
+    if (isPayrollAdmin) {
+      return payloadResult;
     }
-
-    const sessionsByTrainer = new Map<string, number>();
-    for (const s of monthSessions) {
-      sessionsByTrainer.set(s.trainerId, (sessionsByTrainer.get(s.trainerId) ?? 0) + 1);
-    }
-
-    const items = trainers.map((t: TrainerEntity) => {
-      const activeList = assignmentsByTrainer.get(t.id) ?? [];
-      const distinctMembers = new Set(activeList.map((a) => a.memberId));
-      return {
-        ...t,
-        activeClientsCount: distinctMembers.size,
-        activeAssignmentsCount: activeList.length,
-        sessionsThisMonth: sessionsByTrainer.get(t.id) ?? 0,
-      };
-    });
-
-    const result = {
-      trainers: items,
-      summary: {
-        month,
-        totalTrainers: trainers.length,
-        activeTrainers: trainers.filter((t) => t.status === 'ACTIVE').length,
-        activePtMembers: activePtMemberIds.size,
-        sessionsCompletedThisMonth: monthSessions.length,
-      },
+    return {
+      ...payloadResult,
+      trainers: payloadResult.trainers.map((t: any) =>
+        requester?.role === 'TRAINER' && t.userId && t.userId === requester.id
+          ? t
+          : {
+              ...t,
+              baseSalaryInPaise: 0,
+              commissionRate: 0,
+              sessionRateInPaise: 0,
+            }
+      ),
     };
-    if (canUseCache) {
-      memoryCache.set(cacheKey, result, 45);
-    }
-    return result;
   }
 
   async createTrainer(
@@ -304,6 +320,12 @@ export class TrainerService {
       requestedBranchId: tenant?.branchId,
       fallbackBranchId: PRIMARY_BRANCH_ID,
     });
+    if (input.userId?.trim() && typeof (this.repo as any).findTrainerByUserId === 'function') {
+      const linked = await (this.repo as any).findTrainerByUserId(input.userId.trim());
+      if (linked) {
+        throw new AppError('This user account is already linked to another trainer', 409, 'DUPLICATE_TRAINER_USER');
+      }
+    }
 
     if (input.userId) {
       const user = await this.repo.findUserById(input.userId);
@@ -375,6 +397,16 @@ export class TrainerService {
       payload.sessionRateInPaise = Math.trunc(input.sessionRateInPaise);
     }
     if (input.status !== undefined) payload.status = input.status;
+    if (input.userId !== undefined) {
+      const trimmedUserId = input.userId?.trim() || null;
+      if (trimmedUserId && typeof (this.repo as any).findTrainerByUserId === 'function') {
+        const linked = await (this.repo as any).findTrainerByUserId(trimmedUserId);
+        if (linked && linked.id !== existing.id) {
+          throw new AppError('This user account is already linked to another trainer', 409, 'DUPLICATE_TRAINER_USER');
+        }
+      }
+      payload.userId = trimmedUserId;
+    }
     if (input.joinedAt !== undefined) payload.joinedAt = new Date(input.joinedAt);
 
     const updated = await this.repo.updateTrainer(existing.id, payload);
@@ -432,6 +464,21 @@ export class TrainerService {
     const expiryDate = new Date(input.expiryDate);
     if (expiryDate.getTime() < startDate.getTime() - 86_400_000) {
       throw new BadRequestError('Expiry date must be on or after the package start date');
+    }
+
+    if (input.paymentId) {
+      if (typeof (this.repo as any).findPaymentById === 'function') {
+        const payment = await (this.repo as any).findPaymentById(input.paymentId);
+        if (!payment) {
+          throw new NotFoundError('Referenced payment record not found');
+        }
+        if (payment.branchId && payment.branchId !== trainerBranch) {
+          throw new ForbiddenError('Referenced payment belongs to another branch');
+        }
+        if (payment.memberId && payment.memberId !== memberProfile.id) {
+          throw new ForbiddenError('Referenced payment belongs to another member');
+        }
+      }
     }
 
     const created = await this.repo.createPtAssignmentTx({
@@ -625,7 +672,14 @@ export class TrainerService {
       payoutByTrainer.set(p.trainerId, p);
     }
 
-    const entries = trainers.map((trainer: TrainerEntity) => {
+    const isPayrollAdmin =
+      !requester?.role || roleHasPermission(requester.role, ['SUPER_ADMIN', 'BRANCH_ADMIN']);
+    const visibleTrainers = isPayrollAdmin
+      ? trainers
+      : requester?.role === 'TRAINER'
+        ? trainers.filter((t: TrainerEntity) => t.userId && t.userId === requester.id)
+        : [];
+    const entries = visibleTrainers.map((trainer: TrainerEntity) => {
       const assignAgg = assignmentsByTrainer.get(trainer.id) ?? { revenue: 0, count: 0 };
       const sessionsCompleted = sessionsByTrainer.get(trainer.id) ?? 0;
       const existingPayout = payoutByTrainer.get(trainer.id) ?? null;

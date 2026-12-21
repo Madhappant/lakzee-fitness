@@ -11,6 +11,7 @@ import { sendManualReminder } from "@/lib/api/notifications";
 import { buildPaymentWhatsAppShareUrl, createMemberRenewalLink } from "@/lib/api/payments";
 import { sortMembers, type MemberSortOrder } from "@/lib/members-sort";
 import { useBranchScope } from "@/lib/branch-context";
+import { readStoredAuthRole } from "@/lib/auth-routing";
 import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
 import { openExternalUrl } from "@/lib/native/bridge";
 import { getMemberEditHref, getMemberPlanHref, usePlatform } from "@/utils/platform";
@@ -46,6 +47,8 @@ function MembersContent() {
   const shouldReduceMotion = useReducedMotion();
   const { activeBranchId } = useBranchScope();
   const { isNative } = usePlatform();
+  const actorRole = readStoredAuthRole();
+  const canDelete = actorRole === "SUPER_ADMIN" || actorRole === "BRANCH_ADMIN" || actorRole === "ADMIN";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
@@ -59,7 +62,7 @@ function MembersContent() {
   const { data: memberWorkoutRes, isLoading: loadingMemberWorkout } = useQuery({
     queryKey: ["memberWorkout", selectedMember?.id],
     queryFn: () => fetchMemberWorkout(selectedMember.id),
-    enabled: Boolean(selectedMember?.id),
+    enabled: Boolean(selectedMember?.id) && drawerTab === "WORKOUT",
   });
   const memberWorkout = memberWorkoutRes?.data ?? null;
 
@@ -253,6 +256,7 @@ function MembersContent() {
   const isEligibleForRenewalReminder = (member: any): boolean => {
     const latestSub = member.memberProfile?.subscriptions?.[0];
     if (!latestSub?.endDate) return false;
+    if (latestSub.status === "CANCELLED" || latestSub.status === "FROZEN") return false;
     if (latestSub.status === "EXPIRED") return true;
     const msLeft = new Date(latestSub.endDate).getTime() - renderNowMs;
     const daysLeft = Math.ceil(msLeft / 86_400_000);
@@ -290,7 +294,7 @@ function MembersContent() {
       );
       if (hasActive) active += 1;
       const latestSub = member.memberProfile?.subscriptions?.[0];
-      if (latestSub?.endDate) {
+      if (latestSub?.endDate && latestSub.status !== "CANCELLED" && latestSub.status !== "FROZEN") {
         if (latestSub.status === "EXPIRED") {
           expiring += 1;
         } else {
@@ -746,15 +750,17 @@ function MembersContent() {
                         >
                           <Edit2 className="w-4 h-4" aria-hidden="true" />
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(member.id, member.firstName)}
-                          className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold"
-                          title="Delete Member"
-                          aria-label={`Delete member ${member.firstName}`}
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(member.id, member.firstName)}
+                            className="touch-target text-muted-foreground hover:text-foreground transition-colors rounded-xl hover:bg-secondary focus-gold"
+                            title="Delete Member"
+                            aria-label={`Delete member ${member.firstName}`}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1274,7 +1280,7 @@ function MembersContent() {
         )}
       </AnimatePresence>
 
-      {selectedMember && (
+      {selectedMember && isExercisePickerOpen && (
         <ExercisePickerModal
           isOpen={isExercisePickerOpen}
           onClose={() => setIsExercisePickerOpen(false)}

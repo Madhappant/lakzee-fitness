@@ -6,7 +6,7 @@ import {
 } from '../repositories/diet.repository';
 import { DietPdfService, dietPdfService } from './nutrition/diet-pdf.service';
 import { invalidateTenantCacheScopes } from '../utils/cache';
-import { ForbiddenError, NotFoundError } from '../utils/errors';
+import { AppError, ForbiddenError, NotFoundError } from '../utils/errors';
 import { assertBranchOwnership, PRIMARY_BRANCH_ID, resolveWriteBranchId, TenantScope } from '../utils/tenant';
 
 export interface CreateFoodInput {
@@ -262,7 +262,7 @@ export class DietService {
 
     const duplicate = await this.repo.findDuplicateFood(input.name, branchId);
     if (duplicate) {
-      throw new ForbiddenError(`Food item "${duplicate.name}" already exists in library`);
+      throw new AppError(`Food item "${duplicate.name}" already exists in library`, 409, 'DUPLICATE_FOOD');
     }
 
     return this.repo.createFood({

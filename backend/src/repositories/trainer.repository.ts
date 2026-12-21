@@ -71,6 +71,17 @@ export class TrainerRepository {
     return this.db.trainer.findUnique({ where: { id } });
   }
 
+  findTrainerByUserId(userId: string) {
+    return this.db.trainer.findUnique({ where: { userId }, select: { id: true, branchId: true } });
+  }
+
+  findPaymentById(id: string) {
+    return this.db.payment.findUnique({
+      where: { id },
+      select: { id: true, branchId: true, memberId: true },
+    });
+  }
+
   findUserById(userId: string) {
     return this.db.user.findUnique({
       where: { id: userId },
@@ -406,7 +417,7 @@ export class TrainerRepository {
     const [assignmentsInMonth, completedSessionsInMonth, existingPayout] = await Promise.all([
       this.db.pTAssignment.findMany({
         where: {
-          branchId,
+          ...buildBranchWhere(branchId),
           trainerId,
           startDate: { gte: monthStart, lt: monthEnd },
         },
@@ -417,7 +428,7 @@ export class TrainerRepository {
       }),
       this.db.pTSessionLog.findMany({
         where: {
-          branchId,
+          ...buildBranchWhere(branchId),
           trainerId,
           status: 'COMPLETED',
           sessionDate: { gte: monthStart, lt: monthEnd },
@@ -428,7 +439,7 @@ export class TrainerRepository {
       }),
       this.db.trainerPayout.findFirst({
         where: {
-          branchId,
+          ...buildBranchWhere(branchId),
           trainerId,
           month,
         },
@@ -457,7 +468,7 @@ export class TrainerRepository {
       return await this.db.$transaction(async (tx) => {
         const existing = await tx.trainerPayout.findFirst({
           where: {
-            branchId: data.branchId,
+            ...buildBranchWhere(data.branchId),
             trainerId: data.trainerId,
             month: data.month,
           },

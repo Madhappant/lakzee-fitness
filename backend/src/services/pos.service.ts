@@ -196,6 +196,7 @@ export class PosService {
       );
     }
 
+    const totalProducts = products.length;
     const lowStockCount = products.filter((p) => p.isActive && p.stockQty > 0 && p.stockQty <= p.lowStockThreshold).length;
     const outOfStockCount = products.filter((p) => p.isActive && p.stockQty <= 0).length;
     const inventoryValueInPaise = products
@@ -209,7 +210,7 @@ export class PosService {
     return {
       products,
       summary: {
-        totalProducts: products.length,
+        totalProducts,
         lowStockCount,
         outOfStockCount,
         inventoryValueInPaise,

@@ -374,7 +374,7 @@ export default function TrainersPage() {
                       <p className="font-mono-metric text-[9px] uppercase text-muted-foreground">
                         Payable
                       </p>
-                      <p className="font-mono-metric text-sm font-extrabold text-[#F5F5F7]">
+                      <p className="font-mono-metric text-sm font-extrabold text-foreground">
                         {formatInrFromPaise(comm?.totalPayableInPaise ?? trainer.baseSalaryInPaise)}
                       </p>
                     </div>

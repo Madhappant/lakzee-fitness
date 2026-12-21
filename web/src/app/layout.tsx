@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_IN",
     url: "/",
     title: "Lakzee Fitness Studio",
     description:
@@ -109,7 +109,11 @@ export default function RootLayout({
         <Providers>
           <ServiceWorkerRegister />
           {children}
-          <Toaster richColors position="top-right" />
+          <Toaster
+            richColors
+            position="top-right"
+            offset={{ top: "max(1rem, env(safe-area-inset-top))", right: "max(1rem, env(safe-area-inset-right))" }}
+          />
         </Providers>
       </body>
     </html>

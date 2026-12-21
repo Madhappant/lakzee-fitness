@@ -9,6 +9,7 @@ import type { OnlinePaymentMode } from "@/lib/api/types";
 import { useBranchScope } from "@/lib/branch-context";
 import { Save, Loader2, Building, Settings2, BellRing, QrCode, Smartphone, ShieldCheck, AlertTriangle, ChevronDown } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { toast } from "sonner";
 
 const MILESTONE_OPTIONS = [
   { day: "7", label: "7 Days Left" },
@@ -83,8 +84,12 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["settings"] });
       queryClient.invalidateQueries({ queryKey: ["branchUpiConfig"] });
       setSuccessMessage("Settings updated successfully!");
-      setTimeout(() => setSuccessMessage(""), 3000);
-    }
+      toast.success("Settings saved.");
+      window.setTimeout(() => setSuccessMessage(""), 3000);
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to save settings.");
+    },
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -106,7 +111,10 @@ export default function SettingsPage() {
   const toggleMilestoneDay = (day: string) => {
     const next = new Set(activeMilestonesSet);
     if (next.has(day)) {
-      if (next.size <= 1) return; // Require at least one active milestone
+      if (next.size <= 1) {
+        toast.info("Keep at least one expiry reminder milestone enabled.");
+        return;
+      }
       next.delete(day);
     } else {
       next.add(day);

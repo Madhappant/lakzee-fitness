@@ -84,13 +84,14 @@ export interface PlatformState {
  * Hydration-safe React hook returning active native/web platform flags.
  */
 export function usePlatform(): PlatformState {
+  const isBuildNative = process.env.NEXT_PUBLIC_NATIVE_APP === "1";
   const [state, setState] = useState<PlatformState>({
     platform: "web",
-    isWeb: true,
+    isWeb: !isBuildNative,
     isAndroid: false,
     isIOS: false,
     isWindows: false,
-    isNative: false,
+    isNative: isBuildNative,
   });
 
   useEffect(() => {
@@ -113,20 +114,26 @@ export function usePlatform(): PlatformState {
  * Generates platform-compatible member edit route links:
  * Web SSR keeps /admin/members/:id/edit, while static native shells use /admin/members/edit?id=:id.
  */
-export function getMemberEditHref(memberId: string, useStaticRoute = isNativeRuntime()): string {
+export function getMemberEditHref(
+  memberId: string,
+  useStaticRoute = isNativeRuntime() || process.env.NEXT_PUBLIC_NATIVE_APP === "1"
+): string {
   if (useStaticRoute) {
-    return `/admin/members/edit?id=${encodeURIComponent(memberId)}`;
+    return `/admin/members/edit/?id=${encodeURIComponent(memberId)}`;
   }
   return `/admin/members/${memberId}/edit`;
 }
 
 /**
  * Generates platform-compatible member plan assignment links:
- * Web SSR keeps /admin/members/:id/plan, while static native shells use /admin/members/plan?id=:id.
+ * Web SSR keeps /admin/members/:id/plan, while static native shells use /admin/members/plan/?id=:id.
  */
-export function getMemberPlanHref(memberId: string, useStaticRoute = isNativeRuntime()): string {
+export function getMemberPlanHref(
+  memberId: string,
+  useStaticRoute = isNativeRuntime() || process.env.NEXT_PUBLIC_NATIVE_APP === "1"
+): string {
   if (useStaticRoute) {
-    return `/admin/members/plan?id=${encodeURIComponent(memberId)}`;
+    return `/admin/members/plan/?id=${encodeURIComponent(memberId)}`;
   }
   return `/admin/members/${memberId}/plan`;
 }

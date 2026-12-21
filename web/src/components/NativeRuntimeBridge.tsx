@@ -83,13 +83,13 @@ export function NativeRuntimeBridge() {
         const netListener = await Network.addListener("networkStatusChange", (status) => {
           if (!status.connected) {
             wasOfflineRef.current = true;
-            toast.warning("Offline mode — showing cached studio data", {
+            toast.warning("Offline mode: showing cached studio data", {
               id: "lakzee-network-status",
               duration: 4000,
             });
           } else if (wasOfflineRef.current) {
             wasOfflineRef.current = false;
-            toast.success("Back online — syncing live data", {
+            toast.success("Back online: syncing live data", {
               id: "lakzee-network-status",
               duration: 2500,
             });
@@ -121,7 +121,14 @@ export function NativeRuntimeBridge() {
         const urlListener = await App.addListener("appUrlOpen", ({ url }) => {
           try {
             const parsed = new URL(url);
-            const targetPath = `${parsed.pathname || "/"}${parsed.search || ""}`;
+            const isCustomScheme = parsed.protocol !== "http:" && parsed.protocol !== "https:";
+            const rawPath =
+              isCustomScheme && parsed.host
+                ? `/${parsed.host}${parsed.pathname || ""}`
+                : parsed.pathname || "/";
+            const normalizedPath =
+              rawPath.length > 1 && !rawPath.endsWith("/") ? `${rawPath}/` : rawPath;
+            const targetPath = `${normalizedPath}${parsed.search || ""}`;
             if (targetPath && targetPath !== pathnameRef.current) {
               router.push(targetPath);
             }

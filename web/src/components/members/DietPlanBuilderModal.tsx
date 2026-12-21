@@ -467,7 +467,7 @@ function DietPlanBuilderContent({
                       onClick={() => setDietPreference(dt)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-surface border focus-gold ${
                         dietPreference === dt
-                          ? "bg-[#F5F5F7] text-[#0A0A0C] border-[#F5F5F7]"
+                          ? "bg-foreground text-background border-foreground"
                           : "bg-secondary/70 text-muted-foreground hover:text-foreground border-border"
                       }`}
                     >
@@ -938,7 +938,7 @@ function DietPlanBuilderContent({
                   onClick={() => setSelectedCategory("")}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors focus-gold ${
                     selectedCategory === ""
-                      ? "bg-[#F5F5F7] text-[#0A0A0C] border-[#F5F5F7]"
+                      ? "bg-foreground text-background border-foreground"
                       : "bg-secondary/60 text-muted-foreground border-border hover:text-foreground"
                   }`}
                 >
@@ -951,7 +951,7 @@ function DietPlanBuilderContent({
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors focus-gold ${
                       selectedCategory === cat
-                        ? "bg-[#F5F5F7] text-[#0A0A0C] border-[#F5F5F7]"
+                        ? "bg-foreground text-background border-foreground"
                         : "bg-secondary/60 text-muted-foreground border-border hover:text-foreground"
                     }`}
                   >

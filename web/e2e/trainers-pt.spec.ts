@@ -62,7 +62,7 @@ test.describe('Trainer Management, PT Session Tracking & Monthly Commission Engi
     const drawer = page.getByRole('dialog', { name: /Trainer details for Coach Vikram Rao/i });
     await expect(drawer).toBeVisible();
 
-    await drawer.getByRole('button', { name: /\+ Assign Member/i }).click();
+    await drawer.getByRole('button', { name: /Assign Member/i }).click();
     const assignDialog = page.getByRole('dialog', { name: /Assign PT member to Coach Vikram Rao/i });
     await expect(assignDialog).toBeVisible();
 

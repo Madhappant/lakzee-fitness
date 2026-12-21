@@ -116,6 +116,8 @@ export function TrainerDetailDrawer({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["trainerCommissions"] });
       queryClient.invalidateQueries({ queryKey: ["trainers"] });
+      queryClient.invalidateQueries({ queryKey: ["reports-pnl"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
       toast.success(`Payout for ${selectedMonth} locked & marked PAID`);
       setPayoutNotes("");
     },
@@ -260,7 +262,7 @@ export function TrainerDetailDrawer({
                   className="touch-target px-3.5 py-2 rounded-xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-xs font-bold inline-flex items-center gap-1.5 gold-glow-sm disabled:opacity-45 focus-gold"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  + Assign Member
+                  Assign Member
                 </button>
               </div>
 
@@ -459,10 +461,14 @@ export function TrainerDetailDrawer({
                 />
               </div>
 
-              {loadingCommissions || !trainerCommission ? (
+              {loadingCommissions ? (
                 <div className="py-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin text-[#DBA12C]" />
-                  Calculating monthly ledger...
+                  Calculating monthly ledger…
+                </div>
+              ) : !trainerCommission ? (
+                <div className="apple-glass rounded-2xl p-6 text-center text-xs text-muted-foreground">
+                  No payroll ledger entry available for this month.
                 </div>
               ) : (
                 <div className="apple-glass rounded-2xl p-4 space-y-4">
@@ -530,7 +536,7 @@ export function TrainerDetailDrawer({
                       </span>
                       <span
                         data-testid="trainer-total-payable"
-                        className="font-mono-metric text-lg font-extrabold text-[#F5F5F7]"
+                        className="font-mono-metric text-lg font-extrabold text-foreground"
                       >
                         {formatInrFromPaise(trainerCommission.totalPayableInPaise)}
                       </span>
@@ -601,12 +607,14 @@ export function TrainerDetailDrawer({
         </div>
       </motion.div>
 
-      <AssignPtMemberModal
-        isOpen={isAssignModalOpen}
-        onClose={() => setIsAssignModalOpen(false)}
-        trainerId={trainer.id}
-        trainerName={trainer.name}
-      />
+      {isAssignModalOpen && (
+        <AssignPtMemberModal
+          isOpen={isAssignModalOpen}
+          onClose={() => setIsAssignModalOpen(false)}
+          trainerId={trainer.id}
+          trainerName={trainer.name}
+        />
+      )}
     </div>
   );
 }

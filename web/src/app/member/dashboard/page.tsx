@@ -59,14 +59,18 @@ export default function MemberDashboard() {
     daysRemaining = Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
   }
 
-  // Calculate 7-day rolling attendance pips accurately from logged attendance dates
+  // Calculate 7-day rolling attendance pips using local studio calendar dates (IST-safe)
+  const toLocalYmd = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const last7DayFlags = Array.from({ length: 7 }, (_, idx) => {
     const target = new Date();
     target.setDate(target.getDate() - (6 - idx));
-    const ymd = target.toISOString().slice(0, 10);
+    const ymd = toLocalYmd(target);
     return recentAttendance.some((log: any) => {
       const raw = log?.date || log?.checkIn;
-      return typeof raw === "string" && raw.slice(0, 10) === ymd;
+      if (!raw) return false;
+      const parsed = new Date(raw);
+      return !Number.isNaN(parsed.getTime()) && toLocalYmd(parsed) === ymd;
     });
   });
 

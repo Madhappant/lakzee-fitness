@@ -490,7 +490,10 @@ export class AnalyticsRepository {
         where: {
           ...branchWhere,
           startDate: { gte: windowStart, lt: windowEnd },
-          paymentStatus: { in: ['PAID', 'PARTIAL'] },
+          OR: [
+            { paymentStatus: { in: ['PAID', 'PARTIAL'] } },
+            { paymentStatus: 'PENDING', balanceAmount: { gt: 0 } },
+          ],
         },
         select: {
           id: true,

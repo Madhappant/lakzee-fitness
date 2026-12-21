@@ -448,7 +448,7 @@ function RenewCheckoutContent() {
 
   if (loading) {
     return (
-      <div className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
+      <div data-always-dark="true" className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
         <Loader2 className="w-8 h-8 animate-spin text-[#DBA12C]" aria-hidden="true" />
       </div>
     );
@@ -456,7 +456,7 @@ function RenewCheckoutContent() {
 
   if (needsLogin) {
     return (
-      <div className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
+      <div data-always-dark="true" className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl apple-glass p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-[#DBA12C]/15 border border-[#DBA12C]/35 text-[#F2C14E] flex items-center justify-center mx-auto">
             <ShieldCheck className="w-6 h-6" aria-hidden="true" />
@@ -488,7 +488,7 @@ function RenewCheckoutContent() {
 
   if (!context) {
     return (
-      <div className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
+      <div data-always-dark="true" className="dark min-h-screen bg-transparent text-[#F5F5F7] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl apple-glass p-8 text-center space-y-4">
           <h1 className="text-2xl font-bold text-[#F5F5F7]">Renewal Link Unavailable</h1>
           <p className="text-sm text-[#F5F5F7]/75">{errorMsg || "This renewal link has expired or is invalid."}</p>
@@ -507,7 +507,7 @@ function RenewCheckoutContent() {
     qrViewMode === "IMAGE" && Boolean(activeAccount?.qrImageUrl);
 
   return (
-    <div className="dark relative min-h-screen bg-transparent text-[#F5F5F7] py-10 px-4 sm:px-6 overflow-x-hidden">
+    <div data-always-dark="true" className="dark relative min-h-screen bg-transparent text-[#F5F5F7] py-10 px-4 sm:px-6 overflow-x-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed -top-24 right-1/4 h-96 w-96 rounded-full bg-[#DBA12C]/12 blur-[120px]"

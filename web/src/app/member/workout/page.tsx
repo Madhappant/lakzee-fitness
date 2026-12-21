@@ -131,20 +131,28 @@ export default function MemberWorkoutPage() {
   };
 
   const toggleSetComplete = (exIndex: number, setIndex: number) => {
-    setLiveExercises((prev) => {
-      const copy = [...prev];
-      const targetEx = copy[exIndex];
-      const targetSet = targetEx.sets[setIndex];
-      const nextStatus = !targetSet.completed;
-      targetSet.completed = nextStatus;
+    const targetEx = liveExercises[exIndex];
+    const targetSet = targetEx?.sets[setIndex];
+    if (!targetEx || !targetSet) return;
+    const nextStatus = !targetSet.completed;
 
-      if (nextStatus) {
-        // Trigger Rest Timer
-        setCurrentRestExercise(targetEx.name);
-        setIsRestTimerOpen(true);
-      }
-      return copy;
-    });
+    setLiveExercises((prev) =>
+      prev.map((ex, eIdx) =>
+        eIdx !== exIndex
+          ? ex
+          : {
+              ...ex,
+              sets: ex.sets.map((s, sIdx) =>
+                sIdx === setIndex ? { ...s, completed: nextStatus } : s
+              ),
+            }
+      )
+    );
+
+    if (nextStatus) {
+      setCurrentRestExercise(targetEx.name);
+      setIsRestTimerOpen(true);
+    }
   };
 
   const updateSetField = (
@@ -153,26 +161,40 @@ export default function MemberWorkoutPage() {
     field: "weight" | "reps",
     value: number
   ) => {
-    setLiveExercises((prev) => {
-      const copy = [...prev];
-      copy[exIndex].sets[setIndex][field] = value;
-      return copy;
-    });
+    const safeValue = Number.isFinite(value) ? Math.max(0, value) : 0;
+    setLiveExercises((prev) =>
+      prev.map((ex, eIdx) =>
+        eIdx !== exIndex
+          ? ex
+          : {
+              ...ex,
+              sets: ex.sets.map((s, sIdx) =>
+                sIdx === setIndex ? { ...s, [field]: safeValue } : s
+              ),
+            }
+      )
+    );
   };
 
   const addSetToExercise = (exIndex: number) => {
-    setLiveExercises((prev) => {
-      const copy = [...prev];
-      const currentSets = copy[exIndex].sets;
-      const lastSet = currentSets[currentSets.length - 1] || { weight: 20, reps: 10 };
-      currentSets.push({
-        setNumber: currentSets.length + 1,
-        weight: lastSet.weight,
-        reps: lastSet.reps,
-        completed: false,
-      });
-      return copy;
-    });
+    setLiveExercises((prev) =>
+      prev.map((ex, eIdx) => {
+        if (eIdx !== exIndex) return ex;
+        const lastSet = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 10 };
+        return {
+          ...ex,
+          sets: [
+            ...ex.sets,
+            {
+              setNumber: ex.sets.length + 1,
+              weight: lastSet.weight,
+              reps: lastSet.reps,
+              completed: false,
+            },
+          ],
+        };
+      })
+    );
   };
 
   // Complete workout calculation
@@ -200,7 +222,7 @@ export default function MemberWorkoutPage() {
   const finishWorkout = () => {
     setIsLiveWorkoutRunning(false);
     toast.success(
-      `Workout Completed! Total volume lifted: ${totalVolume.toLocaleString()} kg across ${completedSetsCount} sets!`,
+      `Session Complete! Lifted ${totalVolume.toLocaleString("en-IN")} kg across ${completedSetsCount} completed sets.`,
       { duration: 5000 }
     );
   };

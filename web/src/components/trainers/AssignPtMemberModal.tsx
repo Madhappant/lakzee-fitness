@@ -90,6 +90,9 @@ function AssignPtMemberContent({
       queryClient.invalidateQueries({ queryKey: ["trainerMembers", trainerId] });
       queryClient.invalidateQueries({ queryKey: ["trainerCommissions"] });
       queryClient.invalidateQueries({ queryKey: ["members"] });
+      queryClient.invalidateQueries({ queryKey: ["reports-pnl"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
       toast.success(`PT package assigned under ${trainerName}`);
       onClose();
     },

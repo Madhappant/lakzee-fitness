@@ -58,8 +58,15 @@ export class BranchService {
   async createBranch(input: { name: string; code?: string; location: string; status?: 'ACTIVE' | 'INACTIVE' }) {
     const normalizedName = input.name.trim();
     const existingAll = await this.repo.listBranches();
-    const nextCodeNumber = existingAll.length + 1;
-    const normalizedCode = (input.code?.trim() || `BR-${String(nextCodeNumber).padStart(3, '0')}`).toUpperCase();
+    let maxCodeNum = 0;
+    for (const b of existingAll) {
+      const m = String(b.code || '').match(/(\d+)$/);
+      if (m) {
+        const parsed = parseInt(m[1], 10);
+        if (Number.isFinite(parsed) && parsed > maxCodeNum) maxCodeNum = parsed;
+      }
+    }
+    const normalizedCode = (input.code?.trim() || `BR-${String(maxCodeNum + 1).padStart(3, '0')}`).toUpperCase();
 
     const collision = await this.repo.findBranchByCodeOrName(normalizedCode, normalizedName);
     if (collision) {
@@ -92,8 +99,18 @@ export class BranchService {
     if (input.location !== undefined) updateData.location = input.location.trim();
     if (input.status !== undefined) updateData.status = input.status;
 
+    if (updateData.code || updateData.name) {
+      const collision = await this.repo.findBranchByCodeOrName(
+        updateData.code ?? existing.code,
+        updateData.name ?? existing.name
+      );
+      if (collision && collision.id !== id) {
+        throw new BadRequestError('Branch with that name or code already exists');
+      }
+    }
+
     const updated = await this.repo.updateBranch(id, updateData);
-    invalidateCacheScopes('branches', 'dashboard');
+    invalidateCacheScopes('branches', 'dashboard', 'settings', 'plans', 'members');
     return updated;
   }
 }

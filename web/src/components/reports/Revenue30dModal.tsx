@@ -197,7 +197,7 @@ export function Revenue30dModal({
                           color: "var(--foreground)",
                           boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
                         }}
-                        itemStyle={{ color: "#F2C14E", fontWeight: "bold" }}
+                        itemStyle={{ color: "var(--brand-accent-text)", fontWeight: "bold" }}
                         formatter={(value: any) => [`₹${Number(value).toLocaleString()}`, "Revenue"]}
                         labelFormatter={(label, payload) => {
                           const item = payload?.[0]?.payload;

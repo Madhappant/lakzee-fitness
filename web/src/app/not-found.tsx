@@ -3,7 +3,7 @@ import { NotFoundActions } from "@/components/NotFoundActions";
 
 export default function NotFoundPage() {
   return (
-    <main className="min-h-screen w-full bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center p-6">
+    <main data-always-dark="true" className="min-h-screen w-full bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center p-6">
       <div className="max-w-lg w-full rounded-3xl apple-glass p-7 sm:p-9 space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div className="w-11 h-11 rounded-xl bg-[#DBA12C]/15 border border-[#DBA12C]/35 flex items-center justify-center">

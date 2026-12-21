@@ -436,7 +436,7 @@ export default function AttendancePage() {
             <button
               type="submit"
               disabled={checkoutMut.isPending}
-              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-[#0A0A0C] bg-[#F5F5F7] hover:bg-white border border-border font-bold transition-surface shadow-sm disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
+              className="flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl text-background bg-foreground hover:bg-foreground/90 border border-border font-bold transition-surface shadow-sm disabled:opacity-50 focus-gold w-full sm:w-auto shrink-0"
             >
               {checkoutMut.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />

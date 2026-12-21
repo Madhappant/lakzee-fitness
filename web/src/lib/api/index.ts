@@ -1,6 +1,7 @@
 export * from "./config";
 export * from "./types";
 export * from "./auth";
+export * from "./branches";
 export * from "./members";
 export * from "./plans";
 export * from "./subscriptions";

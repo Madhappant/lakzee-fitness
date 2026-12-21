@@ -80,6 +80,7 @@ export class BillingRepository {
           price: true,
           durationDays: true,
           gstPercentage: true,
+          isActive: true,
         },
       }),
     ]);

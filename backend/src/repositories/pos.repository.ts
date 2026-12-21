@@ -221,20 +221,34 @@ export class PosRepository {
       });
       const saleYear = draft.soldAt.getUTCFullYear();
       const prefix = draft.buildInvoiceNumber(branch?.code, saleYear, 0).replace(/0000$/, '');
-      const existingInvoices = await tx.pOSSale.findMany({
-        where: {
-          ...buildBranchWhere(targetBranchId),
-          invoiceNumber: { startsWith: prefix },
-        },
-        select: { invoiceNumber: true },
-      });
-
       let maxSeq = 0;
-      for (const row of existingInvoices) {
-        const tail = row.invoiceNumber.slice(prefix.length);
-        const parsed = Number.parseInt(tail, 10);
-        if (Number.isFinite(parsed) && parsed > maxSeq) {
-          maxSeq = parsed;
+      if (typeof (tx.pOSSale as any).findFirst === 'function') {
+        const latestSale = await tx.pOSSale.findFirst({
+          where: {
+            ...buildBranchWhere(targetBranchId),
+            invoiceNumber: { startsWith: prefix },
+          },
+          orderBy: { invoiceNumber: 'desc' },
+          select: { invoiceNumber: true },
+        });
+        if (latestSale?.invoiceNumber) {
+          const parsed = Number.parseInt(latestSale.invoiceNumber.slice(prefix.length), 10);
+          if (Number.isFinite(parsed) && parsed > maxSeq) maxSeq = parsed;
+        }
+      } else {
+        const existingInvoices = await tx.pOSSale.findMany({
+          where: {
+            ...buildBranchWhere(targetBranchId),
+            invoiceNumber: { startsWith: prefix },
+          },
+          select: { invoiceNumber: true },
+        });
+        for (const row of existingInvoices) {
+          const tail = row.invoiceNumber.slice(prefix.length);
+          const parsed = Number.parseInt(tail, 10);
+          if (Number.isFinite(parsed) && parsed > maxSeq) {
+            maxSeq = parsed;
+          }
         }
       }
 

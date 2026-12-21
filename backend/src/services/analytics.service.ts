@@ -368,11 +368,39 @@ export function computeMonthlyProfitLossReport(params: {
   };
 }
 
-const formatLocalDateKey = (date: Date) => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+const IST_TIME_ZONE = 'Asia/Kolkata';
+
+const getIstDateParts = (d: Date) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_TIME_ZONE,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(d);
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? d.getUTCFullYear());
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? d.getUTCMonth() + 1);
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? d.getUTCDate());
+  return { year, month, day };
+};
+
+const formatIstShortLabel = (d: Date) =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_TIME_ZONE,
+    month: 'short',
+    day: 'numeric',
+  }).format(d);
+
+const formatIstFullLabel = (d: Date) =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_TIME_ZONE,
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(d);
+
+const formatIstDateKey = (d: Date) => {
+  const { year, month, day } = getIstDateParts(d);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
 
 export class AnalyticsService {
@@ -385,10 +413,12 @@ export class AnalyticsService {
       return { data: cached, cached: true };
     }
 
-    const { startOfDay: today } = getStudioDayBounds(new Date());
+    const now = new Date();
+    const { startOfDay: today } = getStudioDayBounds(now);
+    const istToday = getIstDateParts(now);
 
     const firstDayOfMonth = new Date(
-      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 0, 0, 0, 0)
+      Date.UTC(istToday.year, istToday.month - 1, 1, 0, 0, 0, 0) - 5.5 * 3600_000
     );
     const sevenDaysFromNow = new Date(today.getTime() + 7 * 86_400_000);
     const fourteenDaysAgo = new Date(today.getTime() - 14 * 86_400_000);
@@ -421,9 +451,8 @@ export class AnalyticsService {
 
     const revenueMap: Record<string, number> = {};
     for (let i = 13; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      revenueMap[d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] = 0;
+      const d = new Date(today.getTime() - i * 86_400_000);
+      revenueMap[formatIstShortLabel(d)] = 0;
     }
 
     let monthlyRevenue = 0;
@@ -433,7 +462,7 @@ export class AnalyticsService {
       if (sub.createdAt >= firstDayOfMonth) monthlyRevenue += collected;
       if (sub.createdAt >= today) todaysCollection += collected;
       if (sub.createdAt >= fourteenDaysAgo) {
-        const bucketName = sub.createdAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const bucketName = formatIstShortLabel(sub.createdAt);
         if (revenueMap[bucketName] !== undefined) {
           revenueMap[bucketName] += collected;
         }
@@ -470,8 +499,8 @@ export class AnalyticsService {
       date: sub.endDate.toISOString(),
     }));
 
-    const currentMonth = today.getMonth();
-    const currentDate = today.getDate();
+    const currentMonth = istToday.month - 1;
+    const currentDate = istToday.day;
     let birthdaysThisMonth = 0;
     const todaysBirthdays: { id: string; name: string; memberId: string }[] = [];
 
@@ -576,8 +605,9 @@ export class AnalyticsService {
 
     const thirtyDaysAgo = new Date(today.getTime() - 29 * 86_400_000);
     const sixDaysAgo = new Date(today.getTime() - 6 * 86_400_000);
+    const istNow = getIstDateParts(now);
     const firstDayOfMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)
+      Date.UTC(istNow.year, istNow.month - 1, 1, 0, 0, 0, 0) - 5.5 * 3600_000
     );
 
     const [allSubs, activeMembersProfiles, visits30d, last7DaysVisits, thisMonthSubs] =
@@ -591,20 +621,18 @@ export class AnalyticsService {
 
     const dailyRevenueMap: Record<string, number> = {};
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      dailyRevenueMap[d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] = 0;
+      const d = new Date(today.getTime() - i * 86_400_000);
+      dailyRevenueMap[formatIstShortLabel(d)] = 0;
     }
 
     const dailyVisitsMap: Record<string, number> = {};
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      dailyVisitsMap[d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] = 0;
+      const d = new Date(today.getTime() - i * 86_400_000);
+      dailyVisitsMap[formatIstShortLabel(d)] = 0;
     }
 
     for (const att of last7DaysVisits) {
-      const name = att.checkIn.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const name = formatIstShortLabel(att.checkIn);
       if (dailyVisitsMap[name] !== undefined) {
         dailyVisitsMap[name] += 1;
       }
@@ -615,13 +643,12 @@ export class AnalyticsService {
       { date: string; name: string; fullDate: string; revenue: number; count: number }
     > = {};
     for (let i = 29; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = formatLocalDateKey(d);
+      const d = new Date(today.getTime() - i * 86_400_000);
+      const key = formatIstDateKey(d);
       dailyRevenue30dMap[key] = {
         date: key,
-        name: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        fullDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        name: formatIstShortLabel(d),
+        fullDate: formatIstFullLabel(d),
         revenue: 0,
         count: 0,
       };
@@ -633,20 +660,20 @@ export class AnalyticsService {
     > = {};
 
     if (allSubs.length > 0) {
-      const earliestDate = new Date(allSubs[0].createdAt);
-      earliestDate.setHours(0, 0, 0, 0);
-      const start = earliestDate > today ? today : earliestDate;
+      const maxSpanStart = new Date(today.getTime() - 365 * 86_400_000);
+      const earliestRaw = getStudioDayBounds(new Date(allSubs[0].createdAt)).startOfDay;
+      const start = earliestRaw < maxSpanStart ? maxSpanStart : earliestRaw > today ? today : earliestRaw;
       const curr = new Date(start);
       while (curr <= today) {
-        const key = formatLocalDateKey(curr);
+        const key = formatIstDateKey(curr);
         entireDailyMap[key] = {
           date: key,
-          name: curr.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-          fullDate: curr.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          name: formatIstShortLabel(curr),
+          fullDate: formatIstFullLabel(curr),
           revenue: 0,
           count: 0,
         };
-        curr.setDate(curr.getDate() + 1);
+        curr.setTime(curr.getTime() + 86_400_000);
       }
     }
 
@@ -657,7 +684,7 @@ export class AnalyticsService {
     for (let i = 0; i < allSubs.length; i++) {
       const sub = allSubs[i];
       const paid = computeCollectedAmount(sub);
-      const key = formatLocalDateKey(sub.createdAt);
+      const key = formatIstDateKey(sub.createdAt);
 
       if (paid > 0 && entireDailyMap[key]) {
         entireDailyMap[key].revenue = roundCurrency(entireDailyMap[key].revenue + paid);
@@ -676,7 +703,7 @@ export class AnalyticsService {
       }
 
       if (sub.createdAt >= sixDaysAgo) {
-        const name = sub.createdAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const name = formatIstShortLabel(sub.createdAt);
         if (dailyRevenueMap[name] !== undefined) {
           dailyRevenueMap[name] += paid;
         }
@@ -990,7 +1017,7 @@ export class AnalyticsService {
         });
       }
     } else {
-      const recentAnnouncements = await this.repo.fetchTodayAnnouncements(todayStart);
+      const recentAnnouncements = await this.repo.fetchTodayAnnouncements(todayStart, branchId);
       for (const announcement of recentAnnouncements) {
         notifications.push({
           id: `ann-${announcement.id}`,
@@ -1101,6 +1128,13 @@ export class AnalyticsService {
 
   async getMonthlyProfitLoss(monthParam?: string | null, branchId?: string | null) {
     const window = buildSixMonthWindow(monthParam);
+    const cacheKey = `${scopedCacheKey(CACHE_KEYS.REPORTS_OVERVIEW, branchId)}:pnl:${window.selectedMonth}`;
+    const canUseCache = this.repo === analyticsRepository;
+    if (canUseCache) {
+      const cached = await memoryCache.getDistributed<any>(cacheKey, 60);
+      if (cached) return cached;
+    }
+
     const [
       payments,
       subscriptions,
@@ -1116,7 +1150,7 @@ export class AnalyticsService {
       windowEnd: window.windowEnd,
     });
 
-    return computeMonthlyProfitLossReport({
+    const report = computeMonthlyProfitLossReport({
       selectedMonth: window.selectedMonth,
       previousMonth: window.previousMonth,
       buckets: window.buckets,
@@ -1129,6 +1163,10 @@ export class AnalyticsService {
       completedPtSessions,
       trainerPayouts,
     });
+    if (canUseCache) {
+      memoryCache.set(cacheKey, report, 60);
+    }
+    return report;
   }
 }
 

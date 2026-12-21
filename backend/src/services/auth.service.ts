@@ -21,6 +21,14 @@ import { PRIMARY_BRANCH_ID } from '../utils/tenant';
 const EMAIL_WEBHOOK_TIMEOUT_MS = 12000;
 const generateSecureOtp = () => crypto.randomInt(100000, 1000000).toString();
 
+function safeOtpEqual(stored?: string | null, provided?: string | null): boolean {
+  if (!stored || !provided) return false;
+  const a = Buffer.from(String(stored), 'utf8');
+  const b = Buffer.from(String(provided), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export interface SessionClientMeta {
   userAgent?: string;
   ipAddress?: string;
@@ -191,15 +199,24 @@ export class AuthService {
     const nextRefreshToken = generateRefreshToken({ ...user, branchId }, nextJti, storedSession.familyId);
     const nextAccessToken = generateAccessToken({ ...user, branchId });
 
-    await this.repo.rotateRefreshSession(storedSession.id, {
-      id: nextJti,
-      familyId: storedSession.familyId,
-      userId: user.id,
-      tokenHash: hashRefreshToken(nextRefreshToken),
-      expiresAt: new Date(Date.now() + securityEnv.refreshCookieMaxAgeMs),
-      userAgent: meta?.userAgent,
-      ipAddress: meta?.ipAddress,
-    });
+    try {
+      await this.repo.rotateRefreshSession(storedSession.id, {
+        id: nextJti,
+        familyId: storedSession.familyId,
+        userId: user.id,
+        tokenHash: hashRefreshToken(nextRefreshToken),
+        expiresAt: new Date(Date.now() + securityEnv.refreshCookieMaxAgeMs),
+        userAgent: meta?.userAgent,
+        ipAddress: meta?.ipAddress,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'REFRESH_SESSION_ALREADY_ROTATED') {
+        await this.repo.revokeRefreshFamily(storedSession.familyId);
+        invalidateCacheScopes(`auth:${storedSession.userId}`);
+        throw new UnauthorizedError('Refresh token reuse detected. Please log in again.');
+      }
+      throw err;
+    }
 
     invalidateCacheScopes(`auth:${user.id}`);
 
@@ -257,7 +274,7 @@ export class AuthService {
 
   async resetPassword(input: { email: string; otp: string; newPassword: string }) {
     const user = await this.repo.findUserForReset(input.email);
-    if (!user || user.resetOtp !== input.otp) {
+    if (!user || !safeOtpEqual(user.resetOtp, input.otp)) {
       throw new BadRequestError('Invalid OTP or email');
     }
     if (!user.resetOtpExpiry || user.resetOtpExpiry < new Date()) {
@@ -267,6 +284,9 @@ export class AuthService {
     const salt = await bcrypt.genSalt(securityEnv.bcryptCostFactor);
     const hashedPassword = await bcrypt.hash(input.newPassword, salt);
     await this.repo.completePasswordReset(input.email, hashedPassword);
+    if (typeof this.repo.revokeAllUserRefreshSessions === 'function') {
+      await this.repo.revokeAllUserRefreshSessions(user.id);
+    }
 
     invalidateCacheScopes(`auth:${user.id}`);
   }
@@ -314,7 +334,7 @@ export class AuthService {
     if (input.email && emailMismatch(input.email, user.email)) {
       throw new ForbiddenError('Forbidden: You can only verify your own phone number');
     }
-    if (!user.phoneOtp || user.phoneOtp !== input.otp) {
+    if (!user.phoneOtp || !safeOtpEqual(user.phoneOtp, input.otp)) {
       throw new BadRequestError('Invalid OTP');
     }
     if (!user.phoneOtpExpiry || user.phoneOtpExpiry < new Date()) {
@@ -325,7 +345,7 @@ export class AuthService {
     }
 
     const updatedUser = await this.repo.completePhoneVerification(user.id, user.pendingPhone);
-    invalidateCacheScopes('members', 'dashboard');
+    invalidateCacheScopes('members', 'dashboard', 'reports', 'attendance');
     return updatedUser;
   }
 }

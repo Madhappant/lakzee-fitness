@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { BillingRepository, billingRepository } from '../repositories/billing.repository';
 import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
-import { NotFoundError } from '../utils/errors';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
 import { assertBranchOwnership, PRIMARY_BRANCH_ID, scopedCacheKey, type TenantScope } from '../utils/tenant';
 
 export type PaymentStatus = 'PAID' | 'PENDING' | string;
@@ -62,7 +62,7 @@ export function computeInvoiceBreakdown(
   balanceAmount = 0
 ): InvoiceBreakdown {
   const effectiveBalance = paymentStatus === 'PAID' ? 0 : Math.max(0, roundCurrency(balanceAmount));
-  const gstRate = (gstPercentage || 18.0) / 100;
+  const gstRate = (gstPercentage ?? 18.0) / 100;
   const basePrice = planPrice / (1 + gstRate);
   const gstAmount = planPrice - basePrice;
   const paidAmount =
@@ -102,6 +102,9 @@ export async function createSubscriptionWithRepository(
   const [member, plan] = await repo.findSubscriptionCreateContext(input.memberId, input.planId);
   if (!member) throw new NotFoundError('Member not found');
   if (!plan) throw new NotFoundError('Plan not found');
+  if ((plan as { isActive?: boolean }).isActive === false) {
+    throw new BadRequestError('Cannot assign an inactive membership plan');
+  }
 
   const resolvedBranchId =
     (member as { branchId?: string | null }).branchId ??
@@ -109,6 +112,14 @@ export async function createSubscriptionWithRepository(
     tenant?.branchId ??
     PRIMARY_BRANCH_ID;
   assertBranchOwnership(resolvedBranchId, tenant);
+  const planBranchId = (plan as { branchId?: string | null }).branchId ?? PRIMARY_BRANCH_ID;
+  if (planBranchId !== resolvedBranchId && planBranchId !== PRIMARY_BRANCH_ID) {
+    throw new ForbiddenError('Selected plan does not belong to the member branch');
+  }
+  const requestedBalance = Number(input.balanceAmount ?? 0);
+  if (paymentStatus === 'PENDING' && requestedBalance > plan.price) {
+    throw new BadRequestError('Balance amount cannot exceed the plan price');
+  }
 
   const start = input.startDate instanceof Date ? new Date(input.startDate) : new Date(input.startDate);
   const end = new Date(start);
@@ -139,7 +150,7 @@ export async function createSubscriptionWithRepository(
     paidAmount: breakdown.paidAmount,
   });
 
-  invalidateTenantCacheScopes(resolvedBranchId, 'dashboard', 'reports', 'members');
+  invalidateTenantCacheScopes(resolvedBranchId, 'dashboard', 'reports', 'members', 'subscriptions');
   return { subscription, plan, endDate: end };
 }
 

@@ -56,6 +56,7 @@ export default function DashboardOverview() {
   const [isExpiredModalOpen, setIsExpiredModalOpen] = useState(false);
   const [isActiveMembersModalOpen, setIsActiveMembersModalOpen] = useState(false);
   const [isNewMembersModalOpen, setIsNewMembersModalOpen] = useState(false);
+  const [renderNowMs] = useState(() => Date.now());
 
   const { activeBranchId } = useBranchScope();
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -482,10 +483,16 @@ export default function DashboardOverview() {
               </div>
             ) : (
               stats.recentPaymentsList.map((payment: any) => {
-                const date = new Date(payment.date);
-                const timeAgo = Math.round((new Date().getTime() - date.getTime()) / 60000);
+                const ts = new Date(payment.date).getTime();
+                const minsAgo = Number.isFinite(ts) ? Math.max(0, Math.round((renderNowMs - ts) / 60000)) : 0;
                 const displayTime =
-                  timeAgo < 60 ? `${timeAgo} mins ago` : `${Math.floor(timeAgo / 60)} hours ago`;
+                  minsAgo < 1
+                    ? "just now"
+                    : minsAgo < 60
+                      ? `${minsAgo} min${minsAgo === 1 ? "" : "s"} ago`
+                      : minsAgo < 1440
+                        ? `${Math.floor(minsAgo / 60)} hr${Math.floor(minsAgo / 60) === 1 ? "" : "s"} ago`
+                        : `${Math.floor(minsAgo / 1440)}d ago`;
                 return (
                   <div
                     key={payment.id}
@@ -528,10 +535,16 @@ export default function DashboardOverview() {
               <p className="text-muted-foreground text-sm text-center py-6">No recent activity.</p>
             ) : (
               stats.recentActivity.map((activity: any, i: number) => {
-                const date = new Date(activity.time);
-                const timeAgo = Math.round((new Date().getTime() - date.getTime()) / 60000);
+                const ts = new Date(activity.time).getTime();
+                const minsAgo = Number.isFinite(ts) ? Math.max(0, Math.round((renderNowMs - ts) / 60000)) : 0;
                 const displayTime =
-                  timeAgo < 60 ? `${timeAgo} mins ago` : `${Math.floor(timeAgo / 60)} hours ago`;
+                  minsAgo < 1
+                    ? "just now"
+                    : minsAgo < 60
+                      ? `${minsAgo} min${minsAgo === 1 ? "" : "s"} ago`
+                      : minsAgo < 1440
+                        ? `${Math.floor(minsAgo / 60)} hr${Math.floor(minsAgo / 60) === 1 ? "" : "s"} ago`
+                        : `${Math.floor(minsAgo / 1440)}d ago`;
 
                 return (
                   <div
@@ -628,40 +641,50 @@ export default function DashboardOverview() {
         </div>
       )}
 
-      {/* Existing Modals — State & Props Preserved */}
-      <PendingMembersModal
-        isOpen={isPendingModalOpen}
-        onClose={() => setIsPendingModalOpen(false)}
-        pendingMembers={stats.pendingMembersList}
-      />
+      {/* Conditionally mounted dynamic modals avoid eager chunk downloads */}
+      {isPendingModalOpen && (
+        <PendingMembersModal
+          isOpen={isPendingModalOpen}
+          onClose={() => setIsPendingModalOpen(false)}
+          pendingMembers={stats.pendingMembersList}
+        />
+      )}
 
-      <ExpiringMembersModal
-        isOpen={isExpiringModalOpen}
-        onClose={() => setIsExpiringModalOpen(false)}
-        members={stats.expiringMembersList}
-        type="EXPIRING"
-      />
+      {isExpiringModalOpen && (
+        <ExpiringMembersModal
+          isOpen={isExpiringModalOpen}
+          onClose={() => setIsExpiringModalOpen(false)}
+          members={stats.expiringMembersList}
+          type="EXPIRING"
+        />
+      )}
 
-      <ExpiringMembersModal
-        isOpen={isExpiredModalOpen}
-        onClose={() => setIsExpiredModalOpen(false)}
-        members={stats.expiredMembersList}
-        type="EXPIRED"
-      />
+      {isExpiredModalOpen && (
+        <ExpiringMembersModal
+          isOpen={isExpiredModalOpen}
+          onClose={() => setIsExpiredModalOpen(false)}
+          members={stats.expiredMembersList}
+          type="EXPIRED"
+        />
+      )}
 
-      <DashboardMembersModal
-        isOpen={isActiveMembersModalOpen}
-        onClose={() => setIsActiveMembersModalOpen(false)}
-        members={stats.activeMembersList || []}
-        type="ACTIVE"
-      />
+      {isActiveMembersModalOpen && (
+        <DashboardMembersModal
+          isOpen={isActiveMembersModalOpen}
+          onClose={() => setIsActiveMembersModalOpen(false)}
+          members={stats.activeMembersList || []}
+          type="ACTIVE"
+        />
+      )}
 
-      <DashboardMembersModal
-        isOpen={isNewMembersModalOpen}
-        onClose={() => setIsNewMembersModalOpen(false)}
-        members={stats.newMembersList || []}
-        type="NEW"
-      />
+      {isNewMembersModalOpen && (
+        <DashboardMembersModal
+          isOpen={isNewMembersModalOpen}
+          onClose={() => setIsNewMembersModalOpen(false)}
+          members={stats.newMembersList || []}
+          type="NEW"
+        />
+      )}
     </div>
   );
 }

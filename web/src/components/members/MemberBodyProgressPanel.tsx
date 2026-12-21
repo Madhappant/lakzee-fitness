@@ -134,13 +134,13 @@ function ProgressChartTooltip({ active, payload }: TooltipProps) {
         {point.bodyFatPercent !== null && point.bodyFatPercent !== undefined && (
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Body Fat</span>
-            <span className="font-bold text-[#F5F5F7]">{point.bodyFatPercent}%</span>
+            <span className="font-bold text-foreground">{point.bodyFatPercent}%</span>
           </div>
         )}
         {point.bmi !== null && point.bmi !== undefined && (
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">BMI</span>
-            <span className="font-bold text-[#F5F5F7]">{point.bmi}</span>
+            <span className="font-bold text-foreground">{point.bmi}</span>
           </div>
         )}
         {point.chestCm !== null && point.chestCm !== undefined && (
@@ -152,7 +152,7 @@ function ProgressChartTooltip({ active, payload }: TooltipProps) {
         {point.armCm !== null && point.armCm !== undefined && (
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Arms</span>
-            <span className="font-bold text-[#F5F5F7]">{point.armCm} cm</span>
+            <span className="font-bold text-foreground">{point.armCm} cm</span>
           </div>
         )}
         {point.waistCm !== null && point.waistCm !== undefined && (
@@ -393,7 +393,7 @@ export function MemberBodyProgressPanel({
           ) : (
             <>
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              + Log Progress
+              Log Progress
             </>
           )}
         </button>
@@ -664,7 +664,7 @@ export function MemberBodyProgressPanel({
                 </span>
                 {activeViewMeta.secondaryName && (
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#F5F5F7]" aria-hidden="true" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-foreground" aria-hidden="true" />
                     {activeViewMeta.secondaryName}
                   </span>
                 )}
@@ -691,7 +691,7 @@ export function MemberBodyProgressPanel({
                     No {activeViewMeta.label.toLowerCase()} readings logged yet
                   </p>
                   <p className="text-[11px] text-muted-foreground max-w-[260px]">
-                    Click &ldquo;+ Log Progress&rdquo; to record dated measurements and visualize trends here.
+                    Click &ldquo;Log Progress&rdquo; to record dated measurements and visualize trends here.
                   </p>
                 </div>
               ) : (
@@ -708,12 +708,12 @@ export function MemberBodyProgressPanel({
                     </defs>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(245, 245, 247, 0.08)"
+                      stroke="var(--border)"
                       vertical={false}
                     />
                     <XAxis
                       dataKey="shortDate"
-                      stroke="rgba(245, 245, 247, 0.55)"
+                      stroke="var(--muted-foreground)"
                       fontSize={10}
                       fontFamily="var(--font-mono)"
                       tickLine={false}
@@ -724,7 +724,7 @@ export function MemberBodyProgressPanel({
                     <YAxis
                       yAxisId="left"
                       width={36}
-                      stroke="rgba(245, 245, 247, 0.65)"
+                      stroke="var(--muted-foreground)"
                       fontSize={10}
                       fontFamily="var(--font-mono)"
                       tickLine={false}
@@ -736,7 +736,7 @@ export function MemberBodyProgressPanel({
                         yAxisId="right"
                         orientation="right"
                         width={34}
-                        stroke="rgba(245, 245, 247, 0.5)"
+                        stroke="var(--muted-foreground)"
                         fontSize={10}
                         fontFamily="var(--font-mono)"
                         tickLine={false}
@@ -771,11 +771,11 @@ export function MemberBodyProgressPanel({
                             type="monotone"
                             dataKey="bodyFatPercent"
                             name="Body Fat (%)"
-                            stroke="#F5F5F7"
+                            stroke="var(--foreground)"
                             strokeWidth={2}
                             connectNulls
-                            dot={{ r: 3, fill: "#F5F5F7", stroke: "#0A0A0C", strokeWidth: 1.5 }}
-                            activeDot={{ r: 4.5, fill: "#F5F5F7", stroke: "#0A0A0C", strokeWidth: 1.5 }}
+                            dot={{ r: 3, fill: "var(--foreground)", stroke: "var(--background)", strokeWidth: 1.5 }}
+                            activeDot={{ r: 4.5, fill: "var(--foreground)", stroke: "var(--background)", strokeWidth: 1.5 }}
                             isAnimationActive={false}
                           />
                         )}
@@ -806,11 +806,11 @@ export function MemberBodyProgressPanel({
                             type="monotone"
                             dataKey="armCm"
                             name="Arms (cm)"
-                            stroke="#F5F5F7"
+                            stroke="var(--foreground)"
                             strokeWidth={2}
                             connectNulls
-                            dot={{ r: 3, fill: "#F5F5F7", stroke: "#0A0A0C", strokeWidth: 1.5 }}
-                            activeDot={{ r: 4.5, fill: "#F5F5F7", stroke: "#0A0A0C", strokeWidth: 1.5 }}
+                            dot={{ r: 3, fill: "var(--foreground)", stroke: "var(--background)", strokeWidth: 1.5 }}
+                            activeDot={{ r: 4.5, fill: "var(--foreground)", stroke: "var(--background)", strokeWidth: 1.5 }}
                             isAnimationActive={false}
                           />
                         )}

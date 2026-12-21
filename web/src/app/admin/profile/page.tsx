@@ -45,11 +45,19 @@ export default function ProfilePage() {
   }, [phoneStep]);
 
   const copyToClipboard = () => {
-    if (user?.id) {
-      navigator.clipboard.writeText(user.id);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+    if (!user?.id) return;
+    if (!navigator.clipboard?.writeText) {
+      return;
     }
+    navigator.clipboard
+      .writeText(user.id)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {
+        // Ignore denied clipboard permissions in restricted WebViews
+      });
   };
 
   const handleRequestOtp = async (e: React.FormEvent) => {

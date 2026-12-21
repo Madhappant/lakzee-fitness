@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   Bar,
   CartesianGrid,
@@ -37,16 +37,16 @@ const DONUT_COLORS = [
   "#F2C14E",
   "#FACC15",
   "#22C55E",
-  "#F5F5F7",
-  "rgba(245, 245, 247, 0.55)",
+  "#64748B",
+  "#94A3B8",
 ];
 
 const GLASS_TOOLTIP_STYLE = {
-  backgroundColor: "rgba(18, 18, 22, 0.9)",
+  backgroundColor: "var(--popover)",
   backdropFilter: "blur(16px)",
-  borderColor: "rgba(245, 245, 247, 0.16)",
+  borderColor: "var(--border)",
   borderRadius: "14px",
-  color: "#F5F5F7",
+  color: "var(--popover-foreground)",
 };
 
 function formatSignedInrFromPaise(paise: number): string {
@@ -97,6 +97,7 @@ export function ProfitLossSection() {
   const pnlQuery = useQuery({
     queryKey: ["reports-pnl", activeBranchId, selectedMonth],
     queryFn: () => fetchProfitLossReport(selectedMonth),
+    placeholderData: keepPreviousData,
   });
 
   const pnl = useMemo<ProfitLossReport>(() => {

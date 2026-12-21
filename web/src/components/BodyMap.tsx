@@ -57,7 +57,7 @@ export default function BodyMap({
               <path
                 key={`inert-${slug}-${i}`}
                 d={d}
-                className="fill-white/10 dark:fill-white/15 stroke-black/20 dark:stroke-white/5 transition-colors"
+                className="fill-[#0A0A0C]/15 dark:fill-white/15 stroke-black/25 dark:stroke-white/10 transition-colors"
               />
             ))
           )}
@@ -69,7 +69,7 @@ export default function BodyMap({
               const selected = isSelected(slug);
               const isHovered = hoveredMuscle === slug;
 
-              let fillClass = "fill-white/15 dark:fill-white/20 hover:fill-white/35";
+              let fillClass = "fill-[#0A0A0C]/20 dark:fill-white/20 hover:fill-[#0A0A0C]/35 dark:hover:fill-white/35";
               if (highlighted) {
                 fillClass = "fill-brand-gold/80 hover:fill-brand-gold stroke-brand-gold/50";
               }
@@ -112,7 +112,7 @@ export default function BodyMap({
             onClick={() => setActiveGender("male")}
             className={`px-2 py-0.5 rounded-md font-medium transition-surface ${
               activeGender === "male"
-                ? "bg-brand-gold text-white shadow-sm"
+                ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm font-semibold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -123,7 +123,7 @@ export default function BodyMap({
             onClick={() => setActiveGender("female")}
             className={`px-2 py-0.5 rounded-md font-medium transition-surface ${
               activeGender === "female"
-                ? "bg-brand-gold text-white shadow-sm"
+                ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm font-semibold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >

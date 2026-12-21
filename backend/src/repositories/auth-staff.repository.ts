@@ -129,16 +129,30 @@ export class AuthStaffRepository {
     const now = new Date();
     try {
       return await this.db.$transaction(async (tx) => {
-        await tx.refreshSession.update({
-          where: { id: oldSessionId },
-          data: { revokedAt: now, replacedById: newSession.id },
-        });
+        if (typeof tx.refreshSession.updateMany === 'function') {
+          const revoked = await tx.refreshSession.updateMany({
+            where: { id: oldSessionId, revokedAt: null },
+            data: { revokedAt: now, replacedById: newSession.id },
+          });
+          if (revoked.count !== 1) {
+            throw new Error('REFRESH_SESSION_ALREADY_ROTATED');
+          }
+        } else {
+          await tx.refreshSession.update({
+            where: { id: oldSessionId },
+            data: { revokedAt: now, replacedById: newSession.id },
+          });
+        }
         return tx.refreshSession.create({ data: newSession });
       });
     } catch (err) {
+      if (err instanceof Error && err.message === 'REFRESH_SESSION_ALREADY_ROTATED') throw err;
       if (!isMissingRefreshTable(err, this.db)) throw err;
       for (const session of memorySessionsByHash.values()) {
         if (session.id === oldSessionId) {
+          if (session.revokedAt) {
+            throw new Error('REFRESH_SESSION_ALREADY_ROTATED');
+          }
           session.revokedAt = now;
           session.replacedById = newSession.id;
         }
@@ -150,6 +164,24 @@ export class AuthStaffRepository {
       };
       memorySessionsByHash.set(newSession.tokenHash, created);
       return created;
+    }
+  }
+
+  async revokeAllUserRefreshSessions(userId: string) {
+    const now = new Date();
+    try {
+      return await this.db.refreshSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    } catch (err) {
+      if (!isMissingRefreshTable(err, this.db)) throw err;
+      for (const session of memorySessionsByHash.values()) {
+        if (session.userId === userId && !session.revokedAt) {
+          session.revokedAt = now;
+        }
+      }
+      return { count: 0 };
     }
   }
 

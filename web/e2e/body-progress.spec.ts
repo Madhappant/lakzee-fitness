@@ -25,7 +25,7 @@ test.describe('Member Body Progress Tracker, Charts & Multi-Viewport Analytics',
     await expect(drawer).toBeVisible();
 
     await drawer.getByRole('tab', { name: /Body Progress/i }).click();
-    await expect(drawer.getByRole('button', { name: /\+ Log Progress/i })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /Log Progress/i })).toBeVisible();
 
     const entriesToLog = [
       {
@@ -61,7 +61,7 @@ test.describe('Member Body Progress Tracker, Charts & Multi-Viewport Analytics',
     ];
 
     for (const item of entriesToLog) {
-      await drawer.getByRole('button', { name: /\+ Log Progress/i }).click();
+      await drawer.getByRole('button', { name: /Log Progress/i }).click();
       const form = drawer.getByRole('form', { name: /Log body measurement entry/i });
       await expect(form).toBeVisible();
 

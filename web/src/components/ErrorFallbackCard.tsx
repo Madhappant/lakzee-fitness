@@ -23,6 +23,7 @@ export function ErrorFallbackCard({
   return (
     <div
       role="alert"
+      data-always-dark="true"
       className="min-h-[70vh] w-full bg-[#0A0A0C] text-[#F5F5F7] flex items-center justify-center p-6"
     >
       <div className="max-w-lg w-full rounded-3xl apple-glass p-6 sm:p-8 shadow-2xl space-y-6">

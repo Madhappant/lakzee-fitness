@@ -211,11 +211,9 @@ function ExercisePickerDialogContent({
   };
 
   const handleAddDay = () => {
-    setDays((prev) => {
-      const next = [...prev, { dayName: `Day ${prev.length + 1}`, exercises: [] }];
-      setActiveDayIndex(next.length - 1);
-      return next;
-    });
+    const nextIdx = days.length;
+    setDays((prev) => [...prev, { dayName: `Day ${prev.length + 1}`, exercises: [] }]);
+    setActiveDayIndex(nextIdx);
   };
 
   const handleRenameDay = (idx: number, nextName: string) => {
