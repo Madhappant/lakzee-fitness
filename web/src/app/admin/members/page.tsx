@@ -55,13 +55,6 @@ function MembersContent() {
   const [isExercisePickerOpen, setIsExercisePickerOpen] = useState(false);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [editNumberValue, setEditNumberValue] = useState("");
-  const [extraPagesState, setExtraPagesState] = useState<{
-    branchKey: string;
-    rows: any[];
-    cursor: string | null;
-    hasMore: boolean;
-  }>({ branchKey: activeBranchId, rows: [], cursor: null, hasMore: false });
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const { data: memberWorkoutRes, isLoading: loadingMemberWorkout } = useQuery({
     queryKey: ["memberWorkout", selectedMember?.id],
@@ -72,45 +65,9 @@ function MembersContent() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["members", activeBranchId],
-    queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
+    queryFn: () => fetchMembers({ sort: "asc" }),
     placeholderData: keepPreviousData,
   });
-
-  const activeExtraRows = useMemo(
-    () => (extraPagesState.branchKey === activeBranchId ? extraPagesState.rows : []),
-    [extraPagesState, activeBranchId]
-  );
-  const nextCursor =
-    extraPagesState.branchKey === activeBranchId && extraPagesState.rows.length > 0
-      ? extraPagesState.cursor
-      : data?.meta?.nextCursor ?? null;
-  const hasMore =
-    extraPagesState.branchKey === activeBranchId && extraPagesState.rows.length > 0
-      ? extraPagesState.hasMore
-      : Boolean(data?.meta?.hasMore);
-  const totalBranchMembers = data?.meta?.total ?? (data?.data?.length ?? 0);
-
-  const handleLoadMore = async () => {
-    if (!nextCursor || isLoadingMore) return;
-    setIsLoadingMore(true);
-    try {
-      const nextRes = await fetchMembers({ sort: "asc", limit: 100, cursor: nextCursor });
-      const incoming = Array.isArray(nextRes?.data) ? nextRes.data : [];
-      setExtraPagesState((prev) => {
-        const currentRows = prev.branchKey === activeBranchId ? prev.rows : [];
-        return {
-          branchKey: activeBranchId,
-          rows: [...currentRows, ...incoming],
-          cursor: nextRes?.meta?.nextCursor ?? null,
-          hasMore: Boolean(nextRes?.meta?.hasMore),
-        };
-      });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to load additional members");
-    } finally {
-      setIsLoadingMore(false);
-    }
-  };
 
   const viewMemberId = searchParams.get("viewMember");
 
@@ -302,12 +259,7 @@ function MembersContent() {
     return daysLeft <= 7;
   };
 
-  const members = useMemo(() => {
-    const base = data?.data ?? [];
-    if (activeExtraRows.length === 0) return base;
-    const seenIds = new Set(base.map((m: any) => m.id));
-    return [...base, ...activeExtraRows.filter((m: any) => !seenIds.has(m.id))];
-  }, [data?.data, activeExtraRows]);
+  const members = useMemo(() => data?.data ?? [], [data?.data]);
   const deferredSearch = useDeferredValue(searchQuery);
 
   const filteredMembers = useMemo(() => {
@@ -350,11 +302,11 @@ function MembersContent() {
       }
     }
     return {
-      total: Math.max(totalBranchMembers, members.length),
+      total: members.length,
       active,
       expiring,
     };
-  }, [members, totalBranchMembers, renderNowMs]);
+  }, [members, renderNowMs]);
 
   return (
     <div className="space-y-6 pb-12">
@@ -811,23 +763,6 @@ function MembersContent() {
             </tbody>
           </table>
         </div>
-
-        {!isLoading && hasMore && (
-          <div className="px-6 py-4 border-t border-border bg-secondary/25 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="font-mono-metric text-xs text-muted-foreground">
-              Showing {members.length.toLocaleString()} of {totalBranchMembers.toLocaleString()} branch members
-            </p>
-            <button
-              type="button"
-              onClick={handleLoadMore}
-              disabled={isLoadingMore}
-              className="touch-target px-5 rounded-xl border border-[#DBA12C]/40 bg-[#DBA12C]/15 text-[#F2C14E] hover:bg-[#DBA12C]/25 font-mono-metric text-xs font-bold transition-colors focus-gold disabled:opacity-50 inline-flex items-center gap-2"
-            >
-              {isLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-              Load Next 100 Members
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Member Details Obsidian Glass Slide-Over Drawer */}

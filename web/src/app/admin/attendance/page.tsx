@@ -78,7 +78,7 @@ export default function AttendancePage() {
 
   const { data: membersData } = useQuery({
     queryKey: ["members", activeBranchId],
-    queryFn: () => fetchMembers({ sort: "asc", limit: 200 }),
+    queryFn: () => fetchMembers({ sort: "asc" }),
     staleTime: 60_000,
   });
 

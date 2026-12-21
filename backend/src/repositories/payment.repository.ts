@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AppError, BadRequestError, NotFoundError } from '../utils/errors';
@@ -499,9 +500,14 @@ export class PaymentRepository {
     });
 
     let invoiceNumber = `${prefix}${String(priorCount + 1).padStart(4, '0')}`;
-    const existingInvoiceSameNumber = await tx.invoice.findUnique({ where: { invoiceNumber } });
-    if (existingInvoiceSameNumber) {
-      invoiceNumber = `${prefix}${String(priorCount + 2).padStart(4, '0')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const [existingInvoiceSameNumber, existingPaymentSameNumber] = await Promise.all([
+      tx.invoice.findUnique({ where: { invoiceNumber } }),
+      typeof tx.payment.findUnique === 'function'
+        ? tx.payment.findUnique({ where: { invoiceNumber }, select: { id: true } })
+        : Promise.resolve(null),
+    ]);
+    if (existingInvoiceSameNumber || existingPaymentSameNumber) {
+      invoiceNumber = `${prefix}${String(priorCount + 2).padStart(4, '0')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
     }
 
     const totalInr = roundCurrency((existing.amountInPaise ?? Math.round(existing.amount * 100)) / 100);

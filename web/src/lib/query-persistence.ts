@@ -108,6 +108,12 @@ export function hydrateQueryCacheFromStorage(
       const rootKey = String(entry.queryKey[0] ?? "");
       if (!PERSISTABLE_ROOT_KEYS.has(rootKey)) continue;
       if (!activeUserId && !PUBLIC_ROOT_KEYS.has(rootKey)) continue;
+      if (
+        rootKey === "members" &&
+        (entry.data as { meta?: { hasMore?: boolean } } | null)?.meta?.hasMore === true
+      ) {
+        continue;
+      }
 
       if (queryClient.getQueryData(entry.queryKey) === undefined) {
         // Clamp updatedAt into the past so React Query shows 0ms snapshot & silently revalidates

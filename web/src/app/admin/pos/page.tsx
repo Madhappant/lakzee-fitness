@@ -84,7 +84,7 @@ export default function StorePosPage() {
 
   const membersQuery = useQuery({
     queryKey: ["members", activeBranchId, "pos-selector"],
-    queryFn: () => fetchMembers({ limit: 200, sort: "asc" }),
+    queryFn: () => fetchMembers({ sort: "asc" }),
   });
 
   const salesQuery = useQuery({

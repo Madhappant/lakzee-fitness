@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { buildBranchWhere, PRIMARY_BRANCH_ID } from '../utils/tenant';
@@ -238,6 +239,7 @@ export class BillingRepository {
     incrementalPayment?: {
       amount: number;
       method: string;
+      invoiceNumber?: string;
     };
   }) {
     return this.db.$transaction(async (tx) => {
@@ -253,13 +255,25 @@ export class BillingRepository {
         });
 
         if (input.incrementalPayment && input.incrementalPayment.amount > 0) {
+          let paymentInvoiceNumber =
+            input.incrementalPayment.invoiceNumber ?? input.invoiceNumber;
+          if (paymentInvoiceNumber && typeof tx.payment.findUnique === 'function') {
+            const existingWithNumber = await tx.payment.findUnique({
+              where: { invoiceNumber: paymentInvoiceNumber },
+              select: { id: true },
+            });
+            if (existingWithNumber) {
+              const base = input.invoiceNumber || paymentInvoiceNumber;
+              paymentInvoiceNumber = `${base}-P-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+            }
+          }
           await tx.payment.create({
             data: {
               branchId: input.branchId ?? updatedSub.branchId ?? PRIMARY_BRANCH_ID,
               invoiceId: input.invoiceId,
               memberId: input.memberId ?? updatedSub.memberId,
               planId: input.planId ?? updatedSub.planId,
-              invoiceNumber: input.invoiceNumber,
+              invoiceNumber: paymentInvoiceNumber,
               amount: input.incrementalPayment.amount,
               amountInPaise: Math.round(input.incrementalPayment.amount * 100),
               currency: 'INR',

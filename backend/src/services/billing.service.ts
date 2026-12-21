@@ -274,7 +274,9 @@ export class BillingService {
     let invoiceUpdate:
       | { subtotal: number; gstAmount: number; totalAmount: number; status: string }
       | undefined;
-    let incrementalPayment: { amount: number; method: string } | undefined;
+    let incrementalPayment:
+      | { amount: number; method: string; invoiceNumber?: string }
+      | undefined;
 
     if (currentSub.invoice) {
       const breakdown = computeInvoiceBreakdown(
@@ -289,11 +291,30 @@ export class BillingService {
         totalAmount: breakdown.totalAmount,
         status: breakdown.invoiceStatus,
       };
-      const totalPaidSoFar = currentSub.invoice.payments.reduce((acc, p) => acc + p.amount, 0);
+      const existingPayments = currentSub.invoice.payments ?? [];
+      const totalPaidSoFar = existingPayments.reduce((acc, p) => acc + p.amount, 0);
       if (breakdown.paidAmount > totalPaidSoFar) {
+        const baseInvoiceNumber = currentSub.invoice.invoiceNumber;
+        const usedNumbers = new Set(
+          existingPayments
+            .map((p: { invoiceNumber?: string | null }) => p.invoiceNumber)
+            .filter((num): num is string => Boolean(num))
+        );
+        let paymentInvoiceNumber: string | undefined = baseInvoiceNumber;
+        if (
+          baseInvoiceNumber &&
+          (usedNumbers.has(baseInvoiceNumber) || existingPayments.length > 0)
+        ) {
+          let seq = existingPayments.length + 1;
+          while (usedNumbers.has(`${baseInvoiceNumber}-P${seq}`)) {
+            seq += 1;
+          }
+          paymentInvoiceNumber = `${baseInvoiceNumber}-P${seq}`;
+        }
         incrementalPayment = {
           amount: roundCurrency(breakdown.paidAmount - totalPaidSoFar),
           method: effectiveMethod,
+          invoiceNumber: paymentInvoiceNumber,
         };
       }
     }

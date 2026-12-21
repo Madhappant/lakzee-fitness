@@ -183,7 +183,7 @@ export function LoginView() {
       } else {
         void queryClient.prefetchQuery({
           queryKey: ["members", nextBranch],
-          queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
+          queryFn: () => fetchMembers({ sort: "asc" }),
         });
       }
 

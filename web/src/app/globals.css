@@ -158,6 +158,18 @@
     background-color: var(--popover);
     color: var(--popover-foreground);
   }
+  select.appearance-none {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
+  select.appearance-none::-ms-expand {
+    display: none;
+  }
+  select.appearance-none::picker-icon {
+    display: none;
+  }
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="month"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {

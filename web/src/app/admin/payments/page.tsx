@@ -70,7 +70,10 @@ function PaymentsPageContent() {
     queryFn: fetchPaymentStats,
     placeholderData: keepPreviousData,
   });
-  const { data: membersData } = useQuery({ queryKey: ["members", activeBranchId], queryFn: fetchMembers });
+  const { data: membersData } = useQuery({
+    queryKey: ["members", activeBranchId],
+    queryFn: () => fetchMembers({ sort: "asc" }),
+  });
   const { data: plansData } = useQuery({ queryKey: ["plans", activeBranchId], queryFn: fetchPlans });
 
   const subscriptions = useMemo(() => subsData?.data ?? [], [subsData?.data]);

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { BillingRepository, billingRepository } from '../repositories/billing.repository';
 import { CACHE_KEYS, invalidateTenantCacheScopes, memoryCache } from '../utils/cache';
@@ -118,7 +119,7 @@ export async function createSubscriptionWithRepository(
   const computedStatus = input.status || (end < todayMidnight ? 'EXPIRED' : 'ACTIVE');
 
   const breakdown = computeInvoiceBreakdown(plan.price, plan.gstPercentage, paymentStatus, input.balanceAmount ?? 0);
-  const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+  const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
   const subscription = await repo.createSubscriptionLedgerTransaction({
     branchId: resolvedBranchId,

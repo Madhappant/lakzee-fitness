@@ -65,7 +65,7 @@ function AssignPtMemberContent({
 
   const { data: membersRes, isLoading: loadingMembers } = useQuery({
     queryKey: ["members", activeBranchId],
-    queryFn: () => fetchMembers({ sort: "asc", limit: 200 }),
+    queryFn: () => fetchMembers({ sort: "asc" }),
   });
 
   const membersList = useMemo(() => {

@@ -95,6 +95,7 @@ describe('Billing Ledger & Reminder Retry Regressions (Unit)', () => {
         incrementalPayment: expect.objectContaining({
           amount: 1500,
           method: 'UPI',
+          invoiceNumber: 'INV-BR001-2026-0042-P2',
         }),
       })
     );

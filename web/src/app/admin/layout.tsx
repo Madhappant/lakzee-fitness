@@ -240,7 +240,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       if (pathname !== "/admin/members" && shouldPrefetch(["members", activeBranchId])) {
         void queryClient.prefetchQuery({
           queryKey: ["members", activeBranchId],
-          queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
+          queryFn: () => fetchMembers({ sort: "asc" }),
         });
       }
       if (shouldPrefetch(["plans", activeBranchId])) {
@@ -271,7 +271,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       } else if (href === "/admin/members") {
         queryClient.prefetchQuery({
           queryKey: ["members", activeBranchId],
-          queryFn: () => fetchMembers({ sort: "asc", limit: 100 }),
+          queryFn: () => fetchMembers({ sort: "asc" }),
         });
       } else if (href === "/admin/plans") {
         queryClient.prefetchQuery({ queryKey: ["plans", activeBranchId], queryFn: fetchPlans });
