@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { createMember, getMembers, getMemberById, deleteMember, updateMember } from '../controllers/member.controller';
 import { getMemberWorkouts, putMemberWorkouts } from '../controllers/exercise.controller';
+import { getMemberWorkoutPrs, getMemberWorkoutSessions } from '../controllers/workout-session.controller';
 import {
   downloadMemberDietPdf,
   getMemberDiet,
@@ -21,6 +22,7 @@ import {
   putMemberDietBodySchema,
   putMemberWorkoutBodySchema,
   updateMemberBodySchema,
+  workoutSessionListQuerySchema,
 } from '../validators/domain.schemas';
 
 const router = Router();
@@ -37,6 +39,8 @@ router.post('/:id/progress', requireRole(['ADMIN', 'TRAINER', 'STAFF']), validat
 router.delete('/:id/progress/:entryId', requireRole(['SUPER_ADMIN', 'BRANCH_ADMIN']), deleteMemberProgress);
 router.get('/:id/workouts', requireRole(['ADMIN', 'RECEPTIONIST', 'TRAINER', 'STAFF', 'MEMBER']), getMemberWorkouts);
 router.put('/:id/workouts', requireRole(['ADMIN', 'TRAINER', 'STAFF']), validateRequest({ body: putMemberWorkoutBodySchema }), putMemberWorkouts);
+router.get('/:id/workout-sessions', requireRole(['ADMIN', 'RECEPTIONIST', 'TRAINER', 'STAFF', 'MEMBER']), validateRequest({ query: workoutSessionListQuerySchema }), getMemberWorkoutSessions);
+router.get('/:id/workout-prs', requireRole(['ADMIN', 'RECEPTIONIST', 'TRAINER', 'STAFF', 'MEMBER']), getMemberWorkoutPrs);
 router.get('/:id', requireRole(['ADMIN', 'RECEPTIONIST', 'TRAINER', 'STAFF', 'MEMBER']), getMemberById);
 router.put('/:id', requireRole(['ADMIN', 'RECEPTIONIST', 'STAFF']), upload.single('photo'), validateRequest({ body: updateMemberBodySchema }), updateMember);
 router.delete('/:id', requireRole(['SUPER_ADMIN', 'ADMIN']), deleteMember);

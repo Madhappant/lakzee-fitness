@@ -19,6 +19,7 @@ export interface CreateExerciseInput {
 
 export interface UpsertMemberWorkoutInput {
   planTitle: string;
+  routineNote?: string;
   assignedDays: AssignedWorkoutDayInput[];
 }
 
@@ -87,6 +88,7 @@ export class ExerciseService {
 
     const populatedDays = rawDays.map((day) => ({
       dayName: day.dayName,
+      dayNote: day.dayNote ?? '',
       exercises: (Array.isArray(day.exercises) ? day.exercises : []).map((item) => {
         const detail = exerciseMap.get(item.exerciseId) ?? null;
         return {
@@ -94,6 +96,12 @@ export class ExerciseService {
           sets: item.sets,
           reps: item.reps,
           restSeconds: item.restSeconds ?? null,
+          supersetGroup: item.supersetGroup ?? null,
+          supersetRestSeconds: item.supersetRestSeconds ?? null,
+          backupExerciseId: item.backupExerciseId ?? null,
+          targetRpe: item.targetRpe ?? null,
+          targetRir: item.targetRir ?? null,
+          perSide: Boolean(item.perSide),
           notes: item.notes ?? '',
           exercise: detail
             ? {
@@ -118,6 +126,7 @@ export class ExerciseService {
       branchId: workout.branchId,
       memberId: workout.memberId,
       planTitle: workout.planTitle,
+      routineNote: workout.routineNote ?? null,
       assignedDays: populatedDays,
       updatedBy: workout.updatedBy ?? null,
       createdAt: workout.createdAt,
@@ -192,11 +201,20 @@ export class ExerciseService {
 
     const sanitizedDays: AssignedWorkoutDayInput[] = input.assignedDays.map((day) => ({
       dayName: day.dayName.trim(),
+      ...(day.dayNote ? { dayNote: day.dayNote.trim() } : {}),
       exercises: day.exercises.map((item) => ({
         exerciseId: item.exerciseId,
         sets: item.sets,
         reps: item.reps.trim(),
         ...(item.restSeconds !== undefined ? { restSeconds: item.restSeconds } : {}),
+        ...(item.supersetGroup ? { supersetGroup: item.supersetGroup.trim() } : {}),
+        ...(item.supersetRestSeconds !== undefined
+          ? { supersetRestSeconds: item.supersetRestSeconds }
+          : {}),
+        ...(item.backupExerciseId ? { backupExerciseId: item.backupExerciseId.trim() } : {}),
+        ...(item.targetRpe !== undefined ? { targetRpe: item.targetRpe } : {}),
+        ...(item.targetRir !== undefined ? { targetRir: item.targetRir } : {}),
+        ...(item.perSide !== undefined ? { perSide: Boolean(item.perSide) } : {}),
         ...(item.notes ? { notes: item.notes.trim() } : {}),
       })),
     }));
@@ -205,6 +223,7 @@ export class ExerciseService {
       memberId: profile.id,
       branchId: memberBranchId,
       planTitle: input.planTitle.trim(),
+      routineNote: input.routineNote?.trim() || null,
       assignedDays: sanitizedDays,
       updatedBy: requester?.id,
     });

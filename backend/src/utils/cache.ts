@@ -148,6 +148,8 @@ export const CACHE_KEYS = {
   AUTH_USER_PREFIX: 'auth_user:',
   PORTAL_PROFILE_PREFIX: 'portal_profile_id:',
   OPERATIONAL_ANALYTICS: 'operational_analytics',
+  WORKOUT_SESSIONS_PREFIX: 'workout_sessions',
+  WORKOUT_PRS_PREFIX: 'workout_prs',
 } as const;
 
 export const memoryCache = new SimpleMemoryCache(2000);
@@ -164,6 +166,7 @@ export type CacheScope =
   | 'trainers'
   | 'products'
   | 'attendance'
+  | 'workouts'
   | `auth:${string}`;
 
 function invalidateBaseAndBranch(baseKey: string, branchId?: string | null): void {
@@ -232,6 +235,10 @@ export function invalidateTenantCacheScopes(
         break;
       case 'attendance':
         invalidatePrefixAndBranch(CACHE_KEYS.ATTENDANCE_TODAY, branchId);
+        break;
+      case 'workouts':
+        invalidatePrefixAndBranch(CACHE_KEYS.WORKOUT_SESSIONS_PREFIX, branchId);
+        invalidatePrefixAndBranch(CACHE_KEYS.WORKOUT_PRS_PREFIX, branchId);
         break;
       case 'members':
         invalidatePrefixAndBranch(CACHE_KEYS.MEMBERS_LIST, branchId);

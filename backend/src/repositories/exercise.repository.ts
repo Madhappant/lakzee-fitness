@@ -15,11 +15,18 @@ export interface AssignedWorkoutExerciseInput {
   sets: number;
   reps: string;
   restSeconds?: number;
+  supersetGroup?: string;
+  supersetRestSeconds?: number;
+  backupExerciseId?: string;
+  targetRpe?: number;
+  targetRir?: number;
+  perSide?: boolean;
   notes?: string;
 }
 
 export interface AssignedWorkoutDayInput {
   dayName: string;
+  dayNote?: string;
   exercises: AssignedWorkoutExerciseInput[];
 }
 
@@ -131,6 +138,7 @@ export class ExerciseRepository {
     memberId: string;
     branchId: string | null;
     planTitle: string;
+    routineNote?: string | null;
     assignedDays: AssignedWorkoutDayInput[];
     updatedBy?: string;
   }) {
@@ -142,6 +150,7 @@ export class ExerciseRepository {
       update: {
         branchId: effectiveBranchId,
         planTitle: data.planTitle,
+        routineNote: data.routineNote ?? null,
         assignedDays: serializedDays,
         updatedBy: data.updatedBy ?? null,
       },
@@ -149,6 +158,7 @@ export class ExerciseRepository {
         memberId: data.memberId,
         branchId: effectiveBranchId,
         planTitle: data.planTitle,
+        routineNote: data.routineNote ?? null,
         assignedDays: serializedDays,
         updatedBy: data.updatedBy ?? null,
       },

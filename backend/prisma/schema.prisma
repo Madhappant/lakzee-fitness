@@ -39,8 +39,10 @@ model Branch {
   inquiries        ConsultationInquiry[]
   notificationLogs NotificationLog[]
   exercises        Exercise[]
-  memberWorkouts   MemberWorkout[]
-  bodyProgress     BodyProgress[]
+  memberWorkouts          MemberWorkout[]
+  workoutSessions         WorkoutSession[]
+  exercisePersonalRecords ExercisePersonalRecord[]
+  bodyProgress            BodyProgress[]
   foodItems        FoodItem[]
   memberDietPlans  MemberDietPlan[]
   trainers         Trainer[]
@@ -165,8 +167,10 @@ model MemberProfile {
   dietPlans         DietPlan[]
   workoutRoutines   WorkoutRoutine[]
   notificationLogs  NotificationLog[]
-  memberWorkouts    MemberWorkout[]
-  bodyProgress      BodyProgress[]
+  memberWorkouts          MemberWorkout[]
+  workoutSessions         WorkoutSession[]
+  exercisePersonalRecords ExercisePersonalRecord[]
+  bodyProgress            BodyProgress[]
   memberDietPlans   MemberDietPlan[]
   ptAssignments     PTAssignment[]
   ptSessionLogs     PTSessionLog[]
@@ -536,12 +540,97 @@ model MemberWorkout {
   memberId     String        @unique
   member       MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
   planTitle    String
-  assignedDays Json          // Array<{ dayName: string, exercises: Array<{ exerciseId: string, sets: number, reps: string, restSeconds?: number, notes?: string }> }>
+  routineNote  String?
+  assignedDays Json          // Array<{ dayName: string, dayNote?: string, exercises: Array<{ exerciseId: string, sets: number, reps: string, restSeconds?: number, supersetGroup?: string, supersetRestSeconds?: number, backupExerciseId?: string, targetRpe?: number, targetRir?: number, perSide?: boolean, notes?: string }> }>
   updatedBy    String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   @@index([branchId, updatedAt])
+}
+
+model WorkoutSession {
+  id              String        @id @default(uuid())
+  clientSessionId String?
+  branchId        String?
+  branch          Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId        String
+  member          MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  sourceRoutineId String?
+  routineDayName  String?
+  title           String
+  startedAt       DateTime      @default(now())
+  endedAt         DateTime?
+  durationSeconds Int           @default(0)
+  totalVolumeKg   Float         @default(0)
+  totalSets       Int           @default(0)
+  completedSets   Int           @default(0)
+  notes           String?
+  bodyWeightKg    Float?
+  effortMode      String        @default("RIR") // RIR | RPE
+  isBackfill      Boolean       @default(false)
+  status          String        @default("COMPLETED") // IN_PROGRESS | COMPLETED | DISCARDED
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  sets            WorkoutSetLog[]
+
+  @@unique([memberId, clientSessionId])
+  @@index([branchId, memberId, startedAt(sort: Desc)])
+  @@index([memberId, status, startedAt(sort: Desc)])
+}
+
+model WorkoutSetLog {
+  id              String         @id @default(uuid())
+  sessionId       String
+  session         WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exerciseId      String?
+  exerciseKey     String
+  exerciseName    String
+  muscleGroup     String?
+  supersetGroup   String?
+  orderIndex      Int            @default(0)
+  setNumber       Int
+  setType         String         @default("WORKING") // WARMUP | WORKING | DROP | REST_PAUSE | FAILURE | TIMED | CARDIO
+  weightKg        Float?
+  unit            String         @default("kg") // kg | lb
+  reps            Int?
+  repsPerSide     Boolean        @default(false)
+  durationSeconds Int?
+  distanceMeters  Float?
+  speedKph        Float?
+  inclinePct      Float?
+  rpe             Float?
+  rir             Int?
+  completed       Boolean        @default(false)
+  completedAt     DateTime?
+  isPr            Boolean        @default(false)
+  notes           String?
+
+  @@index([sessionId, orderIndex])
+  @@index([exerciseKey, completedAt])
+}
+
+model ExercisePersonalRecord {
+  id           String        @id @default(uuid())
+  branchId     String?
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId     String
+  member       MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  exerciseId   String?
+  exerciseKey  String
+  exerciseName String
+  recordType   String        // BEST_WEIGHT | BEST_1RM | BEST_VOLUME | BEST_REPS | BEST_TIME
+  value        Float
+  weightKg     Float?
+  reps         Int?
+  sessionId    String
+  achievedAt   DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([memberId, exerciseKey, recordType])
+  @@index([branchId, memberId, achievedAt(sort: Desc)])
 }
 
 // ============================================================================

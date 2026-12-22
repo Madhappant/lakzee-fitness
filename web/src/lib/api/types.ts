@@ -490,12 +490,25 @@ export interface AssignedWorkoutExerciseItem {
   sets: number;
   reps: string;
   restSeconds?: number | null;
+  supersetGroup?: string | null;
+  supersetRestSeconds?: number | null;
+  backupExerciseId?: string | null;
+  targetRpe?: number | null;
+  targetRir?: number | null;
+  perSide?: boolean;
   notes?: string;
   exercise?: ExerciseRecord | null;
+  backupExercise?: {
+    id: string;
+    name: string;
+    muscleGroup?: string;
+    equipment?: string;
+  } | null;
 }
 
 export interface AssignedWorkoutDay {
   dayName: string;
+  dayNote?: string;
   exercises: AssignedWorkoutExerciseItem[];
 }
 
@@ -504,10 +517,141 @@ export interface MemberWorkoutRecord {
   branchId?: string | null;
   memberId: string;
   planTitle: string;
+  routineNote?: string | null;
   assignedDays: AssignedWorkoutDay[];
   updatedBy?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type WorkoutSetType =
+  | "WARMUP"
+  | "WORKING"
+  | "DROP"
+  | "REST_PAUSE"
+  | "FAILURE"
+  | "TIMED"
+  | "CARDIO";
+
+export type WorkoutWeightUnit = "kg" | "lb";
+export type WorkoutEffortMode = "RIR" | "RPE";
+export type WorkoutSessionStatus = "IN_PROGRESS" | "COMPLETED" | "DISCARDED";
+export type WorkoutRecordType =
+  | "BEST_WEIGHT"
+  | "BEST_1RM"
+  | "BEST_VOLUME"
+  | "BEST_REPS"
+  | "BEST_TIME";
+
+export interface WorkoutSetLogRecord {
+  id?: string;
+  sessionId?: string;
+  exerciseId?: string | null;
+  exerciseKey: string;
+  exerciseName: string;
+  muscleGroup?: string | null;
+  supersetGroup?: string | null;
+  orderIndex: number;
+  setNumber: number;
+  setType: WorkoutSetType;
+  weightKg?: number | null;
+  unit: WorkoutWeightUnit;
+  reps?: number | null;
+  repsPerSide?: boolean;
+  durationSeconds?: number | null;
+  distanceMeters?: number | null;
+  speedKph?: number | null;
+  inclinePct?: number | null;
+  rpe?: number | null;
+  rir?: number | null;
+  completed: boolean;
+  completedAt?: string | null;
+  isPr?: boolean;
+  notes?: string | null;
+}
+
+export interface WorkoutSessionRecord {
+  id: string;
+  clientSessionId?: string | null;
+  branchId?: string | null;
+  memberId: string;
+  sourceRoutineId?: string | null;
+  routineDayName?: string | null;
+  title: string;
+  startedAt: string;
+  endedAt?: string | null;
+  durationSeconds: number;
+  totalVolumeKg: number;
+  totalSets: number;
+  completedSets: number;
+  notes?: string | null;
+  bodyWeightKg?: number | null;
+  effortMode: WorkoutEffortMode;
+  isBackfill: boolean;
+  status: WorkoutSessionStatus;
+  createdAt: string;
+  updatedAt: string;
+  sets: WorkoutSetLogRecord[];
+}
+
+export interface ExercisePersonalRecord {
+  id?: string;
+  exerciseId?: string | null;
+  exerciseKey: string;
+  exerciseName: string;
+  recordType: WorkoutRecordType;
+  value: number;
+  weightKg?: number | null;
+  reps?: number | null;
+  sessionId: string;
+  achievedAt: string;
+}
+
+export interface ExerciseHistoryResponse {
+  exerciseKey: string;
+  lastSessionDate: string | null;
+  lastSets: WorkoutSetLogRecord[];
+  sessions: Array<{
+    id: string;
+    title: string;
+    startedAt: string;
+    sets: WorkoutSetLogRecord[];
+  }>;
+  trend: Array<{
+    sessionId: string;
+    date: string;
+    best1RM: number;
+    topWeight: number;
+    volume: number;
+  }>;
+}
+
+export interface SaveWorkoutSessionPayload {
+  clientSessionId?: string;
+  sourceRoutineId?: string | null;
+  routineDayName?: string | null;
+  title: string;
+  startedAt?: string;
+  endedAt?: string;
+  durationSeconds?: number;
+  notes?: string;
+  bodyWeightKg?: number | null;
+  effortMode?: WorkoutEffortMode;
+  isBackfill?: boolean;
+  status?: WorkoutSessionStatus;
+  sets: Omit<WorkoutSetLogRecord, "id" | "sessionId" | "isPr">[];
+}
+
+export interface UpdateWorkoutSessionPayload {
+  title?: string;
+  startedAt?: string;
+  endedAt?: string;
+  durationSeconds?: number;
+  notes?: string;
+  bodyWeightKg?: number | null;
+  effortMode?: WorkoutEffortMode;
+  status?: WorkoutSessionStatus;
+  sets?: Omit<WorkoutSetLogRecord, "id" | "sessionId" | "isPr">[];
 }
 
 export interface BodyProgressEntry {

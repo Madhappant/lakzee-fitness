@@ -78,27 +78,62 @@ async function convertStructuredWorkoutToPortalShape(workout: any) {
     new Set(
       rawDays.flatMap((day: any) =>
         (Array.isArray(day?.exercises) ? day.exercises : [])
-          .map((e: any) => String(e?.exerciseId || '').trim())
+          .flatMap((e: any) => [
+            String(e?.exerciseId || '').trim(),
+            String(e?.backupExerciseId || '').trim(),
+          ])
           .filter(Boolean)
       )
     )
   ) as string[];
   const exerciseRows = allIds.length > 0 ? await exerciseRepository.findExercisesByIds(allIds) : [];
-  const exMap = new Map(exerciseRows.map((row: any) => [row.id, row.name]));
+  const exDetailMap = new Map(exerciseRows.map((row: any) => [row.id, row]));
 
   const daysBucket: Record<string, string[]> = {};
-  for (const day of rawDays) {
-    const key = normalizeWorkoutDayKey(String(day?.dayName || 'monday'));
+  const hydratedDays = rawDays.map((day: any) => {
+    const dayName = String(day?.dayName || 'monday');
+    const key = normalizeWorkoutDayKey(dayName);
     const exList = Array.isArray(day?.exercises) ? day.exercises : [];
-    for (const ex of exList) {
-      const name = exMap.get(ex.exerciseId) || ex.name || 'Exercise';
+    const hydratedExercises = exList.map((ex: any) => {
+      const detail = exDetailMap.get(ex.exerciseId) ?? null;
+      const backupDetail = ex.backupExerciseId ? exDetailMap.get(ex.backupExerciseId) ?? null : null;
+      const name = detail?.name || ex.name || 'Exercise';
       const sets = ex.sets ?? 3;
       const reps = ex.reps ?? '10-12';
       const note = ex.notes ? ` (${ex.notes})` : '';
       if (!daysBucket[key]) daysBucket[key] = [];
       daysBucket[key].push(`${name} - ${sets}x${reps}${note}`);
-    }
-  }
+      return {
+        ...ex,
+        exercise: detail
+          ? {
+              id: detail.id,
+              name: detail.name,
+              muscleGroup: detail.muscleGroup,
+              equipment: detail.equipment,
+              era: detail.era,
+              difficulty: detail.difficulty,
+              formCue: detail.formCue,
+            }
+          : null,
+        backupExercise: backupDetail
+          ? {
+              id: backupDetail.id,
+              name: backupDetail.name,
+              muscleGroup: backupDetail.muscleGroup,
+              equipment: backupDetail.equipment,
+            }
+          : null,
+      };
+    });
+    return {
+      ...day,
+      dayKey: key,
+      dayName,
+      exercises: hydratedExercises,
+    };
+  });
+
   const serializedDays: Record<string, string> = {};
   for (const [k, lines] of Object.entries(daysBucket)) {
     serializedDays[k] = lines.join('\n');
@@ -107,13 +142,16 @@ async function convertStructuredWorkoutToPortalShape(workout: any) {
     id: workout.id,
     memberId: workout.memberId,
     title: workout.planTitle || 'Personalized Workout Routine',
-    notes: null,
+    notes: workout.routineNote ?? null,
     exercisesData: JSON.stringify(serializedDays),
     isActive: true,
     createdAt: workout.createdAt,
     updatedAt: workout.updatedAt,
     source: 'structured',
-    structured: workout,
+    structured: {
+      ...workout,
+      assignedDays: hydratedDays,
+    },
   };
 }
 

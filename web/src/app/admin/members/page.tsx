@@ -37,6 +37,13 @@ const MemberDietPanel = dynamic(
   () => import("@/components/members/MemberDietPanel").then((m) => m.MemberDietPanel),
   { ssr: false }
 );
+const MemberWorkoutSessionsPanel = dynamic(
+  () =>
+    import("@/components/workouts/MemberWorkoutSessionsPanel").then(
+      (m) => m.MemberWorkoutSessionsPanel
+    ),
+  { ssr: false }
+);
 
 const STATUS_FILTERS = ["All Status", "Active", "Inactive"] as const;
 const SUBTLE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -1193,6 +1200,7 @@ function MembersContent() {
                         ))}
                       </div>
                     )}
+                    <MemberWorkoutSessionsPanel memberId={selectedMember.id} />
                   </div>
                 ) : drawerTab === "PROGRESS" ? (
                   <MemberBodyProgressPanel

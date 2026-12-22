@@ -487,16 +487,24 @@ export const memberWorkoutDayExerciseSchema = z.object({
   sets: z.coerce.number().int().min(1).max(20),
   reps: z.string().trim().min(1, 'Reps required').max(40),
   restSeconds: z.coerce.number().int().min(0).max(900).optional(),
+  supersetGroup: z.string().trim().max(12).optional(),
+  supersetRestSeconds: z.coerce.number().int().min(0).max(300).optional(),
+  backupExerciseId: z.string().trim().max(80).optional(),
+  targetRpe: z.coerce.number().finite().min(5).max(10).optional(),
+  targetRir: z.coerce.number().int().min(0).max(5).optional(),
+  perSide: booleanInputSchema.optional(),
   notes: z.string().trim().max(300).optional(),
 });
 
 export const memberWorkoutDaySchema = z.object({
   dayName: z.string().trim().min(1, 'Day name is required').max(60),
+  dayNote: z.string().trim().max(500).optional(),
   exercises: z.array(memberWorkoutDayExerciseSchema).max(30),
 });
 
 export const putMemberWorkoutBodySchema = z.object({
   planTitle: z.string().trim().min(2, 'Plan title is required').max(120),
+  routineNote: z.string().trim().max(1000).optional(),
   assignedDays: z.array(memberWorkoutDaySchema).min(1, 'At least one workout day is required').max(14),
 });
 
@@ -806,4 +814,140 @@ export const profitLossQuerySchema = z.object({
     .refine((val) => !val || monthParamRegex.test(val), {
       message: 'month must use YYYY-MM format',
     }),
+});
+
+// --- Persistent Live Workout Sessions & Personal Records ---
+export const workoutSetTypeEnum = z.enum([
+  'WARMUP',
+  'WORKING',
+  'DROP',
+  'REST_PAUSE',
+  'FAILURE',
+  'TIMED',
+  'CARDIO',
+]);
+
+export const workoutWeightUnitEnum = z.enum(['kg', 'lb']);
+export const workoutEffortModeEnum = z.enum(['RIR', 'RPE']);
+export const workoutSessionStatusEnum = z.enum(['IN_PROGRESS', 'COMPLETED', 'DISCARDED']);
+
+export const workoutSetInputSchema = z.object({
+  id: z.string().trim().max(80).optional(),
+  exerciseId: z
+    .preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().max(80).optional()),
+  exerciseKey: z
+    .preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().max(120).optional()),
+  exerciseName: z.string().trim().min(1, 'Exercise name is required').max(140),
+  muscleGroup: z
+    .preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().max(60).optional()),
+  supersetGroup: z
+    .preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().max(12).optional()),
+  orderIndex: z.coerce.number().int().min(0).max(500).default(0),
+  setNumber: z.coerce.number().int().min(1).max(100),
+  setType: workoutSetTypeEnum.default('WORKING'),
+  weightKg: optionalFiniteMetric(0, 1000, 'Weight'),
+  unit: workoutWeightUnitEnum.default('kg'),
+  reps: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : v),
+    z.coerce.number().int().min(0).max(5000).optional()
+  ),
+  repsPerSide: booleanInputSchema.default(false),
+  durationSeconds: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : v),
+    z.coerce.number().int().min(0).max(86_400).optional()
+  ),
+  distanceMeters: optionalFiniteMetric(0, 500_000, 'Distance'),
+  speedKph: optionalFiniteMetric(0, 80, 'Speed'),
+  inclinePct: optionalFiniteMetric(-10, 45, 'Incline'),
+  rpe: optionalFiniteMetric(5, 10, 'RPE'),
+  rir: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : v),
+    z.coerce.number().int().min(0).max(5).optional()
+  ),
+  completed: booleanInputSchema.default(false),
+  completedAt: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'completedAt must be a valid date',
+    }),
+  notes: z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(300).optional()),
+});
+
+export const saveWorkoutSessionBodySchema = z.object({
+  clientSessionId: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().max(100).optional()),
+  sourceRoutineId: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().max(80).optional()),
+  routineDayName: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().max(80).optional()),
+  title: z.string().trim().min(1, 'Workout title is required').max(140),
+  startedAt: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'startedAt must be a valid date',
+    }),
+  endedAt: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'endedAt must be a valid date',
+    }),
+  durationSeconds: z.coerce.number().int().min(0).max(86_400).default(0),
+  notes: z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(1000).optional()),
+  bodyWeightKg: optionalFiniteMetric(20, 350, 'Body weight'),
+  effortMode: workoutEffortModeEnum.default('RIR'),
+  isBackfill: booleanInputSchema.default(false),
+  status: workoutSessionStatusEnum.default('COMPLETED'),
+  sets: z.array(workoutSetInputSchema).max(400).default([]),
+});
+
+export const updateWorkoutSessionBodySchema = z.object({
+  title: z.string().trim().min(1).max(140).optional(),
+  startedAt: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'startedAt must be a valid date',
+    }),
+  endedAt: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'endedAt must be a valid date',
+    }),
+  durationSeconds: z.coerce.number().int().min(0).max(86_400).optional(),
+  notes: z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(1000).optional()),
+  bodyWeightKg: optionalFiniteMetric(20, 350, 'Body weight'),
+  effortMode: workoutEffortModeEnum.optional(),
+  status: workoutSessionStatusEnum.optional(),
+  sets: z.array(workoutSetInputSchema).max(400).optional(),
+});
+
+export const workoutSessionListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  from: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'from must be a valid date',
+    }),
+  to: z
+    .preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'to must be a valid date',
+    }),
+  status: workoutSessionStatusEnum.optional(),
+});
+
+export const applyRoutineFromSessionBodySchema = z.object({
+  dayName: z.string().trim().min(1).max(80),
+  exercises: z
+    .array(
+      z.object({
+        exerciseId: z.string().trim().min(1),
+        sets: z.coerce.number().int().min(1).max(20),
+        reps: z.string().trim().min(1).max(40),
+        restSeconds: z.coerce.number().int().min(0).max(900).optional(),
+        supersetGroup: z.string().trim().max(12).optional(),
+        perSide: booleanInputSchema.optional(),
+        notes: z.string().trim().max(300).optional(),
+      })
+    )
+    .max(30),
 });

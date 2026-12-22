@@ -1,7 +1,7 @@
 {
   "$schema": "../web/node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Lakzee Fitness",
-  "version": "1.0.12",
+  "version": "1.1.0",
   "identifier": "com.lakzeefitness.app",
   "build": {
     "beforeDevCommand": "npm --prefix web run dev",

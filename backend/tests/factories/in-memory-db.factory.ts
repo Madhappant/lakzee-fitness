@@ -112,6 +112,9 @@ export interface InMemorySeedOptions {
   attendances?: TestAttendanceRecord[];
   exercises?: any[];
   memberWorkouts?: any[];
+  workoutSessions?: any[];
+  workoutSetLogs?: any[];
+  exercisePersonalRecords?: any[];
   bodyProgress?: any[];
   foods?: any[];
   memberDietPlans?: any[];
@@ -189,6 +192,9 @@ export class InMemoryPrismaDatabase {
   notificationLogs: any[] = [];
   exercises: any[] = [];
   memberWorkouts: any[] = [];
+  workoutSessions: any[] = [];
+  workoutSetLogs: any[] = [];
+  exercisePersonalRecords: any[] = [];
   bodyProgress: any[] = [];
   foods: any[] = [];
   memberDietPlans: any[] = [];
@@ -256,9 +262,37 @@ export class InMemoryPrismaDatabase {
     }));
     this.memberWorkouts = (seed.memberWorkouts ?? []).map((w) => ({
       branchId: 'branch-primary-001',
+      routineNote: null,
       createdAt: now,
       updatedAt: now,
       ...w,
+    }));
+    this.workoutSessions = (seed.workoutSessions ?? []).map((s) => ({
+      branchId: 'branch-primary-001',
+      clientSessionId: null,
+      sourceRoutineId: null,
+      routineDayName: null,
+      durationSeconds: 0,
+      totalVolumeKg: 0,
+      totalSets: 0,
+      completedSets: 0,
+      notes: null,
+      bodyWeightKg: null,
+      effortMode: 'RIR',
+      isBackfill: false,
+      status: 'COMPLETED',
+      createdAt: now,
+      updatedAt: now,
+      ...s,
+    }));
+    this.workoutSetLogs = (seed.workoutSetLogs ?? []).map((l) => ({
+      ...l,
+    }));
+    this.exercisePersonalRecords = (seed.exercisePersonalRecords ?? []).map((r) => ({
+      branchId: 'branch-primary-001',
+      createdAt: now,
+      updatedAt: now,
+      ...r,
     }));
     this.bodyProgress = (seed.bodyProgress ?? []).map((bp) => ({
       branchId: 'branch-primary-001',
@@ -1982,6 +2016,7 @@ export class InMemoryPrismaDatabase {
             branchId: create.branchId ?? 'branch-primary-001',
             memberId: create.memberId,
             planTitle: create.planTitle,
+            routineNote: create.routineNote ?? null,
             assignedDays: create.assignedDays,
             updatedBy: create.updatedBy ?? null,
             createdAt: now,
@@ -1989,6 +2024,14 @@ export class InMemoryPrismaDatabase {
           };
           db.memberWorkouts.push(rec);
           return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.memberWorkouts.find((w) =>
+            where?.memberId !== undefined ? w.memberId === where.memberId : w.id === where?.id
+          );
+          if (!existing) throw new Error('MemberWorkout not found');
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
         },
         deleteMany: async ({ where }: any = {}) => {
           const before = db.memberWorkouts.length;
@@ -2702,6 +2745,183 @@ export class InMemoryPrismaDatabase {
             ...rec,
             member: member ? { ...member, user } : null,
           };
+        },
+      },
+      workoutSession: {
+        findMany: async (args: any = {}) => {
+          const where = args.where ?? {};
+          let rows = db.workoutSessions.filter((s) => {
+            if (where.memberId && s.memberId !== where.memberId) return false;
+            if (where.status && s.status !== where.status) return false;
+            if (where.startedAt?.gte && new Date(s.startedAt) < new Date(where.startedAt.gte)) return false;
+            if (where.startedAt?.lte && new Date(s.startedAt) > new Date(where.startedAt.lte)) return false;
+            if (where.sets?.some) {
+              const sm = where.sets.some;
+              const matched = db.workoutSetLogs.some((st) => {
+                if (st.sessionId !== s.id) return false;
+                if (sm.exerciseKey && st.exerciseKey !== sm.exerciseKey) return false;
+                if (sm.completed !== undefined && Boolean(st.completed) !== Boolean(sm.completed)) return false;
+                return true;
+              });
+              if (!matched) return false;
+            }
+            return true;
+          });
+          const orderBy = Array.isArray(args.orderBy) ? args.orderBy : args.orderBy ? [args.orderBy] : [];
+          if (orderBy.length > 0) {
+            rows = rows.slice().sort((a, b) => {
+              for (const rule of orderBy) {
+                const [field, dir] = Object.entries(rule)[0] as [string, string];
+                const mult = dir === 'desc' ? -1 : 1;
+                const av = a[field] instanceof Date ? a[field].getTime() : String(a[field] ?? '');
+                const bv = b[field] instanceof Date ? b[field].getTime() : String(b[field] ?? '');
+                if (av < bv) return -1 * mult;
+                if (av > bv) return 1 * mult;
+              }
+              return 0;
+            });
+          }
+          if (typeof args.take === 'number') {
+            rows = rows.slice(0, args.take);
+          }
+          return rows.map((s) => {
+            const hydrated: any = { ...s };
+            if (args.select?.sets) {
+              const setWhere = typeof args.select.sets === 'object' ? args.select.sets.where : null;
+              hydrated.sets = db.workoutSetLogs
+                .filter((st) => st.sessionId === s.id && (!setWhere?.exerciseKey || st.exerciseKey === setWhere.exerciseKey))
+                .sort((x, y) => (x.orderIndex ?? 0) - (y.orderIndex ?? 0) || (x.setNumber ?? 0) - (y.setNumber ?? 0));
+            }
+            return hydrated;
+          });
+        },
+        findUnique: async (args: any) => {
+          const where = args.where ?? {};
+          const found = where.id
+            ? db.workoutSessions.find((s) => s.id === where.id)
+            : where.memberId_clientSessionId
+              ? db.workoutSessions.find(
+                  (s) =>
+                    s.memberId === where.memberId_clientSessionId.memberId &&
+                    s.clientSessionId === where.memberId_clientSessionId.clientSessionId
+                )
+              : null;
+          if (!found) return null;
+          const out: any = { ...found };
+          if (args.select?.sets || !args.select) {
+            out.sets = db.workoutSetLogs
+              .filter((st) => st.sessionId === found.id)
+              .sort((x, y) => (x.orderIndex ?? 0) - (y.orderIndex ?? 0) || (x.setNumber ?? 0) - (y.setNumber ?? 0));
+          }
+          return out;
+        },
+        create: async (args: any) => {
+          const now = new Date();
+          const data = args.data ?? {};
+          const sessionId = crypto.randomUUID();
+          const rec: any = {
+            id: sessionId,
+            clientSessionId: data.clientSessionId ?? null,
+            branchId: data.branchId ?? 'branch-primary-001',
+            memberId: data.memberId,
+            sourceRoutineId: data.sourceRoutineId ?? null,
+            routineDayName: data.routineDayName ?? null,
+            title: data.title,
+            startedAt: data.startedAt ? new Date(data.startedAt) : now,
+            endedAt: data.endedAt ? new Date(data.endedAt) : null,
+            durationSeconds: data.durationSeconds ?? 0,
+            totalVolumeKg: data.totalVolumeKg ?? 0,
+            totalSets: data.totalSets ?? 0,
+            completedSets: data.completedSets ?? 0,
+            notes: data.notes ?? null,
+            bodyWeightKg: data.bodyWeightKg ?? null,
+            effortMode: data.effortMode ?? 'RIR',
+            isBackfill: Boolean(data.isBackfill),
+            status: data.status ?? 'COMPLETED',
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.workoutSessions.push(rec);
+          const createdSets = (data.sets?.create ?? []).map((st: any) => {
+            const setRec = { id: crypto.randomUUID(), sessionId, ...st };
+            db.workoutSetLogs.push(setRec);
+            return setRec;
+          });
+          return { ...rec, sets: createdSets };
+        },
+        update: async (args: any) => {
+          const idx = db.workoutSessions.findIndex((s) => s.id === args.where.id);
+          if (idx === -1) throw new Error('WorkoutSession not found');
+          const data = args.data ?? {};
+          const { sets: setsOp, ...scalar } = data;
+          const updated = { ...db.workoutSessions[idx], ...scalar, updatedAt: new Date() };
+          db.workoutSessions[idx] = updated;
+          if (setsOp?.create) {
+            for (const st of setsOp.create) {
+              db.workoutSetLogs.push({ id: crypto.randomUUID(), sessionId: updated.id, ...st });
+            }
+          }
+          const sets = db.workoutSetLogs
+            .filter((st) => st.sessionId === updated.id)
+            .sort((x, y) => (x.orderIndex ?? 0) - (y.orderIndex ?? 0) || (x.setNumber ?? 0) - (y.setNumber ?? 0));
+          return { ...updated, sets };
+        },
+        delete: async (args: any) => {
+          const idx = db.workoutSessions.findIndex((s) => s.id === args.where.id);
+          if (idx === -1) throw new Error('WorkoutSession not found');
+          const [removed] = db.workoutSessions.splice(idx, 1);
+          db.workoutSetLogs = db.workoutSetLogs.filter((st) => st.sessionId !== removed.id);
+          return removed;
+        },
+      },
+      workoutSetLog: {
+        deleteMany: async (args: any = {}) => {
+          const sid = args.where?.sessionId;
+          const before = db.workoutSetLogs.length;
+          db.workoutSetLogs = db.workoutSetLogs.filter((st) => (sid ? st.sessionId !== sid : false));
+          return { count: before - db.workoutSetLogs.length };
+        },
+        updateMany: async (args: any = {}) => {
+          const ids: string[] = args.where?.id?.in ?? [];
+          const idSet = new Set(ids);
+          let count = 0;
+          for (let i = 0; i < db.workoutSetLogs.length; i += 1) {
+            if (idSet.has(db.workoutSetLogs[i].id)) {
+              db.workoutSetLogs[i] = { ...db.workoutSetLogs[i], ...(args.data ?? {}) };
+              count += 1;
+            }
+          }
+          return { count };
+        },
+      },
+      exercisePersonalRecord: {
+        findMany: async (args: any = {}) => {
+          const where = args.where ?? {};
+          return db.exercisePersonalRecords
+            .filter((r) => !where.memberId || r.memberId === where.memberId)
+            .slice()
+            .sort((a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime());
+        },
+        deleteMany: async (args: any = {}) => {
+          const mid = args.where?.memberId;
+          const before = db.exercisePersonalRecords.length;
+          db.exercisePersonalRecords = db.exercisePersonalRecords.filter((r) =>
+            mid ? r.memberId !== mid : false
+          );
+          return { count: before - db.exercisePersonalRecords.length };
+        },
+        createMany: async (args: any = {}) => {
+          const now = new Date();
+          const rows = Array.isArray(args.data) ? args.data : [];
+          for (const row of rows) {
+            db.exercisePersonalRecords.push({
+              id: crypto.randomUUID(),
+              ...row,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+          return { count: rows.length };
         },
       },
     };
