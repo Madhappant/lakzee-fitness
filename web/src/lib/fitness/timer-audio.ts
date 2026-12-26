@@ -312,10 +312,67 @@ export function unlockTimerAudio(): void {
   }
 }
 
-export function playTimerSound(soundId: TimerSoundId): void {
+export interface AlarmManagerStatus {
+  audio: "ready" | "suspended" | "unsupported";
+  notifications: "granted" | "default" | "denied" | "unsupported";
+  wakeLock: "supported" | "unsupported";
+  vibration: "supported" | "unsupported";
+}
+
+export interface AlarmDispatchResult {
+  soundPlayed: boolean;
+  vibrated: boolean;
+  notificationSent: boolean;
+  audioState: "ready" | "suspended" | "unsupported";
+}
+
+export function getAlarmManagerStatus(): AlarmManagerStatus {
+  if (typeof window === "undefined") {
+    return {
+      audio: "unsupported",
+      notifications: "unsupported",
+      wakeLock: "unsupported",
+      vibration: "unsupported",
+    };
+  }
+  const hasAudio = Boolean(window.AudioContext || (window as WindowWithWebkitAudio).webkitAudioContext);
+  const audio: AlarmManagerStatus["audio"] = !hasAudio
+    ? "unsupported"
+    : sharedCtx && sharedCtx.state === "running"
+      ? "ready"
+      : "suspended";
+
+  const notifications: AlarmManagerStatus["notifications"] =
+    typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+
+  const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { wakeLock?: unknown }) : null;
+  const wakeLock: AlarmManagerStatus["wakeLock"] = nav?.wakeLock ? "supported" : "unsupported";
+  const vibration: AlarmManagerStatus["vibration"] =
+    isAndroidRuntime() || isIOSRuntime() || (typeof navigator !== "undefined" && typeof navigator.vibrate === "function")
+      ? "supported"
+      : "unsupported";
+
+  return { audio, notifications, wakeLock, vibration };
+}
+
+export async function requestAlarmNotificationPermission(): Promise<AlarmManagerStatus["notifications"]> {
+  if (typeof window === "undefined" || typeof Notification === "undefined") {
+    return "unsupported";
+  }
+  if (Notification.permission !== "default") {
+    return Notification.permission;
+  }
+  try {
+    return await Notification.requestPermission();
+  } catch {
+    return Notification.permission;
+  }
+}
+
+export function playTimerSound(soundId: TimerSoundId): boolean {
   try {
     const ctx = wakeContext();
-    if (!ctx) return;
+    if (!ctx) return false;
     const preset = TIMER_SOUND_PRESETS[soundId] ?? TIMER_SOUND_PRESETS.chime;
     let maxEnd = 0;
     for (const spec of preset.tones) {
@@ -323,8 +380,9 @@ export function playTimerSound(soundId: TimerSoundId): void {
       if (end > maxEnd) maxEnd = end;
     }
     scheduleAutoSuspend(maxEnd);
+    return true;
   } catch {
-    // Ignore autoplay/policy errors
+    return false;
   }
 }
 
@@ -340,8 +398,8 @@ export function playCountdownPip(enabled: boolean): void {
   }
 }
 
-export function triggerTimerVibration(enabled: boolean): void {
-  if (!enabled || typeof navigator === "undefined") return;
+export function triggerTimerVibration(enabled: boolean): boolean {
+  if (!enabled || typeof navigator === "undefined") return false;
   if (isAndroidRuntime() || isIOSRuntime()) {
     void triggerHaptic("success");
     // Double pulse inside native shell when vibration API is also available on Android
@@ -352,40 +410,65 @@ export function triggerTimerVibration(enabled: boolean): void {
         // Non-fatal
       }
     }
-    return;
+    return true;
   }
   if (typeof navigator.vibrate === "function") {
     try {
-      navigator.vibrate([180, 90, 180, 90, 240]);
+      return navigator.vibrate([180, 90, 180, 90, 240]);
     } catch {
-      // Ignored on browsers without vibration permission
+      return false;
     }
   }
+  return false;
 }
 
-export function notifyRestCompleteIfHidden(exerciseName?: string): void {
-  if (typeof document === "undefined" || !document.hidden) return;
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+export function notifyRestCompleteIfHidden(exerciseName?: string, force = false): boolean {
+  if (typeof document === "undefined" || (!force && !document.hidden)) return false;
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
   try {
     const body = exerciseName
       ? `Rest finished after ${exerciseName}. Ready for your next set.`
       : "Rest is over. Ready for your next set.";
-    new Notification("Lakzee Fitness · Rest Complete", {
+    const note = new Notification("Lakzee Fitness · Rest Complete", {
       body,
       tag: "lakzee-rest-timer",
     });
+    note.onclick = () => {
+      try {
+        window.focus();
+        note.close();
+      } catch {
+        // Non-fatal
+      }
+    };
+    return true;
   } catch {
-    // Optional notification API
+    return false;
   }
 }
 
-export function fireRestAlarm(prefs: TimerAlarmPrefs, exerciseName?: string): void {
-  if (prefs.soundEnabled) {
+export function fireRestAlarm(
+  prefs: TimerAlarmPrefs,
+  exerciseName?: string,
+  options?: { allowAudio?: boolean; allowNotification?: boolean; forceNotification?: boolean }
+): AlarmDispatchResult {
+  const allowAudio = options?.allowAudio !== false;
+  const allowNotification = options?.allowNotification !== false;
+  let soundPlayed = false;
+  if (allowAudio && prefs.soundEnabled) {
     applyPlayOnSilent(prefs.playOnSilent);
-    playTimerSound(prefs.soundId);
+    soundPlayed = playTimerSound(prefs.soundId);
   }
-  triggerTimerVibration(prefs.vibrate);
-  notifyRestCompleteIfHidden(exerciseName);
+  const vibrated = allowAudio ? triggerTimerVibration(prefs.vibrate) : false;
+  const notificationSent = allowNotification
+    ? notifyRestCompleteIfHidden(exerciseName, Boolean(options?.forceNotification))
+    : false;
+  return {
+    soundPlayed,
+    vibrated,
+    notificationSent,
+    audioState: getAlarmManagerStatus().audio,
+  };
 }
 
 const PREFS_LISTENERS = new Set<() => void>();

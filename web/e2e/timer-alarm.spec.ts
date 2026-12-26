@@ -45,6 +45,8 @@ test.describe('Rest Timer & Sound Alarm Suite (Clean-Room openGym Parity)', () =
     await dialog.getByRole('button', { name: /3-2-1.*Ticks/i }).click();
     await expect(dialog.getByRole('button', { name: /3-2-1.*Ticks/i })).toHaveAttribute('aria-pressed', 'false');
     await dialog.getByRole('button', { name: /3-2-1.*Ticks/i }).click();
+    await expect(dialog.getByText(/Audio: OK/i)).toBeVisible();
+    await expect(dialog.getByText(/Alerts:/i)).toBeVisible();
     await dialog.getByRole('button', { name: /Test Alarm/i }).click();
 
     // Apply custom 5s duration so we verify live countdown -> Ready overtime

@@ -19,6 +19,7 @@ import {
   unlockTimerAudio,
 } from "@/lib/fitness/timer-audio";
 import { TimerSoundSettings } from "@/components/member/TimerSoundSettings";
+import { isAndroidRuntime, isIOSRuntime } from "@/utils/platform";
 
 interface RestTimerProps {
   initialSeconds?: number;
@@ -32,7 +33,9 @@ interface RestTimerProps {
 
 const MAX_REST_SECONDS = 3600;
 const QUICK_DURATIONS = [30, 45, 60, 90, 120, 180, 300] as const;
-const STALE_ALARM_MS = 12_000;
+const MAX_STALE_AUDIO_MOBILE_MS = 15_000;
+const MAX_STALE_AUDIO_WEB_MS = 60_000;
+const MAX_STALE_NOTIFICATION_MS = 10 * 60_000;
 
 function readNowMs(): number {
   return Date.now();
@@ -127,21 +130,7 @@ function ActiveRestTimer({
     };
   }, []);
 
-  // Track hidden state so returning far past zero skips stale replay storms
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const onVis = () => {
-      if (document.hidden) {
-        wasHiddenRef.current = true;
-      } else {
-        setNowMs(readNowMs());
-      }
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, []);
-
-  // Drift-free wall-clock tick aligned to whole seconds relative to endsAtMs
+  // Track hidden state and drift-free wall-clock ticks aligned to whole seconds relative to endsAtMs
   useEffect(() => {
     if (endsAtMs === null || pausedLeftMs !== null) return;
 
@@ -157,12 +146,18 @@ function ActiveRestTimer({
           alarmFiredRef.current = true;
           setIsReady(true);
           const lateness = -remainingMs;
-          const hiddenLong = wasHiddenRef.current && lateness > STALE_ALARM_MS;
+          const isMobileShell = isAndroidRuntime() || isIOSRuntime();
+          const audioLimit = isMobileShell ? MAX_STALE_AUDIO_MOBILE_MS : MAX_STALE_AUDIO_WEB_MS;
+          const allowAudio = !(wasHiddenRef.current && lateness > audioLimit);
+          const allowNotification = !(wasHiddenRef.current && lateness > MAX_STALE_NOTIFICATION_MS);
           wasHiddenRef.current = false;
-          if (!hiddenLong) {
-            const prefs = loadTimerPrefs();
-            fireRestAlarm(prefs, exerciseNameRef.current);
-            if (prefs.flashScreen) triggerScreenFlash();
+
+          const prefs = loadTimerPrefs();
+          if (allowAudio || allowNotification) {
+            fireRestAlarm(prefs, exerciseNameRef.current, { allowAudio, allowNotification });
+          }
+          if (allowAudio && prefs.flashScreen) {
+            triggerScreenFlash();
           }
           onCompleteRef.current?.();
         }
@@ -186,9 +181,20 @@ function ActiveRestTimer({
       timer = setTimeout(evaluate, Math.max(120, nextEdgeDelay + 15));
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        wasHiddenRef.current = true;
+      } else {
+        if (timer) clearTimeout(timer);
+        evaluate();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
     evaluate();
     return () => {
       if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [endsAtMs, pausedLeftMs, triggerScreenFlash]);
 

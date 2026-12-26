@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useSyncExternalStore } from "react";
-import { Bell, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
+import React, { useState, useSyncExternalStore } from "react";
+import { Bell, BellRing, CheckCircle2, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { toast } from "sonner";
 import {
   DEFAULT_TIMER_PREFS,
   fireRestAlarm,
+  getAlarmManagerStatus,
   isPlayOnSilentSupported,
   loadTimerPrefs,
   playTimerSound,
+  requestAlarmNotificationPermission,
   saveTimerPrefs,
   subscribeTimerPrefs,
   TIMER_SOUND_LIST,
+  TIMER_SOUND_PRESETS,
   type TimerSoundId,
   unlockTimerAudio,
 } from "@/lib/fitness/timer-audio";
@@ -41,6 +45,11 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
     () => isPlayOnSilentSupported(),
     () => false
   );
+  const [notifOverride, setNotifOverride] = useState<string | null>(null);
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+  const alarmStatus = isClient ? getAlarmManagerStatus() : null;
+  const notifState = notifOverride ?? alarmStatus?.notifications ?? "unsupported";
 
   const selectSound = (soundId: TimerSoundId) => {
     unlockTimerAudio();
@@ -51,6 +60,30 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
   const toggle = (key: "soundEnabled" | "countdownTicks" | "vibrate" | "flashScreen" | "playOnSilent") => {
     unlockTimerAudio();
     saveTimerPrefs({ [key]: !prefs[key] });
+  };
+
+  const handleEnableAlerts = async () => {
+    unlockTimerAudio();
+    const result = await requestAlarmNotificationPermission();
+    setNotifOverride(result);
+    if (result === "granted") {
+      toast.success("Background rest alerts enabled");
+    } else if (result === "denied") {
+      toast.info("Browser alerts are blocked in site settings — in-app sound & flash still work");
+    }
+  };
+
+  const handleTestAlarm = () => {
+    unlockTimerAudio();
+    const res = fireRestAlarm({ ...prefs, soundEnabled: true });
+    const label = TIMER_SOUND_PRESETS[prefs.soundId]?.label ?? "Studio Chime";
+    if (res.soundPlayed) {
+      toast.success(`Playing ${label} alarm`);
+    } else if (res.audioState === "unsupported") {
+      toast.error("Web Audio is not supported in this browser");
+    } else {
+      toast.info("Tap again to allow browser audio playback");
+    }
   };
 
   return (
@@ -66,10 +99,7 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
         </div>
         <button
           type="button"
-          onClick={() => {
-            unlockTimerAudio();
-            fireRestAlarm({ ...prefs, soundEnabled: true });
-          }}
+          onClick={handleTestAlarm}
           className="min-h-[44px] px-3 rounded-xl bg-[#DBA12C]/15 hover:bg-[#DBA12C]/25 border border-[#DBA12C]/35 text-xs font-bold text-[color:var(--brand-accent-text)] inline-flex items-center gap-1.5 whitespace-nowrap focus-gold"
         >
           <Bell className="w-3.5 h-3.5" aria-hidden="true" />
@@ -78,7 +108,7 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
       </div>
 
       {/* Sound Preset Chips */}
-      <div className={`grid ${compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-3"} gap-2`}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {TIMER_SOUND_LIST.map((preset) => {
           const active = prefs.soundEnabled && prefs.soundId === preset.id;
           return (
@@ -170,6 +200,45 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
           <span className="truncate">Flash</span>
         </button>
       </div>
+
+      {/* Web Alarm Manager Capability Check */}
+      {isClient && alarmStatus && (
+        <div className="rounded-xl border border-border/70 bg-muted/25 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 font-mono-metric text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2
+                className={`w-3.5 h-3.5 ${alarmStatus.audio === "unsupported" ? "text-rose-500" : "text-emerald-500"}`}
+                aria-hidden="true"
+              />
+              Audio: {alarmStatus.audio === "unsupported" ? "Unavailable" : "OK"}
+            </span>
+            <span>
+              · Wake Lock: {alarmStatus.wakeLock === "supported" ? "OK" : "Off"}
+            </span>
+            <span>
+              · Alerts:{" "}
+              {notifState === "granted"
+                ? "On"
+                : notifState === "denied"
+                  ? "Blocked"
+                  : notifState === "default"
+                    ? "Ask"
+                    : "In-app"}
+            </span>
+          </div>
+
+          {notifState === "default" && (
+            <button
+              type="button"
+              onClick={() => void handleEnableAlerts()}
+              className="min-h-[44px] px-3 rounded-lg bg-secondary border border-border hover:border-[#DBA12C]/50 text-foreground font-bold inline-flex items-center gap-1.5 whitespace-nowrap focus-gold"
+            >
+              <BellRing className="w-3.5 h-3.5 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+              Enable Alerts
+            </button>
+          )}
+        </div>
+      )}
 
       {showPlayOnSilent && (
         <button
