@@ -3,7 +3,26 @@ import Capacitor
 import WebKit
 import UserNotifications
 
-private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
+fileprivate func lakzeeSerializeAlarmPayload(_ payload: [String: Any]) -> String? {
+    guard let data = try? JSONSerialization.data(withJSONObject: payload),
+          let json = String(data: data, encoding: .utf8) else {
+        return nil
+    }
+    return json
+}
+
+fileprivate func lakzeeEmitAlarmCallback(to webView: WKWebView?, id: String, payload: [String: Any]) {
+    guard !id.isEmpty, let json = lakzeeSerializeAlarmPayload(payload) else { return }
+    let safeId = id.replacingOccurrences(of: "'", with: "")
+    DispatchQueue.main.async {
+        webView?.evaluateJavaScript(
+            "window.__lakzeeAlarmCallback && window.__lakzeeAlarmCallback('\(safeId)', \(json));",
+            completionHandler: nil
+        )
+    }
+}
+
+final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
     static let handlerName = "lakzeeAlarm"
     static let notificationId = "lakzee-rest-alarm"
     weak var webView: WKWebView?
@@ -20,6 +39,7 @@ private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserN
             return
         }
         let callbackId = body["callbackId"] as? String ?? ""
+        let targetWebView = self.webView
 
         switch action {
         case "status":
@@ -35,7 +55,7 @@ private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserN
                 @unknown default:
                     notifState = "unsupported"
                 }
-                self.sendCallback(id: callbackId, payload: [
+                lakzeeEmitAlarmCallback(to: targetWebView, id: callbackId, payload: [
                     "platform": "ios",
                     "backend": "un-notification",
                     "notifications": notifState,
@@ -46,7 +66,7 @@ private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserN
 
         case "requestPermission":
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
-                self.sendCallback(id: callbackId, payload: [
+                lakzeeEmitAlarmCallback(to: targetWebView, id: callbackId, payload: [
                     "notifications": granted ? "granted" : "denied"
                 ])
             }
@@ -71,14 +91,16 @@ private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserN
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
             let request = UNNotificationRequest(identifier: Self.notificationId, content: content, trigger: trigger)
             center.add(request) { error in
-                self.sendCallback(id: callbackId, payload: ["scheduled": error == nil])
+                lakzeeEmitAlarmCallback(to: targetWebView, id: callbackId, payload: [
+                    "scheduled": error == nil
+                ])
             }
 
         case "cancel":
             let center = UNUserNotificationCenter.current()
             center.removePendingNotificationRequests(withIdentifiers: [Self.notificationId])
             center.removeDeliveredNotifications(withIdentifiers: [Self.notificationId])
-            sendCallback(id: callbackId, payload: ["cancelled": true])
+            lakzeeEmitAlarmCallback(to: targetWebView, id: callbackId, payload: ["cancelled": true])
 
         case "openSettings":
             DispatchQueue.main.async {
@@ -86,10 +108,10 @@ private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserN
                     UIApplication.shared.open(url, options: [:], completionHandler: nil)
                 }
             }
-            sendCallback(id: callbackId, payload: ["opened": true])
+            lakzeeEmitAlarmCallback(to: targetWebView, id: callbackId, payload: ["opened": true])
 
         default:
-            sendCallback(id: callbackId, payload: ["ok": false])
+            lakzeeEmitAlarmCallback(to: targetWebView, id: callbackId, payload: ["ok": false])
         }
     }
 
@@ -98,45 +120,26 @@ private final class LakzeeAlarmBridge: NSObject, WKScriptMessageHandler, UNUserN
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        if #available(iOS 14.0, *) {
-            completionHandler([.banner, .sound])
-        } else {
-            completionHandler([.alert, .sound])
-        }
-    }
-
-    private func sendCallback(id: String, payload: [String: Any]) {
-        guard !id.isEmpty,
-              let data = try? JSONSerialization.data(withJSONObject: payload),
-              let json = String(data: data, encoding: .utf8) else {
-            return
-        }
-        let safeId = id.replacingOccurrences(of: "'", with: "")
-        DispatchQueue.main.async { [weak self] in
-            self?.webView?.evaluateJavaScript(
-                "window.__lakzeeAlarmCallback && window.__lakzeeAlarmCallback('\(safeId)', \(json));",
-                completionHandler: nil
-            )
-        }
+        completionHandler([.banner, .sound])
     }
 }
 
-private final class LakzeeBridgeViewController: CAPBridgeViewController {
+final class LakzeeBridgeViewController: CAPBridgeViewController {
     private let alarmBridge = LakzeeAlarmBridge()
     private var didAttachAlarmBridge = false
+
+    override func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        attachAlarmBridgeIfReady()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         attachAlarmBridgeIfReady()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        attachAlarmBridgeIfReady()
-    }
-
     private func attachAlarmBridgeIfReady() {
-        guard !didAttachAlarmBridge, let wv = bridge?.webView else { return }
+        guard !didAttachAlarmBridge, let wv = self.webView else { return }
         didAttachAlarmBridge = true
         alarmBridge.webView = wv
         wv.configuration.userContentController.add(alarmBridge, name: LakzeeAlarmBridge.handlerName)
