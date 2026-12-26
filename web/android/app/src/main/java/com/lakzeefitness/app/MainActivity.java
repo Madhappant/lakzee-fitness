@@ -1,19 +1,30 @@
 package com.lakzeefitness.app;
 
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final String PREFS_NAME = "lakzee_prefs";
     private static final String KEY_UI_THEME = "ui_theme";
+    private static final int REQ_POST_NOTIFICATIONS = 4202;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -73,6 +84,167 @@ public class MainActivity extends BridgeActivity {
                     insetsController.setAppearanceLightNavigationBars(isLight);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String getAlarmStatus() {
+            try {
+                JSONObject json = new JSONObject();
+                json.put("platform", "android");
+                json.put("backend", "alarm-manager");
+
+                String notifState = "granted";
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    int granted = ContextCompat.checkSelfPermission(
+                        MainActivity.this,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    );
+                    if (granted != PackageManager.PERMISSION_GRANTED) {
+                        notifState = "default";
+                    }
+                }
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !nm.areNotificationsEnabled()) {
+                    notifState = "denied";
+                }
+                json.put("notifications", notifState);
+
+                String exactState = "granted";
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                    exactState = (am != null && am.canScheduleExactAlarms()) ? "granted" : "denied";
+                }
+                json.put("exactAlarm", exactState);
+                json.put("canSchedule", true);
+                return json.toString();
+            } catch (Exception ignored) {
+                return "{\"platform\":\"android\",\"notifications\":\"unsupported\",\"exactAlarm\":\"unsupported\",\"canSchedule\":false}";
+            }
+        }
+
+        @JavascriptInterface
+        public void requestAlarmPermissions() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    int granted = ContextCompat.checkSelfPermission(
+                        MainActivity.this,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    );
+                    if (granted != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(
+                            MainActivity.this,
+                            new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                            REQ_POST_NOTIFICATIONS
+                        );
+                        return;
+                    }
+                }
+                openAppNotificationSettings();
+            });
+        }
+
+        @JavascriptInterface
+        public void openExactAlarmSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                        return;
+                    }
+                } catch (Exception ignored) {
+                    // Fallback to app details settings below
+                }
+                openAppNotificationSettings();
+            });
+        }
+
+        @JavascriptInterface
+        public boolean scheduleRestAlarm(
+            long triggerAtMs,
+            String title,
+            String body,
+            String soundId,
+            boolean sound,
+            boolean vibrate
+        ) {
+            try {
+                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                if (am == null || triggerAtMs <= System.currentTimeMillis()) {
+                    return false;
+                }
+                cancelRestAlarm();
+
+                Intent intent = new Intent(MainActivity.this, RestAlarmReceiver.class);
+                intent.putExtra(RestAlarmReceiver.EXTRA_TITLE, title);
+                intent.putExtra(RestAlarmReceiver.EXTRA_BODY, body);
+                intent.putExtra(RestAlarmReceiver.EXTRA_SOUND, sound);
+                intent.putExtra(RestAlarmReceiver.EXTRA_VIBRATE, vibrate);
+                intent.putExtra("soundId", soundId);
+
+                PendingIntent pi = PendingIntent.getBroadcast(
+                    MainActivity.this,
+                    RestAlarmReceiver.NOTIFICATION_ID,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (am.canScheduleExactAlarms()) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                    } else {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                    }
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                }
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelRestAlarm() {
+            try {
+                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                Intent intent = new Intent(MainActivity.this, RestAlarmReceiver.class);
+                PendingIntent pi = PendingIntent.getBroadcast(
+                    MainActivity.this,
+                    RestAlarmReceiver.NOTIFICATION_ID,
+                    intent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+                );
+                if (am != null && pi != null) {
+                    am.cancel(pi);
+                    pi.cancel();
+                }
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    nm.cancel(RestAlarmReceiver.NOTIFICATION_ID);
+                }
+            } catch (Exception ignored) {
+                // Best-effort cleanup
+            }
+        }
+    }
+
+    private void openAppNotificationSettings() {
+        try {
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            } else {
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(Uri.parse("package:" + getPackageName()));
+            }
+            startActivity(intent);
+        } catch (Exception ignored) {
+            // Non-fatal
         }
     }
 

@@ -169,6 +169,99 @@ fn open_external_url(url: String) -> Result<(), String> {
     }
 }
 
+#[tauri::command]
+fn get_windows_alarm_status() -> serde_json::Value {
+    #[cfg(target_os = "windows")]
+    {
+        return serde_json::json!({
+            "platform": "windows",
+            "backend": "winrt-toast",
+            "notifications": "granted",
+            "exactAlarm": "granted",
+            "canSchedule": true
+        });
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        serde_json::json!({
+            "platform": "desktop",
+            "backend": "web-audio",
+            "notifications": "unsupported",
+            "exactAlarm": "unsupported",
+            "canSchedule": false
+        })
+    }
+}
+
+#[tauri::command]
+fn show_windows_alarm_notification(title: String, body: String, sound: bool) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let ps_script = concat!(
+            "try {",
+            " [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;",
+            " $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);",
+            " $textNodes = $template.GetElementsByTagName('text');",
+            " $textNodes.Item(0).AppendChild($template.CreateTextNode($env:LAKZEE_ALARM_TITLE)) > $null;",
+            " $textNodes.Item(1).AppendChild($template.CreateTextNode($env:LAKZEE_ALARM_BODY)) > $null;",
+            " $toast = [Windows.UI.Notifications.ToastNotification]::new($template);",
+            " $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Lakzee Fitness');",
+            " $notifier.Show($toast);",
+            "} catch {};",
+            "if ($env:LAKZEE_ALARM_SOUND -eq '1') { try { [System.Media.SystemSounds]::Exclamation.Play() } catch {} }"
+        );
+        std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                ps_script,
+            ])
+            .env("LAKZEE_ALARM_TITLE", title.chars().take(120).collect::<String>())
+            .env("LAKZEE_ALARM_BODY", body.chars().take(240).collect::<String>())
+            .env("LAKZEE_ALARM_SOUND", if sound { "1" } else { "0" })
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to display Windows alarm toast: {e}"))?;
+        return Ok(());
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (title, body, sound);
+        Ok(())
+    }
+}
+
+#[tauri::command]
+fn open_windows_notification_settings() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                "Start-Process 'ms-settings:notifications'",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to open Windows notification settings: {e}"))?;
+        return Ok(());
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -177,7 +270,10 @@ pub fn run() {
             get_secure_token,
             delete_secure_token,
             save_file_to_downloads,
-            open_external_url
+            open_external_url,
+            get_windows_alarm_status,
+            show_windows_alarm_notification,
+            open_windows_notification_settings
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lakzee Fitness desktop application");

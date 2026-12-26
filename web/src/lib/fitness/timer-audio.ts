@@ -1,7 +1,8 @@
 "use client";
 
 import { triggerHaptic } from "@/lib/native/bridge";
-import { isAndroidRuntime, isIOSRuntime } from "@/utils/platform";
+import { showWindowsRestToast } from "@/lib/native/alarm-bridge";
+import { isAndroidRuntime, isIOSRuntime, isWindowsRuntime } from "@/utils/platform";
 
 export type TimerSoundId = "chime" | "classic" | "bell" | "beep" | "whistle" | "soft";
 
@@ -463,6 +464,12 @@ export function fireRestAlarm(
   const notificationSent = allowNotification
     ? notifyRestCompleteIfHidden(exerciseName, Boolean(options?.forceNotification))
     : false;
+  if (allowNotification && isWindowsRuntime()) {
+    const body = exerciseName
+      ? `Rest finished after ${exerciseName}. Ready for your next set.`
+      : "Rest is over. Ready for your next set.";
+    void showWindowsRestToast("Lakzee Fitness · Rest Complete", body, prefs.soundEnabled);
+  }
   return {
     soundPlayed,
     vibrated,

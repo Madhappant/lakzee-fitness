@@ -19,6 +19,7 @@ import {
   unlockTimerAudio,
 } from "@/lib/fitness/timer-audio";
 import { TimerSoundSettings } from "@/components/member/TimerSoundSettings";
+import { cancelNativeRestAlarm, scheduleNativeRestAlarm } from "@/lib/native/alarm-bridge";
 import { isAndroidRuntime, isIOSRuntime } from "@/utils/platform";
 
 interface RestTimerProps {
@@ -94,6 +95,12 @@ function ActiveRestTimer({
     setIsFlashing(false);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      clearFlash();
+    };
+  }, [clearFlash]);
+
   const triggerScreenFlash = useCallback(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
@@ -104,11 +111,28 @@ function ActiveRestTimer({
     );
   }, [clearFlash]);
 
+  // Sync native OS alarm (Android AlarmManager / iOS UNUserNotificationCenter) with live countdown
   useEffect(() => {
+    if (endsAtMs === null || pausedLeftMs !== null || isReady) {
+      cancelNativeRestAlarm();
+      return;
+    }
+    const prefs = loadTimerPrefs();
+    const body = exerciseName
+      ? `Rest finished after ${exerciseName}. Ready for your next set.`
+      : "Rest is over. Ready for your next set.";
+    scheduleNativeRestAlarm({
+      triggerAtMs: endsAtMs,
+      title: "Lakzee Fitness · Rest Complete",
+      body,
+      soundId: prefs.soundId,
+      sound: prefs.soundEnabled,
+      vibrate: prefs.vibrate,
+    });
     return () => {
-      clearFlash();
+      cancelNativeRestAlarm();
     };
-  }, [clearFlash]);
+  }, [endsAtMs, pausedLeftMs, isReady, exerciseName]);
 
   // Keep screen awake during active countdown on supported browsers/WebViews
   useEffect(() => {

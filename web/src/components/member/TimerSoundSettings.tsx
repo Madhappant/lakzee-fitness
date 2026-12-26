@@ -1,7 +1,16 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
-import { Bell, BellRing, CheckCircle2, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Settings,
+  Smartphone,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   DEFAULT_TIMER_PREFS,
@@ -18,6 +27,12 @@ import {
   type TimerSoundId,
   unlockTimerAudio,
 } from "@/lib/fitness/timer-audio";
+import {
+  getNativeAlarmStatus,
+  type NativeAlarmStatus,
+  openNativeAlarmSettings,
+  requestNativeAlarmPermissions,
+} from "@/lib/native/alarm-bridge";
 
 interface TimerSoundSettingsProps {
   compact?: boolean;
@@ -46,10 +61,23 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
     () => false
   );
   const [notifOverride, setNotifOverride] = useState<string | null>(null);
+  const [nativeStatus, setNativeStatus] = useState<NativeAlarmStatus | null>(null);
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
+  useEffect(() => {
+    if (!isClient) return;
+    let active = true;
+    void getNativeAlarmStatus().then((status) => {
+      if (active && status) setNativeStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isClient]);
+
   const alarmStatus = isClient ? getAlarmManagerStatus() : null;
-  const notifState = notifOverride ?? alarmStatus?.notifications ?? "unsupported";
+  const notifState = notifOverride ?? nativeStatus?.notifications ?? alarmStatus?.notifications ?? "unsupported";
+  const exactState = nativeStatus?.exactAlarm ?? null;
 
   const selectSound = (soundId: TimerSoundId) => {
     unlockTimerAudio();
@@ -64,6 +92,18 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
 
   const handleEnableAlerts = async () => {
     unlockTimerAudio();
+    if (nativeStatus) {
+      const result = await requestNativeAlarmPermissions();
+      if (result) setNotifOverride(result);
+      const refreshed = await getNativeAlarmStatus();
+      if (refreshed) setNativeStatus(refreshed);
+      if (refreshed?.notifications === "granted") {
+        toast.success("Native rest alerts enabled");
+      } else {
+        toast.info("Confirm notification access in your device prompt or settings");
+      }
+      return;
+    }
     const result = await requestAlarmNotificationPermission();
     setNotifOverride(result);
     if (result === "granted") {
@@ -71,6 +111,11 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
     } else if (result === "denied") {
       toast.info("Browser alerts are blocked in site settings — in-app sound & flash still work");
     }
+  };
+
+  const handleOpenSettings = async () => {
+    unlockTimerAudio();
+    await openNativeAlarmSettings();
   };
 
   const handleTestAlarm = () => {
@@ -201,7 +246,7 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
         </button>
       </div>
 
-      {/* Web Alarm Manager Capability Check */}
+      {/* Cross-Platform Alarm Manager Capability Check (Web, APK, EXE, IPA) */}
       {isClient && alarmStatus && (
         <div className="rounded-xl border border-border/70 bg-muted/25 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2 font-mono-metric text-muted-foreground">
@@ -212,9 +257,17 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
               />
               Audio: {alarmStatus.audio === "unsupported" ? "Unavailable" : "OK"}
             </span>
-            <span>
-              · Wake Lock: {alarmStatus.wakeLock === "supported" ? "OK" : "Off"}
-            </span>
+            {nativeStatus ? (
+              <span>
+                · {nativeStatus.platform === "android"
+                  ? "APK AlarmManager"
+                  : nativeStatus.platform === "ios"
+                    ? "iOS Alerts"
+                    : "WinRT Toast"}
+              </span>
+            ) : (
+              <span>· Wake Lock: {alarmStatus.wakeLock === "supported" ? "OK" : "Off"}</span>
+            )}
             <span>
               · Alerts:{" "}
               {notifState === "granted"
@@ -225,18 +278,43 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
                     ? "Ask"
                     : "In-app"}
             </span>
+            {nativeStatus?.platform === "android" && exactState && (
+              <span>· Exact: {exactState === "granted" ? "On" : "Off"}</span>
+            )}
           </div>
 
-          {notifState === "default" && (
-            <button
-              type="button"
-              onClick={() => void handleEnableAlerts()}
-              className="min-h-[44px] px-3 rounded-lg bg-secondary border border-border hover:border-[#DBA12C]/50 text-foreground font-bold inline-flex items-center gap-1.5 whitespace-nowrap focus-gold"
-            >
-              <BellRing className="w-3.5 h-3.5 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
-              Enable Alerts
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {notifState === "default" && (
+              <button
+                type="button"
+                onClick={() => void handleEnableAlerts()}
+                className="min-h-[44px] px-3 rounded-lg bg-secondary border border-border hover:border-[#DBA12C]/50 text-foreground font-bold inline-flex items-center gap-1.5 whitespace-nowrap focus-gold"
+              >
+                <BellRing className="w-3.5 h-3.5 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+                Enable Alerts
+              </button>
+            )}
+            {nativeStatus &&
+              (nativeStatus.platform === "android" && exactState === "denied" ? (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenSettings()}
+                  className="min-h-[44px] px-3 rounded-lg bg-secondary border border-border hover:border-[#DBA12C]/50 text-foreground font-bold inline-flex items-center gap-1.5 whitespace-nowrap focus-gold"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+                  Exact Alarm
+                </button>
+              ) : notifState === "denied" ? (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenSettings()}
+                  className="min-h-[44px] px-3 rounded-lg bg-secondary border border-border hover:border-[#DBA12C]/50 text-foreground font-bold inline-flex items-center gap-1.5 whitespace-nowrap focus-gold"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+                  Settings
+                </button>
+              ) : null)}
+          </div>
         </div>
       )}
 

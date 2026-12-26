@@ -81,4 +81,64 @@ test.describe('Rest Timer & Sound Alarm Suite (Clean-Room openGym Parity)', () =
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('detects native Android AlarmManager bridge status and schedules/cancels rest alarms', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachBrowserErrorCollector(page);
+
+    await page.addInitScript(() => {
+      const calls: string[] = [];
+      (window as unknown as Record<string, unknown>).__alarmCalls = calls;
+      (window as unknown as Record<string, unknown>).LakzeeNativeBridge = {
+        getAlarmStatus: () =>
+          JSON.stringify({
+            platform: 'android',
+            backend: 'alarm-manager',
+            notifications: 'granted',
+            exactAlarm: 'denied',
+            canSchedule: true,
+          }),
+        openExactAlarmSettings: () => {
+          calls.push('openExactAlarmSettings');
+        },
+        scheduleRestAlarm: (triggerAtMs: number) => {
+          calls.push(`schedule:${triggerAtMs > Date.now()}`);
+          return true;
+        },
+        cancelRestAlarm: () => {
+          calls.push('cancel');
+        },
+      };
+    });
+
+    await page.goto('/login');
+    await page.locator('#login-email').fill('aarav.001@lakzee.test');
+    await page.locator('#login-password').fill(E2E_ADMIN_PASS);
+    await page.getByRole('button', { name: /Enter Studio/i }).click();
+    await page.waitForURL('**/member/dashboard');
+
+    await page.goto('/member/workout');
+    await page.getByRole('button', { name: /Quick Start/i }).click();
+    await page.getByRole('button', { name: /Push \(Starter PPL\)/i }).click();
+    await page.getByLabel('Mark Barbell Bench Press set 1 complete').click();
+
+    await page.getByRole('button', { name: /Open timer duration and alarm settings/i }).click();
+    const dialog = page.getByRole('dialog', { name: /Rest timer duration and alarm settings/i });
+    await expect(dialog.getByText(/APK AlarmManager/i)).toBeVisible();
+    await expect(dialog.getByText(/Exact: Off/i)).toBeVisible();
+    await dialog.getByRole('button', { name: /Exact Alarm/i }).click();
+
+    await page.getByRole('button', { name: 'Skip' }).last().click();
+
+    const recorded = await page.evaluate(
+      () => (window as unknown as { __alarmCalls: string[] }).__alarmCalls
+    );
+    expect(recorded.some((c) => c === 'schedule:true')).toBe(true);
+    expect(recorded).toContain('openExactAlarmSettings');
+    expect(recorded).toContain('cancel');
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
 });
