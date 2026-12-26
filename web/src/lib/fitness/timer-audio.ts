@@ -1,0 +1,446 @@
+"use client";
+
+import { triggerHaptic } from "@/lib/native/bridge";
+import { isAndroidRuntime, isIOSRuntime } from "@/utils/platform";
+
+export type TimerSoundId = "chime" | "classic" | "bell" | "beep" | "whistle" | "soft";
+
+export interface TimerAlarmPrefs {
+  soundEnabled: boolean;
+  soundId: TimerSoundId;
+  countdownTicks: boolean;
+  vibrate: boolean;
+  flashScreen: boolean;
+  playOnSilent: boolean;
+}
+
+export interface TimerToneSpec {
+  freq: number;
+  dur: number;
+  offset: number;
+  glideTo?: number;
+}
+
+export interface TimerSoundPreset {
+  id: TimerSoundId;
+  label: string;
+  description: string;
+  peak: number;
+  holdRatio: number;
+  timbre: "sine" | "bright" | "bell";
+  tones: TimerToneSpec[];
+}
+
+export const TIMER_PREFS_STORAGE_KEY = "lakzee_timer_prefs_v1";
+
+export const DEFAULT_TIMER_PREFS: TimerAlarmPrefs = {
+  soundEnabled: true,
+  soundId: "chime",
+  countdownTicks: true,
+  vibrate: true,
+  flashScreen: true,
+  playOnSilent: false,
+};
+
+/**
+ * Six original Web Audio alarm recipes (zero bundled MP3 files; works offline on
+ * Web, Android APK, Windows EXE, and iOS IPA).
+ */
+export const TIMER_SOUND_PRESETS: Record<TimerSoundId, TimerSoundPreset> = {
+  chime: {
+    id: "chime",
+    label: "Studio Chime",
+    description: "Bright 3-note cue built to cut through gym music",
+    peak: 0.85,
+    holdRatio: 0.58,
+    timbre: "bright",
+    tones: [
+      { freq: 1175, dur: 0.16, offset: 0 },
+      { freq: 880, dur: 0.15, offset: 0.21 },
+      { freq: 1480, dur: 0.46, offset: 0.41 },
+    ],
+  },
+  classic: {
+    id: "classic",
+    label: "Classic Trio",
+    description: "Balanced 3-beep alert suited for headphones",
+    peak: 0.36,
+    holdRatio: 0.05,
+    timbre: "sine",
+    tones: [
+      { freq: 784, dur: 0.16, offset: 0 },
+      { freq: 784, dur: 0.16, offset: 0.24 },
+      { freq: 1175, dur: 0.38, offset: 0.48 },
+    ],
+  },
+  bell: {
+    id: "bell",
+    label: "Gym Bell",
+    description: "Glassy two-strike chime with natural sustain",
+    peak: 0.52,
+    holdRatio: 0,
+    timbre: "bell",
+    tones: [
+      { freq: 1397, dur: 0.85, offset: 0 },
+      { freq: 1047, dur: 1.2, offset: 0.38 },
+    ],
+  },
+  beep: {
+    id: "beep",
+    label: "Sport Watch",
+    description: "Two crisp double-beeps like a track stopwatch",
+    peak: 0.78,
+    holdRatio: 0.76,
+    timbre: "bright",
+    tones: [
+      { freq: 1660, dur: 0.075, offset: 0 },
+      { freq: 1660, dur: 0.075, offset: 0.125 },
+      { freq: 1660, dur: 0.075, offset: 0.38 },
+      { freq: 1660, dur: 0.075, offset: 0.505 },
+    ],
+  },
+  whistle: {
+    id: "whistle",
+    label: "Coach Whistle",
+    description: "Two rising swept cues for high-energy sets",
+    peak: 0.68,
+    holdRatio: 0.52,
+    timbre: "sine",
+    tones: [
+      { freq: 1220, dur: 0.16, offset: 0, glideTo: 2050 },
+      { freq: 1450, dur: 0.38, offset: 0.22, glideTo: 2480 },
+    ],
+  },
+  soft: {
+    id: "soft",
+    label: "Soft Chord",
+    description: "Warm low rising triad for quiet spaces",
+    peak: 0.28,
+    holdRatio: 0,
+    timbre: "sine",
+    tones: [
+      { freq: 587, dur: 0.4, offset: 0 },
+      { freq: 740, dur: 0.4, offset: 0.18 },
+      { freq: 880, dur: 0.78, offset: 0.36 },
+    ],
+  },
+};
+
+export const TIMER_SOUND_LIST: TimerSoundPreset[] = Object.values(TIMER_SOUND_PRESETS);
+
+const HARMONIC_PROFILES: Record<"bright" | "bell", number[]> = {
+  bright: [1, 0.55, 0.32, 0.18],
+  bell: [1, 0.22, 0.48, 0.1, 0.28],
+};
+
+interface AudioSessionLike {
+  type: "auto" | "playback" | "transient" | "transient-solo" | "ambient" | "play-and-record";
+}
+
+type WindowWithWebkitAudio = Window & {
+  webkitAudioContext?: typeof AudioContext;
+};
+
+type NavigatorWithAudioSession = Navigator & {
+  audioSession?: AudioSessionLike;
+};
+
+let sharedCtx: AudioContext | null = null;
+let cachedWaveCtx: AudioContext | null = null;
+let cachedWaves: Partial<Record<"bright" | "bell", PeriodicWave>> = {};
+let sleepTimer: ReturnType<typeof setTimeout> | null = null;
+let sleepTargetMs = 0;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctor = window.AudioContext || (window as WindowWithWebkitAudio).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!sharedCtx || sharedCtx.state === "closed") {
+    sharedCtx = new Ctor();
+  }
+  return sharedCtx;
+}
+
+function wakeContext(): AudioContext | null {
+  const ctx = getAudioContext();
+  if (!ctx) return null;
+  if (ctx.state !== "running") {
+    void ctx.resume().catch(() => {});
+  }
+  return ctx;
+}
+
+function scheduleAutoSuspend(secondsFromNow: number): void {
+  const target = Date.now() + Math.max(0, secondsFromNow) * 1000 + 1200;
+  if (sleepTimer && target <= sleepTargetMs) return;
+  sleepTargetMs = target;
+  if (sleepTimer) clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(() => {
+    sleepTimer = null;
+    try {
+      if (sharedCtx && sharedCtx.state === "running") {
+        void sharedCtx.suspend().catch(() => {});
+      }
+    } catch {
+      // Ignore browser policy errors
+    }
+  }, Math.max(100, target - Date.now()));
+}
+
+function applyTimbre(ctx: AudioContext, osc: OscillatorNode, timbre: "sine" | "bright" | "bell"): void {
+  if (timbre === "sine") {
+    osc.type = "sine";
+    return;
+  }
+  if (typeof ctx.createPeriodicWave !== "function") {
+    osc.type = "triangle";
+    return;
+  }
+  if (cachedWaveCtx !== ctx) {
+    cachedWaveCtx = ctx;
+    cachedWaves = {};
+  }
+  let wave = cachedWaves[timbre];
+  if (!wave) {
+    const amps = HARMONIC_PROFILES[timbre];
+    const real = new Float32Array(amps.length + 1);
+    const imag = new Float32Array([0, ...amps]);
+    wave = ctx.createPeriodicWave(real, imag);
+    cachedWaves[timbre] = wave;
+  }
+  osc.setPeriodicWave(wave);
+}
+
+function scheduleTone(
+  ctx: AudioContext,
+  spec: TimerToneSpec,
+  peak: number,
+  holdRatio: number,
+  timbre: "sine" | "bright" | "bell"
+): number {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  applyTimbre(ctx, osc, timbre);
+
+  const start = ctx.currentTime + Math.max(0, spec.offset);
+  const dur = Math.max(0.04, spec.dur);
+  osc.frequency.setValueAtTime(spec.freq, start);
+  if (spec.glideTo && spec.glideTo > 0) {
+    osc.frequency.linearRampToValueAtTime(spec.glideTo, start + dur);
+  }
+
+  gain.gain.setValueAtTime(0.001, start);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.01, peak), start + 0.018);
+  if (holdRatio > 0) {
+    gain.gain.setValueAtTime(Math.max(0.01, peak), start + dur * Math.min(0.92, holdRatio));
+  }
+  gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+  osc.start(start);
+  osc.stop(start + dur + 0.04);
+  return spec.offset + dur + 0.04;
+}
+
+export function isPlayOnSilentSupported(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as NavigatorWithAudioSession;
+  if (!nav.audioSession) return false;
+  // Offer only on iOS/iPadOS Safari & PWA (native iOS shell keeps ambient so music mixes)
+  if (isIOSRuntime()) return false;
+  const ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+export function applyPlayOnSilent(enabled: boolean): void {
+  if (typeof navigator === "undefined") return;
+  const nav = navigator as NavigatorWithAudioSession;
+  if (!nav.audioSession) return;
+  if (isIOSRuntime()) {
+    try {
+      nav.audioSession.type = "ambient";
+    } catch {
+      // Unsupported WebKit build
+    }
+    return;
+  }
+  if (!isPlayOnSilentSupported()) return;
+  try {
+    nav.audioSession.type = enabled ? "playback" : "ambient";
+  } catch {
+    try {
+      nav.audioSession.type = "auto";
+    } catch {
+      // Ignore unsupported audioSession transitions
+    }
+  }
+}
+
+/**
+ * Lazily pre-creates the AudioContext on idle so the first tap feels instantaneous.
+ */
+export function prepareTimerAudio(): void {
+  if (typeof window === "undefined") return;
+  const schedule = (fn: () => void) => {
+    const win = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (typeof win.requestIdleCallback === "function") {
+      win.requestIdleCallback(fn);
+    } else {
+      window.setTimeout(fn, 200);
+    }
+  };
+  schedule(() => {
+    try {
+      getAudioContext();
+    } catch {
+      // Optional audio API
+    }
+  });
+}
+
+/**
+ * Must be invoked inside a user gesture (set checkmark, Start Rest, preview click)
+ * so iOS/Safari unlocks Web Audio before the end-of-rest tick arrives.
+ */
+export function unlockTimerAudio(): void {
+  try {
+    const ctx = wakeContext();
+    if (ctx) scheduleAutoSuspend(0);
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function playTimerSound(soundId: TimerSoundId): void {
+  try {
+    const ctx = wakeContext();
+    if (!ctx) return;
+    const preset = TIMER_SOUND_PRESETS[soundId] ?? TIMER_SOUND_PRESETS.chime;
+    let maxEnd = 0;
+    for (const spec of preset.tones) {
+      const end = scheduleTone(ctx, spec, preset.peak, preset.holdRatio, preset.timbre);
+      if (end > maxEnd) maxEnd = end;
+    }
+    scheduleAutoSuspend(maxEnd);
+  } catch {
+    // Ignore autoplay/policy errors
+  }
+}
+
+export function playCountdownPip(enabled: boolean): void {
+  if (!enabled) return;
+  try {
+    const ctx = wakeContext();
+    if (!ctx) return;
+    const end = scheduleTone(ctx, { freq: 660, dur: 0.095, offset: 0 }, 0.3, 0, "sine");
+    scheduleAutoSuspend(end);
+  } catch {
+    // Ignore autoplay/policy errors
+  }
+}
+
+export function triggerTimerVibration(enabled: boolean): void {
+  if (!enabled || typeof navigator === "undefined") return;
+  if (isAndroidRuntime() || isIOSRuntime()) {
+    void triggerHaptic("success");
+    // Double pulse inside native shell when vibration API is also available on Android
+    if (isAndroidRuntime() && typeof navigator.vibrate === "function") {
+      try {
+        navigator.vibrate([180, 90, 220]);
+      } catch {
+        // Non-fatal
+      }
+    }
+    return;
+  }
+  if (typeof navigator.vibrate === "function") {
+    try {
+      navigator.vibrate([180, 90, 180, 90, 240]);
+    } catch {
+      // Ignored on browsers without vibration permission
+    }
+  }
+}
+
+export function notifyRestCompleteIfHidden(exerciseName?: string): void {
+  if (typeof document === "undefined" || !document.hidden) return;
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    const body = exerciseName
+      ? `Rest finished after ${exerciseName}. Ready for your next set.`
+      : "Rest is over. Ready for your next set.";
+    new Notification("Lakzee Fitness · Rest Complete", {
+      body,
+      tag: "lakzee-rest-timer",
+    });
+  } catch {
+    // Optional notification API
+  }
+}
+
+export function fireRestAlarm(prefs: TimerAlarmPrefs, exerciseName?: string): void {
+  if (prefs.soundEnabled) {
+    applyPlayOnSilent(prefs.playOnSilent);
+    playTimerSound(prefs.soundId);
+  }
+  triggerTimerVibration(prefs.vibrate);
+  notifyRestCompleteIfHidden(exerciseName);
+}
+
+const PREFS_LISTENERS = new Set<() => void>();
+
+export function loadTimerPrefs(): TimerAlarmPrefs {
+  if (typeof window === "undefined") return DEFAULT_TIMER_PREFS;
+  try {
+    const raw = window.localStorage.getItem(TIMER_PREFS_STORAGE_KEY);
+    if (!raw) return DEFAULT_TIMER_PREFS;
+    const parsed = JSON.parse(raw) as Partial<TimerAlarmPrefs>;
+    const soundId: TimerSoundId =
+      parsed.soundId && Object.hasOwn(TIMER_SOUND_PRESETS, parsed.soundId)
+        ? parsed.soundId
+        : DEFAULT_TIMER_PREFS.soundId;
+    return {
+      soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : DEFAULT_TIMER_PREFS.soundEnabled,
+      soundId,
+      countdownTicks:
+        typeof parsed.countdownTicks === "boolean" ? parsed.countdownTicks : DEFAULT_TIMER_PREFS.countdownTicks,
+      vibrate: typeof parsed.vibrate === "boolean" ? parsed.vibrate : DEFAULT_TIMER_PREFS.vibrate,
+      flashScreen: typeof parsed.flashScreen === "boolean" ? parsed.flashScreen : DEFAULT_TIMER_PREFS.flashScreen,
+      playOnSilent: typeof parsed.playOnSilent === "boolean" ? parsed.playOnSilent : DEFAULT_TIMER_PREFS.playOnSilent,
+    };
+  } catch {
+    return DEFAULT_TIMER_PREFS;
+  }
+}
+
+export function saveTimerPrefs(patch: Partial<TimerAlarmPrefs>): TimerAlarmPrefs {
+  const next: TimerAlarmPrefs = { ...loadTimerPrefs(), ...patch };
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(TIMER_PREFS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Storage quota full or unavailable
+    }
+    applyPlayOnSilent(next.playOnSilent);
+    PREFS_LISTENERS.forEach((cb) => cb());
+  }
+  return next;
+}
+
+export function subscribeTimerPrefs(cb: () => void): () => void {
+  PREFS_LISTENERS.add(cb);
+  if (typeof window === "undefined") {
+    return () => {
+      PREFS_LISTENERS.delete(cb);
+    };
+  }
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === TIMER_PREFS_STORAGE_KEY) cb();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    PREFS_LISTENERS.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}

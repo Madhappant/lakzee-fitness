@@ -10,6 +10,7 @@ import {
   fetchMyPortalSummary,
   updateMyPreferences,
 } from "@/lib/api/member-portal";
+import { TimerSoundSettings } from "@/components/member/TimerSoundSettings";
 
 export function MemberTrainingPreferencesCard() {
   const queryClient = useQueryClient();
@@ -210,6 +211,10 @@ export function MemberTrainingPreferencesCard() {
             {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Preferences
           </button>
+        </div>
+
+        <div className="border-t border-border/70 pt-4">
+          <TimerSoundSettings />
         </div>
       </div>
     </div>

@@ -49,6 +49,7 @@ import {
   toKg,
 } from "@/lib/fitness/workout-helpers";
 import { triggerHaptic } from "@/lib/native/bridge";
+import { unlockTimerAudio } from "@/lib/fitness/timer-audio";
 
 interface LiveWorkoutLoggerProps {
   initialDraft: ActiveWorkoutDraft;
@@ -255,6 +256,7 @@ export function LiveWorkoutLogger({
       completedAt: nextDone ? new Date().toISOString() : null,
     });
     if (nextDone) {
+      unlockTimerAudio();
       void triggerHaptic("light");
       onOpenRestTimer(ex.name, ex.restSeconds ?? 60);
     }

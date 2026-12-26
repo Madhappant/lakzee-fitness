@@ -27,6 +27,7 @@ import type { MemberRoutineTemplateRecord } from "@/lib/api/member-portal";
 import type { AssignedWorkoutDay, WorkoutWeightUnit } from "@/lib/api/types";
 import BodyMap from "@/components/BodyMap";
 import RestTimer from "@/components/RestTimer";
+import { unlockTimerAudio } from "@/lib/fitness/timer-audio";
 import { detectMusclesFromText } from "@/data/muscles";
 import {
   type ActiveWorkoutDraft,
@@ -108,6 +109,7 @@ export default function MemberWorkoutPage() {
   const [isRestTimerOpen, setIsRestTimerOpen] = useState(false);
   const [restInitialSeconds, setRestInitialSeconds] = useState(60);
   const [currentRestExercise, setCurrentRestExercise] = useState("");
+  const [restTriggerId, setRestTriggerId] = useState(0);
 
   // Modals
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
@@ -198,8 +200,10 @@ export default function MemberWorkoutPage() {
   };
 
   const openRestTimer = (exerciseName: string, seconds = 60) => {
+    unlockTimerAudio();
     setCurrentRestExercise(exerciseName);
     setRestInitialSeconds(Math.max(15, seconds || 60));
+    setRestTriggerId((prev) => prev + 1);
     setIsRestTimerOpen(true);
   };
 
@@ -303,6 +307,7 @@ export default function MemberWorkoutPage() {
         onClose={() => setIsRestTimerOpen(false)}
         exerciseName={currentRestExercise}
         initialSeconds={restInitialSeconds}
+        triggerId={restTriggerId}
       />
 
       {isLibraryOpen && (
