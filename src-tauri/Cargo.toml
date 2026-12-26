@@ -1,6 +1,6 @@
 [package]
 name = "lakzee-fitness"
-version = "1.2.0"
+version = "1.2.1"
 description = "Lakzee Fitness Studio Desktop App"
 authors = ["Lakzee Fitness"]
 edition = "2021"

@@ -114,7 +114,8 @@ test.describe('Authentication & Admin Dashboard E2E Flow', () => {
     await page.getByRole('button', { name: /Enter Studio/i }).click();
 
     await page.waitForURL('**/member/dashboard');
-    await expect(page.getByRole('heading', { name: /Welcome Back, Aarav!/i })).toBeVisible();
+    await expect(page.getByText(/Today\s*·\s*Aarav/i)).toBeVisible();
+    await expect(page.getByText('This week')).toBeVisible();
 
     const mobileMenuBtn = page.getByRole('button', { name: 'Open mobile navigation menu' });
     if (await mobileMenuBtn.isVisible()) {
