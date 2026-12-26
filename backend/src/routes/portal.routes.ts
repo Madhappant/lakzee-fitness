@@ -10,12 +10,35 @@ import {
   getMyWorkoutSessions,
   patchMyWorkoutSession,
 } from '../controllers/workout-session.controller';
+import {
+  createMyBodyProgress,
+  createMyJournalNote,
+  createMyRoutine,
+  deleteMyBodyProgress,
+  deleteMyJournalNote,
+  deleteMyRoutine,
+  exportMyPortalData,
+  getMyBodyProgress,
+  getMyJournal,
+  getMyPreferences,
+  getMyRoutines,
+  getMySummary,
+  patchMyJournalNote,
+  patchMyPreferences,
+  patchMyRoutine,
+} from '../controllers/member-portal.controller';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { upload } from '../middlewares/upload.middleware';
 import { validateRequest } from '../middlewares/validate.middleware';
 import {
   applyRoutineFromSessionBodySchema,
+  createJournalNoteBodySchema,
+  createMemberRoutineBodySchema,
+  logBodyProgressBodySchema,
   saveWorkoutSessionBodySchema,
+  updateJournalNoteBodySchema,
+  updateMemberPreferencesBodySchema,
+  updateMemberRoutineBodySchema,
   updateWorkoutSessionBodySchema,
   workoutSessionListQuerySchema,
 } from '../validators/domain.schemas';
@@ -45,5 +68,22 @@ router.post(
 );
 router.get('/workout-prs', getMyWorkoutPrs);
 router.get('/exercises/:exerciseKey/history', getMyExerciseHistory);
+
+// v1.2.0: Member Portal Suite (Summary, Routines, Preferences, Self-Progress, Journal & Export)
+router.get('/summary', getMySummary);
+router.get('/routines', getMyRoutines);
+router.post('/routines', validateRequest({ body: createMemberRoutineBodySchema }), createMyRoutine);
+router.patch('/routines/:id', validateRequest({ body: updateMemberRoutineBodySchema }), patchMyRoutine);
+router.delete('/routines/:id', deleteMyRoutine);
+router.get('/preferences', getMyPreferences);
+router.patch('/preferences', validateRequest({ body: updateMemberPreferencesBodySchema }), patchMyPreferences);
+router.get('/progress', getMyBodyProgress);
+router.post('/progress', validateRequest({ body: logBodyProgressBodySchema }), createMyBodyProgress);
+router.delete('/progress/:entryId', deleteMyBodyProgress);
+router.get('/journal', getMyJournal);
+router.post('/journal', validateRequest({ body: createJournalNoteBodySchema }), createMyJournalNote);
+router.patch('/journal/:id', validateRequest({ body: updateJournalNoteBodySchema }), patchMyJournalNote);
+router.delete('/journal/:id', deleteMyJournalNote);
+router.get('/export', exportMyPortalData);
 
 export default router;

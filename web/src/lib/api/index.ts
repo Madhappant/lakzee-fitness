@@ -10,6 +10,7 @@ export * from "./dashboard";
 export * from "./reports";
 export * from "./expenses";
 export * from "./portal";
+export * from "./member-portal";
 export * from "./workouts";
 export * from "./settings";
 export * from "./staff";

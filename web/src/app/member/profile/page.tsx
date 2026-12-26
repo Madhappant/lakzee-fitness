@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchMyProfile, uploadMyPhoto } from "@/lib/api/portal";
+import { MemberTrainingPreferencesCard } from "@/components/member/MemberTrainingPreferencesCard";
 import { toast } from "sonner";
 
 type PhoneStep = "IDLE" | "REQUEST_OTP" | "VERIFY_OTP" | "SUCCESS";
@@ -294,6 +295,8 @@ export default function MemberProfilePage() {
               </button>
             </div>
           </div>
+
+          <MemberTrainingPreferencesCard />
         </div>
       </div>
 

@@ -39,10 +39,13 @@ model Branch {
   inquiries        ConsultationInquiry[]
   notificationLogs NotificationLog[]
   exercises        Exercise[]
-  memberWorkouts          MemberWorkout[]
-  workoutSessions         WorkoutSession[]
-  exercisePersonalRecords ExercisePersonalRecord[]
-  bodyProgress            BodyProgress[]
+  memberWorkouts            MemberWorkout[]
+  memberRoutineTemplates    MemberRoutineTemplate[]
+  memberTrainingPreferences MemberTrainingPreferences[]
+  memberJournalNotes        MemberJournalNote[]
+  workoutSessions           WorkoutSession[]
+  exercisePersonalRecords   ExercisePersonalRecord[]
+  bodyProgress              BodyProgress[]
   foodItems        FoodItem[]
   memberDietPlans  MemberDietPlan[]
   trainers         Trainer[]
@@ -167,10 +170,13 @@ model MemberProfile {
   dietPlans         DietPlan[]
   workoutRoutines   WorkoutRoutine[]
   notificationLogs  NotificationLog[]
-  memberWorkouts          MemberWorkout[]
-  workoutSessions         WorkoutSession[]
-  exercisePersonalRecords ExercisePersonalRecord[]
-  bodyProgress            BodyProgress[]
+  memberWorkouts            MemberWorkout[]
+  memberRoutineTemplates    MemberRoutineTemplate[]
+  memberTrainingPreferences MemberTrainingPreferences?
+  memberJournalNotes        MemberJournalNote[]
+  workoutSessions           WorkoutSession[]
+  exercisePersonalRecords   ExercisePersonalRecord[]
+  bodyProgress              BodyProgress[]
   memberDietPlans   MemberDietPlan[]
   ptAssignments     PTAssignment[]
   ptSessionLogs     PTSessionLog[]
@@ -631,6 +637,62 @@ model ExercisePersonalRecord {
 
   @@unique([memberId, exerciseKey, recordType])
   @@index([branchId, memberId, achievedAt(sort: Desc)])
+}
+
+model MemberRoutineTemplate {
+  id               String        @id @default(uuid())
+  branchId         String?
+  branch           Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId         String
+  member           MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  folder           String        @default("My Routines")
+  title            String
+  colorToken       String        @default("gold") // gold | emerald | sky | rose | violet | amber
+  note             String?
+  assignedWeekdays String[]      @default([]) // mon | tue | wed | thu | fri | sat | sun
+  rotationOrder    Int?
+  isArchived       Boolean       @default(false)
+  exercises        Json          // Array<{ exerciseId?, exerciseName, muscleGroup?, equipment?, sets, reps, restSeconds?, perSide?, supersetGroup?, notes? }>
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([memberId, isArchived, rotationOrder])
+  @@index([branchId, memberId])
+}
+
+model MemberTrainingPreferences {
+  id                 String        @id @default(uuid())
+  branchId           String?
+  branch             Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId           String        @unique
+  member             MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  planMode           String        @default("WEEKLY") // WEEKLY | ROTATION
+  weeklyGoalDays     Int           @default(4)
+  restDefaultSeconds Int           @default(90)
+  preferredUnit      String        @default("kg") // kg | lb
+  effortMode         String        @default("RIR") // RIR | RPE
+  goalWeightKg       Float?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([branchId])
+}
+
+model MemberJournalNote {
+  id        String        @id @default(uuid())
+  branchId  String?
+  branch    Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  mood      String?       // STRONG | NORMAL | TIRED | SORE
+  entryDate DateTime      @default(now())
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([memberId, entryDate(sort: Desc)])
+  @@index([branchId, memberId])
 }
 
 // ============================================================================

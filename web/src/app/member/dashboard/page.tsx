@@ -1,383 +1,426 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
-import { fetchMyProfile, fetchMyAttendance } from "@/lib/api/portal";
-import { SEMANTIC_STYLES, getMembershipSemantic } from "@/lib/semantic-colors";
-import {
-  Loader2,
-  CalendarCheck,
-  Clock,
-  ShieldCheck,
-  Dumbbell,
-  ArrowRight,
-  UserCircle,
-  Utensils,
-  CreditCard,
-} from "lucide-react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  BedDouble,
+  Check,
+  CreditCard,
+  Dumbbell,
+  Flame,
+  Loader2,
+  Play,
+  QrCode,
+  ShieldCheck,
+  TrendingUp,
+  Utensils,
+} from "lucide-react";
+import { fetchMyProfile } from "@/lib/api/portal";
+import {
+  fetchMyPortalSummary,
+  type MemberRoutineTemplateRecord,
+} from "@/lib/api/member-portal";
+import { RoutineFolderCard } from "@/components/member/RoutineFolderCard";
+import {
+  type ActiveWorkoutDraft,
+  makeClientId,
+  normalizeExerciseKey,
+  saveDraftSession,
+} from "@/lib/fitness/workout-helpers";
+import { detectMusclesFromText } from "@/data/muscles";
 
 const QRCodeSVG = dynamic(() => import("qrcode.react").then((m) => m.QRCodeSVG), {
   ssr: false,
-  loading: () => <div className="w-[200px] h-[200px] animate-pulse rounded bg-muted/40" />,
-});
-const ActivityHeatmap = dynamic(() => import("@/components/ActivityHeatmap"), {
-  ssr: false,
+  loading: () => <div className="w-[164px] h-[164px] animate-pulse rounded-xl bg-muted/40" />,
 });
 
+const BodyMap = dynamic(() => import("@/components/BodyMap"), { ssr: false });
+
 export default function MemberDashboard() {
+  const router = useRouter();
+
   const { data: profileData, isLoading: profileLoading } = useQuery({
     queryKey: ["myProfile"],
     queryFn: fetchMyProfile,
   });
 
-  const { data: attendanceData, isLoading: attendanceLoading } = useQuery({
-    queryKey: ["myAttendance"],
-    queryFn: fetchMyAttendance,
+  const { data: summaryData, isLoading: summaryLoading } = useQuery({
+    queryKey: ["myPortalSummary"],
+    queryFn: fetchMyPortalSummary,
   });
 
-  if (profileLoading || attendanceLoading) {
+  const profile = profileData?.data;
+  const summary = summaryData?.data;
+  const activeSubscription = profile?.subscriptions?.[0];
+
+  const [mountTimeMs] = useState(() => Date.now());
+
+  const daysRemaining = useMemo(() => {
+    if (!activeSubscription?.endDate) return 0;
+    const diff = new Date(activeSubscription.endDate).getTime() - mountTimeMs;
+    return Math.max(0, Math.ceil(diff / 86_400_000));
+  }, [activeSubscription, mountTimeMs]);
+
+  const todayLabel = useMemo(() => {
+    return new Date().toLocaleDateString("en-IN", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+    });
+  }, []);
+
+  const todayRoutine = summary?.todayRoutine ?? null;
+  const todayMuscles = useMemo(() => {
+    if (!todayRoutine?.exercises?.length) return [];
+    const text = todayRoutine.exercises
+      .map((e) => `${e.muscleGroup || ""} ${e.exerciseName || ""}`)
+      .join(" ");
+    return detectMusclesFromText(text);
+  }, [todayRoutine]);
+
+  const launchRoutine = (routine: MemberRoutineTemplateRecord) => {
+    const unit = summary?.preferences?.preferredUnit === "lb" ? "lb" : "kg";
+    const draft: ActiveWorkoutDraft = {
+      clientSessionId: makeClientId("sess"),
+      routineDayName: routine.title,
+      title: routine.title,
+      startedAt: new Date().toISOString(),
+      effortMode: summary?.preferences?.effortMode === "RPE" ? "RPE" : "RIR",
+      unit,
+      exercises: (routine.exercises || []).map((ex) => ({
+        clientKey: makeClientId("ex"),
+        exerciseId: ex.exerciseId ?? null,
+        exerciseKey: normalizeExerciseKey(ex.exerciseName),
+        name: ex.exerciseName,
+        muscleGroup: ex.muscleGroup ?? null,
+        equipment: ex.equipment ?? null,
+        supersetGroup: ex.supersetGroup ?? null,
+        restSeconds: ex.restSeconds ?? summary?.preferences?.restDefaultSeconds ?? 90,
+        targetRepsLabel: ex.reps,
+        notes: ex.notes ?? "",
+        sets: Array.from({ length: Math.max(1, ex.sets || 3) }, (_, idx) => ({
+          clientKey: makeClientId("set"),
+          setNumber: idx + 1,
+          setType: "WORKING",
+          weight: 0,
+          reps: parseInt(String(ex.reps).match(/\d+/)?.[0] || "10", 10),
+          repsPerSide: Boolean(ex.perSide),
+          completed: false,
+        })),
+      })),
+    };
+    saveDraftSession(draft);
+    router.push("/member/workout");
+  };
+
+  if (profileLoading || summaryLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
+        <Loader2 className="w-8 h-8 animate-spin text-[color:var(--brand-accent-text)]" aria-hidden="true" />
       </div>
     );
   }
 
-  const profile = profileData?.data;
-  const recentAttendance = attendanceData?.data || [];
-  const activeSubscription = profile?.subscriptions?.[0];
-  
-  // Calculate days remaining
-  let daysRemaining = 0;
-  if (activeSubscription) {
-    const end = new Date(activeSubscription.endDate);
-    const now = new Date();
-    const diff = end.getTime() - now.getTime();
-    daysRemaining = Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
-  }
-
-  // Calculate 7-day rolling attendance pips using local studio calendar dates (IST-safe)
-  const toLocalYmd = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const last7DayFlags = Array.from({ length: 7 }, (_, idx) => {
-    const target = new Date();
-    target.setDate(target.getDate() - (6 - idx));
-    const ymd = toLocalYmd(target);
-    return recentAttendance.some((log: any) => {
-      const raw = log?.date || log?.checkIn;
-      if (!raw) return false;
-      const parsed = new Date(raw);
-      return !Number.isNaN(parsed.getTime()) && toLocalYmd(parsed) === ymd;
-    });
-  });
+  const week = summary?.thisWeek;
+  const goalDays = Math.max(1, week?.weeklyGoalDays ?? 4);
+  const doneDays = week?.daysTrained ?? 0;
+  const goalRatio = Math.min(1, doneDays / goalDays);
+  const ringCircumference = 2 * Math.PI * 22;
+  const ringDashOffset = ringCircumference * (1 - goalRatio);
 
   return (
-    <div className="space-y-7 pb-12">
-      {/* Editorial Header + Compact Tier Pill */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#DBA12C]" aria-hidden="true" />
-            <p className="font-mono-metric text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              Lakzee Fitness Studio
-            </p>
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Welcome Back, {profile?.user?.firstName}!
+    <div className="max-w-5xl mx-auto space-y-6 pb-8">
+      {/* Today Header + Streak Flame Pill */}
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="font-mono-metric text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            Today · {profile?.user?.firstName || "Athlete"}
+          </p>
+          <h1 className="font-display text-xl sm:text-4xl font-extrabold tracking-tight text-foreground mt-0.5">
+            {todayLabel}
           </h1>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {activeSubscription ? (
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/70 border border-border text-xs font-medium text-foreground">
-                <span>Tier: {activeSubscription.plan?.name}</span>
-                <span className="font-mono-metric font-bold text-[#F2C14E]">
-                  {daysRemaining} days left
-                </span>
+        </div>
+        <div className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full bg-card border border-border font-mono-metric text-sm font-extrabold text-foreground shadow-sm">
+          <Flame className="w-4 h-4 text-[color:var(--brand-accent-text)] fill-current" aria-hidden="true" />
+          <span>{summary?.streakDays ?? 0}</span>
+        </div>
+      </div>
+
+      {/* Hero Today's Routine Card */}
+      <div className="glass-panel rounded-3xl border border-[#DBA12C]/35 p-5 sm:p-6 bg-gradient-to-br from-[#DBA12C]/12 via-card/60 to-transparent overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+          <div className="sm:col-span-7 space-y-3">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-metric uppercase tracking-wider font-bold text-[color:var(--brand-accent-text)]">
+              <span className="w-2 h-2 rounded-full bg-[#DBA12C]" aria-hidden="true" />
+              <span>
+                {summary?.preferences?.planMode === "ROTATION"
+                  ? "Next in Rotation"
+                  : "Today's Routine"}
               </span>
-            ) : (
-              <p className="text-sm text-muted-foreground">Ready to train on the Obsidian floor today?</p>
-            )}
+            </div>
+
+            <h2 className="font-display text-2xl sm:text-3xl font-black text-foreground">
+              {todayRoutine?.title || summary?.assignedWorkoutTitle || "Build Your Session"}
+            </h2>
+
+            <p className="text-sm text-muted-foreground">
+              {week?.trainedToday
+                ? "Done for today. Strong work keeping the streak alive."
+                : todayRoutine
+                  ? `${todayRoutine.exercises.length} exercises ready. Tap start to log sets & PRs.`
+                  : "Tap muscles on the body map to generate a custom workout instantly."}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {todayRoutine ? (
+                <button
+                  type="button"
+                  onClick={() => launchRoutine(todayRoutine)}
+                  className="min-h-[48px] px-6 rounded-2xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-sm font-extrabold inline-flex items-center justify-center gap-2 gold-glow-sm active:scale-[0.98] transition-surface focus-gold"
+                >
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                  {week?.trainedToday ? "Train again" : "Start session"}
+                </button>
+              ) : (
+                <Link
+                  href="/member/train"
+                  className="min-h-[48px] px-6 rounded-2xl bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] text-sm font-extrabold inline-flex items-center justify-center gap-2 gold-glow-sm active:scale-[0.98] transition-surface focus-gold"
+                >
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                  Tap muscles to train
+                </Link>
+              )}
+              <Link
+                href="/member/workout"
+                className="min-h-[48px] px-4 rounded-2xl bg-secondary/80 hover:bg-secondary border border-border text-foreground text-xs font-bold inline-flex items-center justify-center gap-1.5 focus-gold"
+              >
+                <Dumbbell className="w-4 h-4" aria-hidden="true" />
+                Open Studio
+              </Link>
+            </div>
+          </div>
+
+          <div className="sm:col-span-5 hidden sm:block max-w-[240px] ml-auto w-full">
+            <BodyMap highlightedMuscles={todayMuscles} showLabels={false} showHeader={false} className="p-3 bg-transparent border-border/40" />
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Rack Tag Check-In Pass & Telemetry + 2x2 Quick Links */}
-        <div className="lg:col-span-1 space-y-5">
-          {/* 2-Column Telemetry Strip */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="grid grid-cols-2 gap-3.5"
-          >
-            <div className="glass-panel p-4 border border-border rounded-2xl flex flex-col justify-between gap-3">
-              <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                7-Day Activity
-              </p>
-              <p className="font-display text-3xl font-extrabold font-mono-metric text-foreground">
-                {last7DayFlags.filter(Boolean).length}
-              </p>
-              <div className="flex items-center gap-1.5" aria-label="7 day attendance streak">
-                {last7DayFlags.map((visited, idx) => (
-                  <span
-                    key={idx}
-                    className={`w-2.5 h-2.5 rounded-full border ${
-                      visited
-                        ? "bg-[#DBA12C] border-[#F2C14E]"
-                        : "bg-transparent border-foreground/30"
-                    }`}
-                  />
-                ))}
-              </div>
+      {/* 7-Day Week Strip */}
+      <div className="glass-panel rounded-2xl border border-border/80 px-3 py-4 grid grid-cols-7 gap-1.5 text-center">
+        {(week?.strip ?? []).map((day) => (
+          <div key={day.dateKey} className="flex flex-col items-center gap-1.5">
+            <span
+              className={`font-mono-metric text-[11px] font-bold ${
+                day.isToday ? "text-[color:var(--brand-accent-text)]" : "text-muted-foreground"
+              }`}
+            >
+              {day.label}
+            </span>
+            <div
+              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-surface ${
+                day.trained
+                  ? "bg-[#DBA12C] text-[#0A0A0C] border-[#DBA12C] shadow-sm"
+                  : day.isToday
+                    ? "bg-[#DBA12C]/15 text-[color:var(--brand-accent-text)] border-[#DBA12C]/60"
+                    : "bg-muted/35 text-muted-foreground/60 border-border/60"
+              }`}
+              title={day.trained ? "Trained" : day.isFuture ? "Upcoming" : "Rest day"}
+            >
+              {day.trained ? (
+                <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />
+              ) : (
+                <BedDouble className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
             </div>
-            <div className="glass-panel p-4 border border-border rounded-2xl flex flex-col justify-between gap-2">
-              <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                Studio Visits
-              </p>
-              <p className="font-display text-3xl font-extrabold font-mono-metric text-foreground">
-                {recentAttendance.length}
-              </p>
-              <p className="font-mono-metric text-[11px] text-muted-foreground truncate">
-                {profile?.trainer ? `Coach: ${profile.trainer.firstName}` : "Open Gym"}
-              </p>
-            </div>
-          </motion.div>
+          </div>
+        ))}
+      </div>
 
-          {/* Rack Tag QR Pass Hero */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="space-y-3"
+      {/* This Week Telemetry Card with Circular Goal Ring */}
+      <div className="glass-panel rounded-3xl border border-border/80 p-5 sm:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xs font-mono-metric font-bold uppercase tracking-[0.18em] text-muted-foreground">
+            This week
+          </h2>
+          <Link
+            href="/member/progress"
+            className="min-h-[44px] px-2 -mr-2 text-xs font-bold text-[color:var(--brand-accent-text)] inline-flex items-center gap-1 hover:underline rounded-lg focus-gold"
           >
-            <div className="flex items-center justify-between px-1">
-              <h2 className="font-display text-base font-bold text-foreground">Your Check-In Pass</h2>
-              <span className="font-mono-metric text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Studio Tag
+            Progress <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-4 gap-3 items-center">
+          <div>
+            <p className="text-[10px] font-mono-metric uppercase text-muted-foreground">Volume</p>
+            <p className="font-display font-extrabold text-xl sm:text-2xl text-foreground font-mono-metric mt-0.5">
+              {week?.volumeTonnes ?? 0}
+              <span className="text-xs font-normal text-muted-foreground ml-0.5">t</span>
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] font-mono-metric uppercase text-muted-foreground">Sets</p>
+            <p className="font-display font-extrabold text-xl sm:text-2xl text-foreground font-mono-metric mt-0.5">
+              {week?.sets ?? 0}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] font-mono-metric uppercase text-muted-foreground">PRs</p>
+            <p className="font-display font-extrabold text-xl sm:text-2xl text-[color:var(--brand-accent-text)] font-mono-metric mt-0.5">
+              {week?.prs ?? 0}
+            </p>
+          </div>
+          <div className="flex flex-col items-end">
+            <div className="relative w-14 h-14">
+              <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90">
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="22"
+                  fill="none"
+                  strokeWidth="5"
+                  className="stroke-muted/50"
+                />
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="22"
+                  fill="none"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                  className="stroke-[#DBA12C] transition-all duration-500"
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center font-mono-metric text-[11px] font-extrabold text-foreground">
+                {doneDays}/{goalDays}
               </span>
             </div>
+            <span className="text-[10px] font-mono-metric text-muted-foreground mt-0.5">days</span>
+          </div>
+        </div>
+      </div>
 
-            <div className="glass-card p-6 rounded-2xl border border-[#DBA12C]/30 flex flex-col items-center justify-center relative overflow-hidden gold-glow-sm">
-              <div className="absolute inset-0 bg-gradient-to-br from-[#DBA12C]/8 to-transparent pointer-events-none" />
-              {/* Rack Tag Grommet Pin */}
-              <span
-                aria-hidden="true"
-                className="w-2.5 h-2.5 rounded-full bg-background/80 border border-border mb-4 relative z-10"
-              />
+      {/* Stacked Routine Folder Cards */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-extrabold text-foreground">Your Routines</h2>
+          <Link
+            href="/member/workout?tab=routines"
+            className="text-xs font-bold px-4 min-h-[44px] rounded-full bg-secondary border border-border text-foreground inline-flex items-center gap-1 hover:border-[#DBA12C]/50 focus-gold"
+          >
+            See all
+          </Link>
+        </div>
 
-              <div className="bg-white p-4 rounded-2xl shadow-[0_0_24px_rgba(219,161,44,0.22)] mb-5 relative z-10">
-                <QRCodeSVG
-                  value={profile?.qrCode || "invalid"}
-                  size={196}
-                  bgColor="#ffffff"
-                  fgColor="#000000"
-                  level="H"
-                />
-              </div>
-
-              <div className="w-full pt-3 border-t border-border/80 flex items-end justify-between gap-3 relative z-10">
-                <div>
-                  <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                    Member ID
-                  </p>
-                  <p className="text-sm font-bold text-brand-gold font-mono-metric tracking-wider mt-0.5">
-                    ID: {profile?.memberId}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-mono-metric text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                    Expires
-                  </p>
-                  <p className="text-xs font-semibold font-mono-metric text-[#F2C14E] mt-0.5">
-                    {activeSubscription
-                      ? new Date(activeSubscription.endDate).toLocaleDateString()
-                      : "No Active Plan"}
-                  </p>
-                </div>
-              </div>
+        {(summary?.routines?.length ?? 0) === 0 ? (
+          <div className="glass-panel rounded-2xl border border-dashed border-border p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="font-bold text-sm text-foreground">Create your first personal routine</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Group Push / Pull / Legs into colored folders with weekly or rotation scheduling.
+              </p>
             </div>
-          </motion.div>
-
-          {/* 2x2 Sleek Quick Access Tiles */}
-          <div className="grid grid-cols-2 gap-3">
             <Link
-              href="/member/workout"
-              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+              href="/member/workout?tab=routines"
+              className="min-h-[44px] px-4 rounded-xl bg-[#DBA12C] text-[#0A0A0C] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap focus-gold"
             >
-              <Dumbbell className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
-              <span className="text-sm font-bold text-foreground mt-3">Workouts</span>
+              <Dumbbell className="w-4 h-4" aria-hidden="true" /> Open Routines
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {(summary?.routines ?? []).slice(0, 6).map((routine) => (
+              <RoutineFolderCard
+                key={routine.id}
+                routine={routine}
+                onStart={launchRoutine}
+                onOpen={() => router.push("/member/workout?tab=routines")}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Lakzee Studio Check-In Pass & Quick Studio Links */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-5 glass-panel rounded-3xl border border-border/80 p-5 flex flex-col items-center justify-center text-center gap-3">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono-metric font-bold uppercase tracking-wider text-[color:var(--brand-accent-text)]">
+            <QrCode className="w-4 h-4" aria-hidden="true" />
+            <span>Studio Check-In Pass</span>
+          </div>
+          <div className="p-3 bg-white rounded-2xl shadow-sm">
+            {profile?.qrCode ? (
+              <QRCodeSVG value={profile.qrCode} size={156} />
+            ) : (
+              <div className="w-[156px] h-[156px] flex items-center justify-center text-xs text-muted-foreground">
+                No QR Issued
+              </div>
+            )}
+          </div>
+          <p className="font-mono-metric text-xs font-bold text-foreground">
+            {profile?.memberId || "LAKZEE MEMBER"}
+          </p>
+        </div>
+
+        <div className="lg:col-span-7 glass-panel rounded-3xl border border-border/80 p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono-metric font-bold uppercase tracking-wider text-muted-foreground">
+              <ShieldCheck className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+              <span>Membership Status</span>
+            </div>
+            {activeSubscription ? (
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-display text-xl font-black text-foreground">
+                  {activeSubscription.plan?.name || "Active Plan"}
+                </h3>
+                <span className="font-mono-metric text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                  {daysRemaining} days left
+                </span>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No active membership subscription found.</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              href="/member/train"
+              className="p-3.5 rounded-2xl bg-secondary/60 hover:bg-secondary border border-border text-xs font-bold text-foreground inline-flex items-center gap-2 focus-gold"
+            >
+              <Play className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+              Tap to Train
+            </Link>
+            <Link
+              href="/member/progress"
+              className="p-3.5 rounded-2xl bg-secondary/60 hover:bg-secondary border border-border text-xs font-bold text-foreground inline-flex items-center gap-2 focus-gold"
+            >
+              <TrendingUp className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+              Progress &amp; PRs
             </Link>
             <Link
               href="/member/diet"
-              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+              className="p-3.5 rounded-2xl bg-secondary/60 hover:bg-secondary border border-border text-xs font-bold text-foreground inline-flex items-center gap-2 focus-gold"
             >
-              <Utensils className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
-              <span className="text-sm font-bold text-foreground mt-3">Diet Chart</span>
-            </Link>
-            <Link
-              href="/member/attendance"
-              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
-            >
-              <CalendarCheck className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
-              <span className="text-sm font-bold text-foreground mt-3">Attendance</span>
+              <Utensils className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+              Diet Chart
             </Link>
             <Link
               href="/member/subscriptions"
-              className="glass-panel glass-card-interactive p-4 rounded-2xl border border-border hover:border-[#DBA12C]/40 flex flex-col justify-between min-h-[82px] focus-gold"
+              className="p-3.5 rounded-2xl bg-secondary/60 hover:bg-secondary border border-border text-xs font-bold text-foreground inline-flex items-center gap-2 focus-gold"
             >
-              <CreditCard className="w-5 h-5 text-[#F2C14E]" aria-hidden="true" />
-              <span className="text-sm font-bold text-foreground mt-3">Subscriptions</span>
+              <CreditCard className="w-4 h-4 text-[color:var(--brand-accent-text)]" aria-hidden="true" />
+              Plans &amp; Bills
             </Link>
           </div>
         </div>
-
-        {/* Right Column: Subscription & Activity */}
-        <div className="lg:col-span-2 space-y-6">
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="glass-panel p-8 border border-brand-gold/20 relative overflow-hidden group"
-          >
-            <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-              <ShieldCheck className="w-32 h-32 text-brand-gold" />
-            </div>
-            
-            <div className="relative z-10 flex flex-col md:flex-row gap-6 md:items-end justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-brand-gold tracking-widest uppercase mb-2">Current Membership</h2>
-                {activeSubscription ? (
-                  <>
-                    <h3 className="text-3xl font-bold mb-2">{activeSubscription.plan?.name}</h3>
-                    <p className="text-muted-foreground mb-4 text-sm max-w-md">
-                      Valid from {new Date(activeSubscription.startDate).toLocaleDateString()} to {new Date(activeSubscription.endDate).toLocaleDateString()}
-                    </p>
-                    <div className="flex items-center gap-3 flex-wrap">
-                      {(() => {
-                        const subSem = getMembershipSemantic(activeSubscription);
-                        const subTone = SEMANTIC_STYLES[subSem.tone];
-                        return (
-                          <>
-                            <div className="bg-card/50 border border-border rounded-lg px-4 py-2">
-                              <p className="text-xs text-muted-foreground uppercase tracking-wider">Days Remaining</p>
-                              <p
-                                className={`text-2xl font-bold ${
-                                  subSem.tone === "warning"
-                                    ? "text-[#FACC15]"
-                                    : subSem.tone === "danger"
-                                    ? "text-[#EF4444]"
-                                    : "text-[#22C55E]"
-                                }`}
-                              >
-                                {daysRemaining}
-                              </p>
-                            </div>
-                            <div className="bg-card/50 border border-border rounded-lg px-4 py-2">
-                              <p className="text-xs text-muted-foreground uppercase tracking-wider">Status</p>
-                              <p className={`text-2xl font-bold ${subTone.text}`}>
-                                {subSem.label.toUpperCase()}
-                              </p>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <h3 className="text-2xl font-bold mb-2 text-muted-foreground">No Active Plan</h3>
-                    <p className="text-muted-foreground text-sm mb-4 max-w-md">
-                      You currently do not have an active membership plan. Please visit the front desk to renew or explore our plans.
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="glass-panel p-6 border border-border flex flex-col h-80"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold">Recent Visits</h2>
-                <Link href="/member/attendance" className="touch-target text-xs text-brand-gold hover:underline flex items-center gap-1 focus-gold rounded-lg px-2.5">
-                  View All <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </Link>
-              </div>
-              
-              <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-4">
-                {recentAttendance.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No recent visits recorded.</p>
-                ) : (
-                  recentAttendance.slice(0, 5).map((log: any) => {
-                    const checkIn = new Date(log.checkIn);
-                    return (
-                      <div key={log.id} className="p-3 bg-secondary/50 rounded-xl border border-border flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-brand-gold/10 flex items-center justify-center">
-                            <Clock className="w-4 h-4 text-brand-gold" />
-                          </div>
-                          <div>
-                            <p className="font-medium text-sm">{checkIn.toLocaleDateString()}</p>
-                            <p className="text-xs text-muted-foreground">{checkIn.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </motion.div>
-
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="glass-panel p-6 border border-border flex flex-col h-80"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold">Trainer Info</h2>
-              </div>
-              
-              <div className="flex-1 flex flex-col items-center justify-center text-center">
-                {profile?.trainer ? (
-                  <>
-                    <div className="w-20 h-20 rounded-full bg-brand-gold/20 border-2 border-brand-gold flex items-center justify-center mb-4">
-                      <UserCircle className="w-12 h-12 text-brand-gold" />
-                    </div>
-                    <h3 className="text-xl font-bold">{profile.trainer.firstName} {profile.trainer.lastName}</h3>
-                    <p className="text-sm text-muted-foreground mt-1">Personal Trainer</p>
-                  </>
-                ) : (
-                  <>
-                    <Dumbbell className="w-12 h-12 text-muted-foreground/40 mb-4" aria-hidden="true" />
-                    <p className="text-sm text-muted-foreground max-w-[200px]">
-                      You don&apos;t have a personal trainer assigned. Contact the front desk to upgrade your plan!
-                    </p>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        </div>
       </div>
-
-      {/* Activity Heatmap Grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35 }}
-      >
-        <ActivityHeatmap
-          activityDates={recentAttendance.map((a: any) => a.date || a.checkIn)}
-          weeksCount={24}
-        />
-      </motion.div>
     </div>
   );
 }

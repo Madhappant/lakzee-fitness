@@ -112,6 +112,9 @@ export interface InMemorySeedOptions {
   attendances?: TestAttendanceRecord[];
   exercises?: any[];
   memberWorkouts?: any[];
+  memberRoutineTemplates?: any[];
+  memberTrainingPreferences?: any[];
+  memberJournalNotes?: any[];
   workoutSessions?: any[];
   workoutSetLogs?: any[];
   exercisePersonalRecords?: any[];
@@ -192,6 +195,9 @@ export class InMemoryPrismaDatabase {
   notificationLogs: any[] = [];
   exercises: any[] = [];
   memberWorkouts: any[] = [];
+  memberRoutineTemplates: any[] = [];
+  memberTrainingPreferences: any[] = [];
+  memberJournalNotes: any[] = [];
   workoutSessions: any[] = [];
   workoutSetLogs: any[] = [];
   exercisePersonalRecords: any[] = [];
@@ -267,6 +273,9 @@ export class InMemoryPrismaDatabase {
       updatedAt: now,
       ...w,
     }));
+    this.memberRoutineTemplates = (seed.memberRoutineTemplates ?? []).map((r) => ({ ...r }));
+    this.memberTrainingPreferences = (seed.memberTrainingPreferences ?? []).map((p) => ({ ...p }));
+    this.memberJournalNotes = (seed.memberJournalNotes ?? []).map((j) => ({ ...j }));
     this.workoutSessions = (seed.workoutSessions ?? []).map((s) => ({
       branchId: 'branch-primary-001',
       clientSessionId: null,
@@ -2922,6 +2931,106 @@ export class InMemoryPrismaDatabase {
             });
           }
           return { count: rows.length };
+        },
+      },
+      memberRoutineTemplate: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          return db.memberRoutineTemplates
+            .filter((r) => {
+              if (w.memberId && r.memberId !== w.memberId) return false;
+              if (w.isArchived !== undefined && Boolean(r.isArchived) !== Boolean(w.isArchived)) return false;
+              return true;
+            })
+            .slice()
+            .sort((a, b) => (a.rotationOrder ?? 999) - (b.rotationOrder ?? 999));
+        },
+        findUnique: async ({ where }: any) => {
+          const found = db.memberRoutineTemplates.find((r) => r.id === where?.id);
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = {
+            id: crypto.randomUUID(),
+            isArchived: false,
+            assignedWeekdays: [],
+            rotationOrder: null,
+            note: null,
+            ...data,
+            createdAt: now,
+            updatedAt: now,
+          };
+          db.memberRoutineTemplates.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.memberRoutineTemplates.find((r) => r.id === where?.id);
+          if (!existing) throw new Error('Routine not found');
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        delete: async ({ where }: any) => {
+          const idx = db.memberRoutineTemplates.findIndex((r) => r.id === where?.id);
+          if (idx === -1) throw new Error('Routine not found');
+          return db.memberRoutineTemplates.splice(idx, 1)[0];
+        },
+      },
+      memberTrainingPreferences: {
+        findUnique: async ({ where }: any) => {
+          const found = db.memberTrainingPreferences.find((p) => p.memberId === where?.memberId);
+          return found ? { ...found } : null;
+        },
+        upsert: async ({ where, update, create }: any) => {
+          const existing = db.memberTrainingPreferences.find((p) => p.memberId === where?.memberId);
+          if (existing) {
+            Object.assign(existing, update, { updatedAt: new Date() });
+            return { ...existing };
+          }
+          const now = new Date();
+          const rec = { id: crypto.randomUUID(), ...create, createdAt: now, updatedAt: now };
+          db.memberTrainingPreferences.push(rec);
+          return { ...rec };
+        },
+      },
+      memberJournalNote: {
+        findMany: async (args: any = {}) => {
+          const w = args.where ?? {};
+          return db.memberJournalNotes
+            .filter((n) => {
+              if (w.memberId && n.memberId !== w.memberId) return false;
+              if (Array.isArray(w.OR)) {
+                return w.OR.some((c: any) => {
+                  if (c.title?.contains) return String(n.title).toLowerCase().includes(String(c.title.contains).toLowerCase());
+                  if (c.body?.contains) return String(n.body).toLowerCase().includes(String(c.body.contains).toLowerCase());
+                  return false;
+                });
+              }
+              return true;
+            })
+            .slice()
+            .sort((a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime());
+        },
+        findUnique: async ({ where }: any) => {
+          const found = db.memberJournalNotes.find((n) => n.id === where?.id);
+          return found ? { ...found } : null;
+        },
+        create: async ({ data }: any) => {
+          const now = new Date();
+          const rec = { id: crypto.randomUUID(), ...data, createdAt: now, updatedAt: now };
+          db.memberJournalNotes.push(rec);
+          return { ...rec };
+        },
+        update: async ({ where, data }: any) => {
+          const existing = db.memberJournalNotes.find((n) => n.id === where?.id);
+          if (!existing) throw new Error('Journal note not found');
+          Object.assign(existing, data, { updatedAt: new Date() });
+          return { ...existing };
+        },
+        delete: async ({ where }: any) => {
+          const idx = db.memberJournalNotes.findIndex((n) => n.id === where?.id);
+          if (idx === -1) throw new Error('Journal note not found');
+          return db.memberJournalNotes.splice(idx, 1)[0];
         },
       },
     };

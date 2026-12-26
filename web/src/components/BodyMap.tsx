@@ -12,6 +12,7 @@ interface BodyMapProps {
   view?: "both" | "front" | "back";
   className?: string;
   showLabels?: boolean;
+  showHeader?: boolean;
 }
 
 export default function BodyMap({
@@ -22,6 +23,7 @@ export default function BodyMap({
   view = "both",
   className = "",
   showLabels = true,
+  showHeader = true,
 }: BodyMapProps) {
   const [activeGender, setActiveGender] = useState<"male" | "female">(gender);
   const [hoveredMuscle, setHoveredMuscle] = useState<string | null>(null);
@@ -101,36 +103,38 @@ export default function BodyMap({
   return (
     <div className={`flex flex-col items-center rounded-2xl glass-panel p-4 border border-border/60 ${className}`}>
       {/* Header controls */}
-      <div className="flex items-center justify-between w-full mb-3 px-1">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-          <span className="w-2.5 h-2.5 rounded-full bg-brand-gold inline-block animate-pulse" />
-          <span>{highlightedMuscles.length} Muscle Groups Targeted</span>
+      {showHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full mb-3 px-1">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-brand-gold inline-block shrink-0 animate-pulse" />
+            <span>{highlightedMuscles.length} Muscle Groups Targeted</span>
+          </div>
+          <div className="flex bg-muted/40 p-1 rounded-xl border border-border/40 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveGender("male")}
+              className={`min-h-[44px] min-w-[44px] px-3 rounded-lg font-medium transition-surface ${
+                activeGender === "male"
+                  ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Male
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveGender("female")}
+              className={`min-h-[44px] min-w-[44px] px-3 rounded-lg font-medium transition-surface ${
+                activeGender === "female"
+                  ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Female
+            </button>
+          </div>
         </div>
-        <div className="flex bg-muted/40 p-0.5 rounded-lg border border-border/40 text-xs">
-          <button
-            type="button"
-            onClick={() => setActiveGender("male")}
-            className={`px-2 py-0.5 rounded-md font-medium transition-surface ${
-              activeGender === "male"
-                ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Male
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveGender("female")}
-            className={`px-2 py-0.5 rounded-md font-medium transition-surface ${
-              activeGender === "female"
-                ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Female
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* SVG Diagrams */}
       <div className="grid grid-cols-2 gap-4 w-full justify-items-center">

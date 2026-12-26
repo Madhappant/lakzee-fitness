@@ -12,32 +12,42 @@ import { useQueryClient } from "@tanstack/react-query";
 import { logoutUser } from "@/lib/api/auth";
 import { clearPersistedQueryCache } from "@/lib/query-persistence";
 import { fetchMyProfile, fetchMyAttendance, fetchMyWorkoutRoutine, fetchMyDietPlan, fetchMySubscriptions } from "@/lib/api/portal";
-import { 
-  LayoutDashboard, 
-  CalendarCheck, 
+import { fetchMyPortalSummary } from "@/lib/api/member-portal";
+import {
+  LayoutDashboard,
+  CalendarCheck,
   LogOut,
   Dumbbell,
   Menu,
   UserCircle,
   Utensils,
   CreditCard,
-  X
+  TrendingUp,
+  Play,
+  BookText,
+  X,
 } from "lucide-react";
 
 const NAV_ITEMS = [
-  { name: "Dashboard", href: "/member/dashboard", icon: LayoutDashboard },
-  { name: "Subscriptions", href: "/member/subscriptions", icon: CreditCard },
-  { name: "Attendance", href: "/member/attendance", icon: CalendarCheck },
+  { name: "Today", href: "/member/dashboard", icon: LayoutDashboard },
+  { name: "Tap to Train", href: "/member/train", icon: Play },
+  { name: "Progress", href: "/member/progress", icon: TrendingUp },
+  { name: "Routines & Log", href: "/member/workout", icon: Dumbbell },
+  { name: "Journal", href: "/member/journal", icon: BookText },
   { name: "Diet Plan", href: "/member/diet", icon: Utensils },
-  { name: "Workout Routine", href: "/member/workout", icon: Dumbbell },
+  { name: "Attendance", href: "/member/attendance", icon: CalendarCheck },
+  { name: "Subscriptions", href: "/member/subscriptions", icon: CreditCard },
   { name: "Profile", href: "/member/profile", icon: UserCircle },
 ];
 
-const MOBILE_TAB_ITEMS = [
+const MOBILE_LEFT_TABS = [
   { name: "Home", href: "/member/dashboard", icon: LayoutDashboard },
+  { name: "Progress", href: "/member/progress", icon: TrendingUp },
+];
+
+const MOBILE_RIGHT_TABS = [
   { name: "Workouts", href: "/member/workout", icon: Dumbbell },
-  { name: "Diet", href: "/member/diet", icon: Utensils },
-  { name: "Plans", href: "/member/subscriptions", icon: CreditCard },
+  { name: "Profile", href: "/member/profile", icon: UserCircle },
 ];
 
 const sidebarGroups = [
@@ -129,6 +139,9 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
       if (href === "/member/dashboard") {
         queryClient.prefetchQuery({ queryKey: ["myProfile"], queryFn: fetchMyProfile });
         queryClient.prefetchQuery({ queryKey: ["myAttendance"], queryFn: fetchMyAttendance });
+        queryClient.prefetchQuery({ queryKey: ["myPortalSummary"], queryFn: fetchMyPortalSummary });
+      } else if (href === "/member/progress") {
+        queryClient.prefetchQuery({ queryKey: ["myPortalSummary"], queryFn: fetchMyPortalSummary });
       } else if (href === "/member/workout") {
         queryClient.prefetchQuery({ queryKey: ["myWorkoutRoutine"], queryFn: fetchMyWorkoutRoutine });
       } else if (href === "/member/diet") {
@@ -263,16 +276,16 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8 overflow-y-auto custom-scrollbar relative">
+        <main className="flex-1 p-4 md:p-8 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-8 overflow-y-auto custom-scrollbar relative">
           {children}
         </main>
 
-        {/* Sleek Mobile Bottom Tab Navigation (md:hidden) */}
+        {/* Floating 5-Slot Mobile Dock with Raised Center Play Trigger (md:hidden) */}
         <nav
           aria-label="Member quick navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass-elevated border-t border-border border-x-0 border-b-0 rounded-none px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1"
+          className="md:hidden fixed bottom-[max(0.6rem,env(safe-area-inset-bottom))] inset-x-3 z-40 apple-glass-elevated border border-border rounded-3xl px-2 py-1.5 shadow-2xl grid grid-cols-5 items-center gap-1"
         >
-          {MOBILE_TAB_ITEMS.map((tab) => {
+          {MOBILE_LEFT_TABS.map((tab) => {
             const isActive = pathname === tab.href || pathname.startsWith(tab.href + "/");
             const Icon = tab.icon;
             return (
@@ -280,20 +293,50 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
                 key={tab.href}
                 href={tab.href}
                 onTouchStart={() => handlePrefetch(tab.href)}
-                className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-surface active:scale-[0.96] focus-gold ${
+                className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-2xl transition-surface active:scale-[0.95] focus-gold ${
                   isActive
                     ? "text-[color:var(--brand-accent-text)] bg-[#DBA12C]/14"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0.5 w-6 h-[2px] rounded-full bg-[#DBA12C]"
-                  />
-                )}
                 <Icon className="w-[18px] h-[18px] mb-0.5 shrink-0" aria-hidden="true" />
-                <span className="font-mono-metric text-[10px] font-semibold tracking-wide">
+                <span className="font-mono-metric text-[10px] font-semibold tracking-tight whitespace-nowrap">
+                  {tab.name}
+                </span>
+              </Link>
+            );
+          })}
+
+          <div className="flex items-center justify-center">
+            <Link
+              href="/member/train"
+              aria-label="Start training by selecting muscles"
+              className={`-mt-6 w-14 h-14 rounded-full bg-[#DBA12C] hover:bg-[#F2C14E] text-[#0A0A0C] border-4 border-background shadow-xl gold-glow-sm flex items-center justify-center transition-surface active:scale-95 focus-gold ${
+                pathname === "/member/train" || pathname.startsWith("/member/train/")
+                  ? "ring-2 ring-[#F2C14E]"
+                  : ""
+              }`}
+            >
+              <Play className="w-6 h-6 fill-[#0A0A0C] ml-0.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {MOBILE_RIGHT_TABS.map((tab) => {
+            const isActive = pathname === tab.href || pathname.startsWith(tab.href + "/");
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                onTouchStart={() => handlePrefetch(tab.href)}
+                className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-2xl transition-surface active:scale-[0.95] focus-gold ${
+                  isActive
+                    ? "text-[color:var(--brand-accent-text)] bg-[#DBA12C]/14"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px] mb-0.5 shrink-0" aria-hidden="true" />
+                <span className="font-mono-metric text-[10px] font-semibold tracking-tight whitespace-nowrap">
                   {tab.name}
                 </span>
               </Link>

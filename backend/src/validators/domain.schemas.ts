@@ -951,3 +951,76 @@ export const applyRoutineFromSessionBodySchema = z.object({
     )
     .max(30),
 });
+
+// --- Member Portal Suite (Routines, Preferences, Journal & Self-Progress) ---
+export const routineColorEnum = z.enum(['gold', 'emerald', 'sky', 'rose', 'violet', 'amber']);
+export const weekdayEnum = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+export const journalMoodEnum = z.enum(['STRONG', 'NORMAL', 'TIRED', 'SORE']);
+
+export const memberRoutineExerciseSchema = z.object({
+  exerciseId: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.string().trim().max(80).optional()),
+  exerciseName: z.string().trim().min(1, 'Exercise name is required').max(140),
+  muscleGroup: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.string().trim().max(60).optional()),
+  equipment: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.string().trim().max(60).optional()),
+  sets: z.coerce.number().int().min(1).max(20).default(3),
+  reps: z.string().trim().min(1).max(40).default('10'),
+  restSeconds: z.coerce.number().int().min(0).max(900).default(90),
+  perSide: booleanInputSchema.optional(),
+  supersetGroup: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.string().trim().max(12).optional()),
+  notes: z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(300).optional()),
+});
+
+export const createMemberRoutineBodySchema = z.object({
+  folder: z.string().trim().min(1).max(60).default('My Routines'),
+  title: z.string().trim().min(1, 'Routine title is required').max(100),
+  colorToken: routineColorEnum.default('gold'),
+  note: z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(1000).optional()),
+  assignedWeekdays: z.array(weekdayEnum).max(7).default([]),
+  rotationOrder: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().min(0).max(100).optional()),
+  exercises: z.array(memberRoutineExerciseSchema).min(1, 'Add at least one exercise').max(30),
+});
+
+export const updateMemberRoutineBodySchema = z.object({
+  folder: z.string().trim().min(1).max(60).optional(),
+  title: z.string().trim().min(1).max(100).optional(),
+  colorToken: routineColorEnum.optional(),
+  note: z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(1000).optional()),
+  assignedWeekdays: z.array(weekdayEnum).max(7).optional(),
+  rotationOrder: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().min(0).max(100).optional()),
+  isArchived: booleanInputSchema.optional(),
+  exercises: z.array(memberRoutineExerciseSchema).min(1).max(30).optional(),
+});
+
+export const updateMemberPreferencesBodySchema = z.object({
+  planMode: z.enum(['WEEKLY', 'ROTATION']).optional(),
+  weeklyGoalDays: z.coerce.number().int().min(1).max(7).optional(),
+  restDefaultSeconds: z.coerce.number().int().min(15).max(900).optional(),
+  preferredUnit: workoutWeightUnitEnum.optional(),
+  effortMode: workoutEffortModeEnum.optional(),
+  goalWeightKg: z.preprocess(
+    (v) => (v === '' || v === undefined ? undefined : v),
+    z.coerce.number().finite().min(20).max(350).nullable().optional()
+  ),
+});
+
+export const createJournalNoteBodySchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(140),
+  body: z.string().trim().min(1, 'Note content is required').max(4000),
+  mood: z.preprocess((v) => (v === null || v === '' ? undefined : v), journalMoodEnum.optional()),
+  entryDate: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'entryDate must be a valid date',
+    }),
+});
+
+export const updateJournalNoteBodySchema = z.object({
+  title: z.string().trim().min(1).max(140).optional(),
+  body: z.string().trim().min(1).max(4000).optional(),
+  mood: z.preprocess((v) => (v === null || v === '' ? undefined : v), journalMoodEnum.optional()),
+  entryDate: z
+    .preprocess((v) => (v === null || (typeof v === 'string' && !v.trim()) ? undefined : v), z.string().trim().optional())
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), {
+      message: 'entryDate must be a valid date',
+    }),
+});

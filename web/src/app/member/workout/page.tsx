@@ -11,6 +11,7 @@ import {
   Calendar,
   Dumbbell,
   Flame,
+  Folder,
   History,
   Loader2,
   Play,
@@ -22,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { fetchMyWorkoutRoutine } from "@/lib/api/portal";
 import { fetchMyWorkoutPrs, fetchMyWorkoutSessions } from "@/lib/api/workouts";
+import type { MemberRoutineTemplateRecord } from "@/lib/api/member-portal";
 import type { AssignedWorkoutDay, WorkoutWeightUnit } from "@/lib/api/types";
 import BodyMap from "@/components/BodyMap";
 import RestTimer from "@/components/RestTimer";
@@ -32,6 +34,8 @@ import {
   buildDraftFromTextDay,
   clearDraftSession,
   loadDraftSession,
+  makeClientId,
+  normalizeExerciseKey,
 } from "@/lib/fitness/workout-helpers";
 
 const ExerciseLibraryModal = dynamic(() => import("@/components/ExerciseLibraryModal"), {
@@ -54,8 +58,12 @@ const QuickStartWorkoutModal = dynamic(
   () => import("@/components/workouts/QuickStartWorkoutModal").then((m) => m.QuickStartWorkoutModal),
   { ssr: false }
 );
+const RoutinesPanel = dynamic(
+  () => import("@/components/workouts/RoutinesPanel").then((m) => m.RoutinesPanel),
+  { ssr: false }
+);
 
-type WorkoutTab = "ROUTINE" | "HISTORY" | "PRS";
+type WorkoutTab = "ROUTINE" | "ROUTINES" | "HISTORY" | "PRS";
 
 const WEEK_DAYS = [
   "monday",
@@ -75,7 +83,14 @@ export default function MemberWorkoutPage() {
     queryFn: fetchMyWorkoutRoutine,
   });
 
-  const [activeTab, setActiveTab] = useState<WorkoutTab>("ROUTINE");
+  const [activeTab, setActiveTab] = useState<WorkoutTab>(() => {
+    if (typeof window === "undefined") return "ROUTINE";
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "routines") return "ROUTINES";
+    if (tab === "history") return "HISTORY";
+    if (tab === "prs") return "PRS";
+    return "ROUTINE";
+  });
   const [unit] = useState<WorkoutWeightUnit>("kg");
 
   const todayName = useMemo(() => {
@@ -204,11 +219,47 @@ export default function MemberWorkoutPage() {
     </div>
   );
 
+  const startPersonalRoutine = (r: MemberRoutineTemplateRecord) => {
+    const draft: ActiveWorkoutDraft = {
+      clientSessionId: makeClientId("sess"),
+      routineDayName: r.title,
+      title: r.title,
+      startedAt: new Date().toISOString(),
+      effortMode: "RIR",
+      unit,
+      exercises: (r.exercises || []).map((ex) => ({
+        clientKey: makeClientId("ex"),
+        exerciseId: ex.exerciseId ?? null,
+        exerciseKey: normalizeExerciseKey(ex.exerciseName),
+        name: ex.exerciseName,
+        muscleGroup: ex.muscleGroup ?? null,
+        equipment: ex.equipment ?? null,
+        supersetGroup: ex.supersetGroup ?? null,
+        restSeconds: ex.restSeconds ?? 90,
+        targetRepsLabel: ex.reps,
+        notes: ex.notes ?? "",
+        sets: Array.from({ length: Math.max(1, ex.sets || 3) }, (_, idx) => ({
+          clientKey: makeClientId("set"),
+          setNumber: idx + 1,
+          setType: "WORKING",
+          weight: 0,
+          reps: parseInt(String(ex.reps).match(/\d+/)?.[0] || "10", 10),
+          repsPerSide: Boolean(ex.perSide),
+          completed: false,
+        })),
+      })),
+    };
+    setActiveDraft(draft);
+    setSavedDraft(draft);
+    toast.success(`Started ${r.title}!`);
+  };
+
   const subTabs = (
-    <div className="flex items-center gap-1 p-1 rounded-2xl bg-muted/40 border border-border/60 w-full sm:w-fit">
+    <div className="flex items-center gap-1 p-1 rounded-2xl bg-muted/40 border border-border/60 w-full sm:w-fit overflow-x-auto scrollbar-none">
       {(
         [
-          { key: "ROUTINE", label: "Routine", count: null, icon: Dumbbell },
+          { key: "ROUTINE", label: "Plan", count: null, icon: Dumbbell },
+          { key: "ROUTINES", label: "Routines", count: null, icon: Folder },
           { key: "HISTORY", label: "History", count: sessions.length, icon: History },
           { key: "PRS", label: "PRs", count: prs.length, icon: Trophy },
         ] as const
@@ -220,7 +271,7 @@ export default function MemberWorkoutPage() {
             key={tab.key}
             type="button"
             onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 sm:flex-none min-h-[44px] px-2.5 sm:px-3.5 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-surface focus-gold ${
+            className={`flex-1 sm:flex-none min-h-[44px] px-2 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1 transition-surface focus-gold ${
               active
                 ? "bg-[#DBA12C] text-[#0A0A0C] shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -388,6 +439,10 @@ export default function MemberWorkoutPage() {
           </div>
 
           {subTabs}
+
+          {activeTab === "ROUTINES" && (
+            <RoutinesPanel onStartRoutine={startPersonalRoutine} />
+          )}
 
           {activeTab === "HISTORY" && (
             <WorkoutHistoryPanel sessions={sessions} unit={unit} isLoading={loadingSessions} />
