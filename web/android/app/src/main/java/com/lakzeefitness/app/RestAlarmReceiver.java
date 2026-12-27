@@ -42,7 +42,7 @@ public class RestAlarmReceiver extends BroadcastReceiver {
         }
 
         if (sound) {
-            playAlarmChime();
+            playAlarmChime(context);
         }
         if (vibrate) {
             pulseVibration(context);
@@ -51,17 +51,20 @@ public class RestAlarmReceiver extends BroadcastReceiver {
         postNotification(context, title, body, vibrate);
     }
 
-    private void playAlarmChime() {
+    private void playAlarmChime(Context context) {
         try {
-            final ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_ALARM, 85);
-            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 320);
+            int savedPct = context.getSharedPreferences("lakzee_prefs", Context.MODE_PRIVATE)
+                .getInt("alarm_volume_pct", 35);
+            int clampedPct = Math.max(10, Math.min(80, Math.round(savedPct * 0.75f)));
+            final ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, clampedPct);
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 220);
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 try {
                     tone.release();
                 } catch (Exception ignored) {
                     // Best-effort release
                 }
-            }, 600);
+            }, 450);
         } catch (Exception ignored) {
             // Non-fatal on restricted audio policies
         }

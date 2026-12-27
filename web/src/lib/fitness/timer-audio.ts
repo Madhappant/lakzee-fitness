@@ -9,6 +9,7 @@ export type TimerSoundId = "chime" | "classic" | "bell" | "beep" | "whistle" | "
 export interface TimerAlarmPrefs {
   soundEnabled: boolean;
   soundId: TimerSoundId;
+  volume: number; // 0.1 to 1.0 master multiplier
   countdownTicks: boolean;
   vibrate: boolean;
   flashScreen: boolean;
@@ -36,87 +37,95 @@ export const TIMER_PREFS_STORAGE_KEY = "lakzee_timer_prefs_v1";
 
 export const DEFAULT_TIMER_PREFS: TimerAlarmPrefs = {
   soundEnabled: true,
-  soundId: "chime",
+  soundId: "soft",
+  volume: 0.35,
   countdownTicks: true,
   vibrate: true,
   flashScreen: true,
   playOnSilent: false,
 };
 
+function clampVolume(raw: unknown): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return DEFAULT_TIMER_PREFS.volume;
+  return Math.max(0.1, Math.min(1, Math.round(num * 20) / 20));
+}
+
 /**
  * Six original Web Audio alarm recipes (zero bundled MP3 files; works offline on
- * Web, Android APK, Windows EXE, and iOS IPA).
+ * Web, Android APK, Windows EXE, and iOS IPA). Tuned for comfortable loudness and
+ * scaled by the user's master `volume` slider (default 35%).
  */
 export const TIMER_SOUND_PRESETS: Record<TimerSoundId, TimerSoundPreset> = {
   chime: {
     id: "chime",
     label: "Studio Chime",
-    description: "Bright 3-note cue built to cut through gym music",
-    peak: 0.85,
-    holdRatio: 0.58,
+    description: "Clear 3-note cue built to cut through gym music",
+    peak: 0.62,
+    holdRatio: 0.48,
     timbre: "bright",
     tones: [
       { freq: 1175, dur: 0.16, offset: 0 },
       { freq: 880, dur: 0.15, offset: 0.21 },
-      { freq: 1480, dur: 0.46, offset: 0.41 },
+      { freq: 1480, dur: 0.42, offset: 0.41 },
     ],
   },
   classic: {
     id: "classic",
     label: "Classic Trio",
     description: "Balanced 3-beep alert suited for headphones",
-    peak: 0.36,
+    peak: 0.34,
     holdRatio: 0.05,
     timbre: "sine",
     tones: [
-      { freq: 784, dur: 0.16, offset: 0 },
-      { freq: 784, dur: 0.16, offset: 0.24 },
-      { freq: 1175, dur: 0.38, offset: 0.48 },
+      { freq: 784, dur: 0.15, offset: 0 },
+      { freq: 784, dur: 0.15, offset: 0.23 },
+      { freq: 1175, dur: 0.34, offset: 0.46 },
     ],
   },
   bell: {
     id: "bell",
     label: "Gym Bell",
     description: "Glassy two-strike chime with natural sustain",
-    peak: 0.52,
+    peak: 0.42,
     holdRatio: 0,
     timbre: "bell",
     tones: [
-      { freq: 1397, dur: 0.85, offset: 0 },
-      { freq: 1047, dur: 1.2, offset: 0.38 },
+      { freq: 1397, dur: 0.78, offset: 0 },
+      { freq: 1047, dur: 1.05, offset: 0.36 },
     ],
   },
   beep: {
     id: "beep",
     label: "Sport Watch",
     description: "Two crisp double-beeps like a track stopwatch",
-    peak: 0.78,
-    holdRatio: 0.76,
+    peak: 0.5,
+    holdRatio: 0.64,
     timbre: "bright",
     tones: [
-      { freq: 1660, dur: 0.075, offset: 0 },
-      { freq: 1660, dur: 0.075, offset: 0.125 },
-      { freq: 1660, dur: 0.075, offset: 0.38 },
-      { freq: 1660, dur: 0.075, offset: 0.505 },
+      { freq: 1568, dur: 0.07, offset: 0 },
+      { freq: 1568, dur: 0.07, offset: 0.125 },
+      { freq: 1568, dur: 0.07, offset: 0.38 },
+      { freq: 1568, dur: 0.07, offset: 0.505 },
     ],
   },
   whistle: {
     id: "whistle",
     label: "Coach Whistle",
     description: "Two rising swept cues for high-energy sets",
-    peak: 0.68,
-    holdRatio: 0.52,
+    peak: 0.42,
+    holdRatio: 0.42,
     timbre: "sine",
     tones: [
-      { freq: 1220, dur: 0.16, offset: 0, glideTo: 2050 },
-      { freq: 1450, dur: 0.38, offset: 0.22, glideTo: 2480 },
+      { freq: 1100, dur: 0.15, offset: 0, glideTo: 1750 },
+      { freq: 1280, dur: 0.32, offset: 0.21, glideTo: 2050 },
     ],
   },
   soft: {
     id: "soft",
     label: "Soft Chord",
-    description: "Warm low rising triad for quiet spaces",
-    peak: 0.28,
+    description: "Warm low rising triad for gentle, quiet alerts",
+    peak: 0.32,
     holdRatio: 0,
     timbre: "sine",
     tones: [
@@ -370,14 +379,16 @@ export async function requestAlarmNotificationPermission(): Promise<AlarmManager
   }
 }
 
-export function playTimerSound(soundId: TimerSoundId): boolean {
+export function playTimerSound(soundId: TimerSoundId, volumeOverride?: number): boolean {
   try {
     const ctx = wakeContext();
     if (!ctx) return false;
-    const preset = TIMER_SOUND_PRESETS[soundId] ?? TIMER_SOUND_PRESETS.chime;
+    const preset = TIMER_SOUND_PRESETS[soundId] ?? TIMER_SOUND_PRESETS.soft;
+    const vol = clampVolume(volumeOverride ?? loadTimerPrefs().volume);
+    const scaledPeak = Math.max(0.03, Math.min(0.85, preset.peak * vol));
     let maxEnd = 0;
     for (const spec of preset.tones) {
-      const end = scheduleTone(ctx, spec, preset.peak, preset.holdRatio, preset.timbre);
+      const end = scheduleTone(ctx, spec, scaledPeak, preset.holdRatio, preset.timbre);
       if (end > maxEnd) maxEnd = end;
     }
     scheduleAutoSuspend(maxEnd);
@@ -387,12 +398,14 @@ export function playTimerSound(soundId: TimerSoundId): boolean {
   }
 }
 
-export function playCountdownPip(enabled: boolean): void {
+export function playCountdownPip(enabled: boolean, volumeOverride?: number): void {
   if (!enabled) return;
   try {
     const ctx = wakeContext();
     if (!ctx) return;
-    const end = scheduleTone(ctx, { freq: 660, dur: 0.095, offset: 0 }, 0.3, 0, "sine");
+    const vol = clampVolume(volumeOverride ?? loadTimerPrefs().volume);
+    const scaledPeak = Math.max(0.025, Math.min(0.28, 0.22 * vol));
+    const end = scheduleTone(ctx, { freq: 620, dur: 0.085, offset: 0 }, scaledPeak, 0, "sine");
     scheduleAutoSuspend(end);
   } catch {
     // Ignore autoplay/policy errors
@@ -458,7 +471,7 @@ export function fireRestAlarm(
   let soundPlayed = false;
   if (allowAudio && prefs.soundEnabled) {
     applyPlayOnSilent(prefs.playOnSilent);
-    soundPlayed = playTimerSound(prefs.soundId);
+    soundPlayed = playTimerSound(prefs.soundId, prefs.volume);
   }
   const vibrated = allowAudio ? triggerTimerVibration(prefs.vibrate) : false;
   const notificationSent = allowNotification
@@ -493,6 +506,7 @@ export function loadTimerPrefs(): TimerAlarmPrefs {
     return {
       soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : DEFAULT_TIMER_PREFS.soundEnabled,
       soundId,
+      volume: clampVolume(parsed.volume),
       countdownTicks:
         typeof parsed.countdownTicks === "boolean" ? parsed.countdownTicks : DEFAULT_TIMER_PREFS.countdownTicks,
       vibrate: typeof parsed.vibrate === "boolean" ? parsed.vibrate : DEFAULT_TIMER_PREFS.vibrate,

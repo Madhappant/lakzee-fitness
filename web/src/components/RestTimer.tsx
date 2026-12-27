@@ -128,6 +128,7 @@ function ActiveRestTimer({
       soundId: prefs.soundId,
       sound: prefs.soundEnabled,
       vibrate: prefs.vibrate,
+      volumePct: Math.round(prefs.volume * 100),
     });
     return () => {
       cancelNativeRestAlarm();

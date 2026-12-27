@@ -32,6 +32,7 @@ import {
   type NativeAlarmStatus,
   openNativeAlarmSettings,
   requestNativeAlarmPermissions,
+  setNativeAlarmVolume,
 } from "@/lib/native/alarm-bridge";
 
 interface TimerSoundSettingsProps {
@@ -82,7 +83,13 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
   const selectSound = (soundId: TimerSoundId) => {
     unlockTimerAudio();
     saveTimerPrefs({ soundId, soundEnabled: true });
-    playTimerSound(soundId);
+    playTimerSound(soundId, prefs.volume);
+  };
+
+  const handleVolumeChange = (nextPct: number) => {
+    const vol = Math.max(0.1, Math.min(1, Math.round(nextPct / 5) * 0.05));
+    saveTimerPrefs({ volume: vol });
+    setNativeAlarmVolume(Math.round(vol * 100));
   };
 
   const toggle = (key: "soundEnabled" | "countdownTicks" | "vibrate" | "flashScreen" | "playOnSilent") => {
@@ -181,6 +188,30 @@ export function TimerSoundSettings({ compact = false }: TimerSoundSettingsProps)
             </button>
           );
         })}
+      </div>
+
+      {/* Alert Volume Slider */}
+      <div className="space-y-1.5 rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5">
+        <div className="flex items-center justify-between text-[11px] font-bold">
+          <span className="text-muted-foreground">Alarm Volume</span>
+          <span className="font-mono-metric text-[color:var(--brand-accent-text)]">
+            {Math.round(prefs.volume * 100)}%
+          </span>
+        </div>
+        <input
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={Math.round(prefs.volume * 100)}
+          aria-label="Alarm volume"
+          onChange={(e) => handleVolumeChange(Number(e.target.value))}
+          onPointerUp={() => {
+            unlockTimerAudio();
+            if (prefs.soundEnabled) playTimerSound(prefs.soundId, prefs.volume);
+          }}
+          className="w-full accent-[#DBA12C] min-h-[44px] cursor-pointer"
+        />
       </div>
 
       {/* Alert Toggles */}

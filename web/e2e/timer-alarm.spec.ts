@@ -37,9 +37,13 @@ test.describe('Rest Timer & Sound Alarm Suite (Clean-Room openGym Parity)', () =
     const dialog = page.getByRole('dialog', { name: /Rest timer duration and alarm settings/i });
     await expect(dialog).toBeVisible();
 
-    // Switch sound preset and verify persistence in localStorage
+    // Switch sound preset and adjust volume slider, verifying persistence in localStorage
     await dialog.getByRole('button', { name: 'Gym Bell' }).click();
     await expect(dialog.getByRole('button', { name: 'Gym Bell' })).toHaveAttribute('aria-pressed', 'true');
+    const volumeSlider = dialog.getByLabel('Alarm volume');
+    await expect(volumeSlider).toHaveValue('35');
+    await volumeSlider.fill('25');
+    await expect(volumeSlider).toHaveValue('25');
 
     // Toggle 3-2-1 ticks off and back on, test alarm button
     await dialog.getByRole('button', { name: /3-2-1.*Ticks/i }).click();
@@ -69,6 +73,7 @@ test.describe('Rest Timer & Sound Alarm Suite (Clean-Room openGym Parity)', () =
     );
     expect(storedPrefs.soundId).toBe('bell');
     expect(storedPrefs.soundEnabled).toBe(true);
+    expect(storedPrefs.volume).toBe(0.25);
 
     // Dismiss cleanly
     await page.getByRole('button', { name: 'Dismiss' }).click();

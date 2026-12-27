@@ -161,6 +161,15 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void setAlarmVolume(int volumePct) {
+            int clamped = Math.max(10, Math.min(100, volumePct));
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putInt("alarm_volume_pct", clamped)
+                .apply();
+        }
+
+        @JavascriptInterface
         public boolean scheduleRestAlarm(
             long triggerAtMs,
             String title,

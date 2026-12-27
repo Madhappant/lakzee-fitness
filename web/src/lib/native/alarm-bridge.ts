@@ -20,12 +20,14 @@ export interface NativeAlarmScheduleInput {
   soundId: string;
   sound: boolean;
   vibrate: boolean;
+  volumePct?: number;
 }
 
 interface AndroidAlarmBridge {
   getAlarmStatus?: () => string;
   requestAlarmPermissions?: () => void;
   openExactAlarmSettings?: () => void;
+  setAlarmVolume?: (volumePct: number) => void;
   scheduleRestAlarm?: (
     triggerAtMs: number,
     title: string,
@@ -213,9 +215,26 @@ export async function openNativeAlarmSettings(): Promise<boolean> {
   return false;
 }
 
+export function setNativeAlarmVolume(volumePct: number): void {
+  if (typeof window === "undefined") return;
+  const win = window as WindowWithAlarmBridges;
+  const pct = Math.max(10, Math.min(100, Math.round(volumePct)));
+  if (win.LakzeeNativeBridge?.setAlarmVolume) {
+    try {
+      win.LakzeeNativeBridge.setAlarmVolume(pct);
+    } catch {
+      // Non-fatal on older APK shells
+    }
+  }
+}
+
 export function scheduleNativeRestAlarm(input: NativeAlarmScheduleInput): boolean {
   if (typeof window === "undefined") return false;
   const win = window as WindowWithAlarmBridges;
+
+  if (typeof input.volumePct === "number") {
+    setNativeAlarmVolume(input.volumePct);
+  }
 
   if (win.LakzeeNativeBridge?.scheduleRestAlarm) {
     try {
